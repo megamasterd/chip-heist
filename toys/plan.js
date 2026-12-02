@@ -18,7 +18,8 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const rmq = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   const calm = () => S.motion === 'calm' || rmq.matches;
-  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const TESTX = Math.max(1, +(new URLSearchParams(location.search).get('test')) || 1);   // ?test=10: ten times faster, no voice (testing only)
+  const wait = ms => new Promise(r => setTimeout(r, ms / TESTX));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const DW = 1180, DH = 820, SH = 420;
   const sfx = (n, o) => { try { window.AUDIO && AUDIO.play(n, o); } catch (e) { /* no sound yet */ } };
@@ -103,6 +104,7 @@
   async function say(list, onStep) {
     V.gen++; halt();
     const my = V.gen;
+    if (TESTX > 1) return true;
     for (let i = 0; i < list.length; i++) {
       if (my !== V.gen) return false;
       const it = list[i];
@@ -143,8 +145,8 @@
   const capOf = tok => tok.cap || TILE[tok.id].name;
 
   /* ================================================================ the plan being built */
-  let JOB = 0, toks = [], caret = 0, capArmed = false, busy = false, lastTopic = null;
-  const tries = {}, won = {};
+  let JOB = 0, toks = [], caret = 0, busy = false, lastTopic = null;
+  const tries = {}, fails = {}, won = {}, runPlans = {};
   const job = () => D.jobs[JOB];
 
   // subject and doing word agree: "Gully hurls", "the gulls hurl", "Gully and the crab hurl"
@@ -183,9 +185,10 @@
     for (let k = 1; k < A.length; k++) if (A[k].cap && !A[k].tile.name) return fail('bad-capital', k);
     const B = A.slice(0, -1);
     if (!B.length) return fail('no-who', 0);
-    const out = { opener: null, clauses: [] };
+    const out = { openers: [], clauses: [] };
     let k = 0;
-    if (B[0].tile.kind === 'open') { out.opener = B[0].tile; k = 1; }
+    while (k < B.length && B[k].tile.kind === 'open') { out.openers.push(B[k].tile); k++; }   // "Suddenly, at midnight, ..."
+    if (out.openers.length > 2) return fail('opener-max', 2);
     for (let j = k; j < B.length; j++) if (B[j].tile.kind === 'open') return fail('opener-start', j);
     const nounList = (j, clauseStop) => {
       const ids = [], seps = [];
@@ -221,15 +224,20 @@
       if (sl.ids.length) { c.subj = sl.ids; k = sl.end; }
       else if (!out.clauses.length) return fail('no-who', k);
       else if (c.join === 'j-because') return fail('because-who', k);
+      else if (c.join === 'j-so') return fail('so-who', k);
       if (isNoun(B[k])) return fail('list-and', k);
       if (!B[k] || B[k].tile.kind !== 'verb') return fail(verbLater(k) ? 'order' : 'no-verb', k);
       c.verb = B[k].tile; k++;
+      c.objAt = k;
       const ol = nounList(k, true);
       if (ol.err) return ol.err;
       c.obj = ol.ids; k = ol.end;
       if (!c.obj.length && ['throw', 'smash', 'carry', 'push'].includes(c.verb.act)) return fail('no-thing', k);
       while (k < B.length && (B[k].tile.kind === 'place' || B[k].tile.kind === 'how')) {
         const t = B[k].tile;
+        // the doing word and the place have to go together in English: "drops ... into", never "drops ... to"
+        if (t.kind === 'place' && (!(c.verb.preps || []).includes(t.prep) || (c.verb.not || []).includes(t.id))) return fail(c.verb.pair, k);
+        if (t.kind === 'how' && t.only && !t.only.includes(c.verb.act)) return fail(t.pair, k);
         if (t.kind === 'how') c.how.push(t);
         else if (t.from) { if (c.from) return fail('two-places', k); c.from = t; }
         else if (t.route) { if (c.route) return fail('two-places', k); c.route = t; }
@@ -242,6 +250,8 @@
       if (out.clauses.length > 3) return fail('too-long', k);
     }
     out.clauses.forEach((c, n) => { if (!c.subj) c.subj = out.clauses[n - 1].subj; });
+    // "Gold drops Gold" doesn't read right
+    for (const c of out.clauses) if (c.obj.some(o => c.subj.includes(o))) return fail('self', c.objAt);
     return { ok: true, plan: out };
   }
   function sentenceText(list) {
@@ -272,7 +282,7 @@
     <div id="jobbox"><div class="jobno" id="jobno"></div><div class="jobtitle" id="jobtitle"></div><button class="spk" id="jobhear" aria-label="Hear the job">${I.speaker}</button></div>
     <div id="sayline" hidden><span id="saytext"></span><button class="spk" id="sayhear" aria-label="Hear it again">${I.speaker}</button><span id="sayact"></span></div>
   </div>
-  <div id="hud"><span class="pill" id="chipPill">${I.chip}<b id="chipN">${S.chips}</b></span><span id="pips"></span></div>
+  <div id="hud"><a class="btn sq" id="homebtn" href="./" aria-label="Home">${I.back}</a><span class="pill" id="chipPill">${I.chip}<b id="chipN">${S.chips}</b></span><span id="pips"></span></div>
   <div id="card" hidden></div>
 </div>
 <div id="desk">
@@ -291,24 +301,30 @@
     </div>
     <div id="bank"></div>
   </div>
+  <div id="tip" hidden aria-hidden="true"><svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="20" fill="#ffd23f" stroke="#0b0710" stroke-width="3.5"/><path d="M30 23H14M21 15l-8 8 8 8" fill="none" stroke="#0b0710" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 </div>
 <div id="finale" hidden></div>`;
     $('#bank').addEventListener('click', e => { const b = e.target.closest('.bt'); if (b) addTile(b.dataset.id); });
     $('#tools').addEventListener('click', e => { const b = e.target.closest('.bt'); if (b) addTile(b.dataset.id); });
-    $('#captool').addEventListener('click', () => { if (busy) return; capArmed = !capArmed; sfx('blip'); renderPlan(); });
+    $('#captool').addEventListener('click', () => {
+      if (busy) return;
+      seenTip('cap');
+      if (!toks.length || TILE[toks[0].id].kind === 'mark') { sfx('back'); return; }
+      if (TILE[toks[0].id].name) { sfx('back'); line('cap-name'); return; }
+      toks[0].cap = !toks[0].cap;
+      sfx(toks[0].cap ? 'place' : 'back');
+      changed();
+      const first = $('#plan .tok'); if (first && toks[0].cap) { first.classList.remove('pop'); void first.offsetWidth; first.classList.add('pop'); }
+    });
     $('#plan').addEventListener('click', e => {
       if (busy) return;
       const g = e.target.closest('.gap'), t = e.target.closest('.tok');
-      if (g) { caret = +g.dataset.g; capArmed = false; sfx('tap', { vol: .6 }); renderPlan(); return; }
+      if (g) { caret = +g.dataset.g; sfx('tap', { vol: .6 }); renderPlan(); return; }
       if (!t) return;
       const i = +t.dataset.t;
-      if (capArmed) {
-        const tile = TILE[toks[i].id];
-        if (tile.name) { t.classList.remove('wobble'); void t.offsetWidth; t.classList.add('wobble'); sfx('back'); }
-        else if (tile.kind !== 'mark') { toks[i].cap = !toks[i].cap; sfx('place'); }
-        capArmed = false; changed(); return;
-      }
+      const hadCap = i === 0 && toks[0].cap;
       toks.splice(i, 1);
+      if (hadCap && toks[0] && TILE[toks[0].id].kind !== 'mark') toks[0].cap = true;   // the capital stays at the start
       caret = i;
       sfx('back');
       changed();
@@ -330,42 +346,51 @@
     let f = max;
     el.style.setProperty(prop, f + 'px');
     while (f > min && el.scrollHeight > el.clientHeight + 1) { f--; el.style.setProperty(prop, f + 'px'); }
+    el.classList.toggle('scrolly', el.scrollHeight > el.clientHeight + 1);   // never out of reach, even if it can't fit
   }
   function renderPlan(bad = -1) {
     const f = forms(toks);
     let h = `<button class="gap${caret === 0 ? ' caret' : ''}" data-g="0" aria-label="Put words here"></button>`;
     toks.forEach((t, i) => {
       const tile = TILE[t.id];
-      h += `<button class="tok bt k-${tile.kind}${i === bad ? ' bad wobble' : ''}${capArmed && tile.kind !== 'mark' ? ' capable' : ''}" data-t="${i}">${tileHTML(tile, { cap: capOf(t), form: f[i] })}</button>`;
+      h += `<button class="tok bt k-${tile.kind}${i === bad ? ' bad wobble' : ''}" data-t="${i}">${tileHTML(tile, { cap: capOf(t), form: f[i] })}</button>`;
       h += `<button class="gap${caret === i + 1 ? ' caret' : ''}${TILE[(toks[i + 1] || {}).id || 'and'].kind === 'mark' ? ' tight' : ''}" data-g="${i + 1}" aria-label="Put words here"></button>`;
     });
     if (!toks.length) h += `<span class="ph">Tap the words to build the plan.</span>`;
     if (bad === toks.length) h += `<span class="want">.</span>`;
     $('#plan').innerHTML = h;
     shrinkToFit($('#plan'), '--pf', 26, 20);
-    $('#captool').classList.toggle('on', capArmed);
-    $('#captool').setAttribute('aria-pressed', capArmed ? 'true' : 'false');
+    const capOn = !!toks.length && capOf(toks[0]);
+    $('#captool').classList.toggle('on', capOn);
+    $('#captool').setAttribute('aria-pressed', capOn ? 'true' : 'false');
     $('#go').disabled = busy || !toks.length;
   }
   function addTile(id) {
     if (busy) return;
-    capArmed = false;
     if (toks.length >= 24) { line('too-long'); return; }
-    toks.splice(caret, 0, { id, cap: false });
+    const tile0 = TILE[id];
+    let cap = false;
+    if (caret === 0 && toks[0] && toks[0].cap && tile0.kind !== 'mark') { toks[0].cap = false; cap = true; }   // the capital moves to the new first word
+    toks.splice(caret, 0, { id, cap });
     caret++;
+    if (id === 'stop') seenTip('stop');
     sfx('tile', { rate: .95 + Math.random() * .1 });
     const tile = TILE[id];
-    changed();
+    const tipK = changed(true);
+    const extra = tipK ? [350, L('tip-' + tipK)] : [];
     const tp = topicsIn(tile);
     if (tile.kind !== 'mark' && tile.kind !== 'and') {
-      if (tp.length) showCard(tp[tp.length - 1], tile);
-      else say([T(tile.text)]);
-    }
+      if (tp.length) showCard(tp[tp.length - 1], tile, extra);
+      else say([T(tile.text), ...extra]);
+    } else if (extra.length) say(extra.slice(1));
   }
-  function changed() {
+  function changed(quiet) {
     hideSay();
     renderPlan();
     preview();
+    const k = tipCheck();
+    if (k && !quiet) say([L('tip-' + k)]);
+    return k;
   }
 
   /* ---------- the line under the scene: what's wrong, or how it went ---------- */
@@ -377,15 +402,52 @@
     SAY.list = list;
   }
   function hideSay() { $('#sayline').hidden = true; SAY.list = null; }
-  function line(key, extra = []) {
+  function line(key, extra = [], acts = '') {
     const list = [L(key), ...extra.map(L)];
-    showSay([D.lines[key], ...extra.map(k => D.lines[k])].join(' '), list);
+    showSay([D.lines[key], ...extra.map(k => D.lines[k])].join(' '), list, acts);
     say(list);
+  }
+  // after three misses on a job, a Hint button: one way to do it, never the whole answer
+  const hintActs = () => (fails[job().id] || 0) >= 3 ? `<button class="btn yel small" id="hintbtn">${I.flame}<span>${esc(D.lines.hint)}</span></button>` : '';
+  function bindHint() {
+    const b = $('#hintbtn');
+    if (b) b.onclick = () => { const j = job(); const it = { key: 'hint-' + j.id, text: j.hint }; showSay(j.hint, [it]); say([it]); };
+  }
+
+  /* ---------- the first time on job 1: a pointer at the Capital key, then at the full stop. Never again after. ---------- */
+  const TIPKEY = 'gullyPlanTips';
+  const tipsSeen = () => { try { return JSON.parse(localStorage.getItem(TIPKEY) || '{}'); } catch (e) { return {}; } };
+  let tipShown = null;
+  const tipKey = k => k === 'cap' ? $('#captool') : $('#tools .bt[data-id="stop"]');
+  function tipClear() { const el = $('#tip'); if (el) el.hidden = true; document.querySelectorAll('.nudge').forEach(n => n.classList.remove('nudge')); }
+  function seenTip(k) {
+    const t = tipsSeen(); if (!t[k]) { t[k] = 1; try { localStorage.setItem(TIPKEY, JSON.stringify(t)); } catch (e) { /* private mode */ } }
+    if (tipShown === k) { tipClear(); tipShown = null; }
+  }
+  // the key glows, an arrow points at it, and the line at the top says what it's for
+  function tipCheck() {
+    if (busy || JOB !== 0) { tipClear(); return null; }
+    const seen = tipsSeen();
+    const hasVerb = toks.some(t => TILE[t.id].kind === 'verb');
+    let k = null;
+    if (!seen.cap && toks.length >= 2 && !capOf(toks[0])) k = 'cap';
+    else if (!seen.stop && hasVerb && toks.length >= 3 && toks[toks.length - 1].id !== 'stop' && (seen.cap || capOf(toks[0]))) k = 'stop';
+    tipClear();
+    if (!k) { tipShown = null; return null; }
+    const key = tipKey(k), el = $('#tip');
+    key.classList.add('nudge');
+    el.style.left = (key.offsetLeft + key.offsetWidth - 13) + 'px';   // in the gap between the key and the word tiles
+    el.style.top = (key.offsetTop + key.offsetHeight / 2 - 17) + 'px';
+    el.hidden = false;
+    showSay(D.lines['tip-' + k], [L('tip-' + k)]);
+    const fresh = tipShown !== k;
+    tipShown = k;
+    return fresh ? k : null;   // the caller says it, after anything else it is saying
   }
 
   /* ---------- the topic card: the word in chunks, what it means, and a picture of it ---------- */
   let cardT = 0;
-  function showCard(id, tile) {
+  function showCard(id, tile, extra = [], quiet = false) {
     const w = TOPIC[id];
     const el = $('#card');
     el.innerHTML = `<div class="cpic">${PA.card(id)}</div><div class="ctext"><div class="cword">${topicHTML(id, false)}</div><div class="cmean">${esc(w.means)}</div></div><button class="spk" id="cardhear" aria-label="Hear it">${I.speaker}</button>`;
@@ -394,9 +456,10 @@
     $('#cardhear').onclick = () => say([TW(id), 250, TM(id)]);
     lastTopic = id;
     const list = tile ? [T(tile.text), 300, TW(id), 250, TM(id)] : [TW(id), 250, TM(id)];
-    say(list);
+    if (!quiet) say(list.concat(extra));
     clearTimeout(cardT);
-    cardT = setTimeout(() => { el.hidden = true; }, 9000);
+    cardT = setTimeout(() => { el.hidden = true; }, quiet ? 5000 : 9000);
+    if (quiet) return;
     // and look at it in the scene
     const at = tile && tile.at ? LABEL_AT[tile.at] : (tile && tile.e && LABEL_AT[tile.e]) || null;
     if (at && !busy) SC.camGoal = at.x - DW / 2;
@@ -431,13 +494,14 @@
   const CAT = { ground: 1, hill: 2, ice: 4, thing: 8, debris: 16 };
 
   const SIZE = {
-    gully: [110, 83], gulls: [150, 50], crab: [64, 46], grumblor: [300, 272], authority: [150, 84], ferry: [220, 115],
+    gully: [110, 83], gulls: [150, 50], crab: [64, 46], gold: [66, 72], grumblor: [300, 272], authority: [150, 84], ferry: [220, 115],
     van: [190, 114], bin: [64, 75], chips: [38, 42], statue: [74, 139], hat: [48, 28], atlas: [44, 35], turf: [70, 68], chip: [9, 24], debris: [18, 14],
   };
   const META = {
     gully: { actor: true, flies: true, strength: 2, weight: 1, tough: 1, hold: 'below' },
     gulls: { actor: true, flies: true, strength: 3, weight: 2, tough: 1, hold: 'below', plural: true },
     crab: { actor: true, strength: 3, weight: 1, tough: 1, hold: 'above' },
+    gold: { actor: true, strength: 4, weight: 3, tough: 3, hold: 'above', climbs: true },   // a goat: headbutts, climbs, swims a bit, won't fly
     grumblor: { actor: true, strength: 12, weight: 15, tough: 30, hold: 'hand', huge: true },
     authority: { actor: true, boat: true, strength: 4, weight: 6, tough: 4, floats: true },
     chips: { weight: 1, tough: 1, floats: true },
@@ -451,7 +515,7 @@
   };
   const HOME = {
     bin: [2270, 330 - 37.5], gully: [2268, 330 - 75 - 40], chips: [2332, 330 - 21], crab: [2385, 330 - 23], van: [2530, 330 - 57],
-    atlas: [2205, 330 - 17.5], gulls: [2060, 160 - 24], statue: [2830, 270 - 69.5], hat: [2830, 270 - 139 - 10],
+    atlas: [2205, 330 - 17.5], gulls: [2060, 160 - 24], gold: [2172, 160 - 36], statue: [2830, 270 - 69.5], hat: [2830, 270 - 139 - 10],
     grumblor: [3080, GEO.seabed - 136], ferry: [3420, 334], authority: [3800, 347],
   };
   const START_CAM = { town: 1980, sea: 2200, land: 1500 };
@@ -489,7 +553,7 @@
     const gulls = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 168 56" width="168" height="56"><g transform="translate(0 10)">${g3}</g><g transform="translate(56 0)">${g3}</g><g transform="translate(112 12)">${g3}</g></svg>`;
     const stache = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 16" width="40" height="16"><path d="M20 6C14 0 4 2 2 10C8 8 12 12 20 9C28 12 32 8 38 10C36 2 26 0 20 6Z" fill="#1a1014" stroke="#0b0710" stroke-width="1.5"/></svg>`;
     await Promise.all([
-      svgTex('gully', PA.gullyBird(), ...SIZE.gully), svgTex('gulls', gulls, ...SIZE.gulls), svgTex('crab', PA.crab(), ...SIZE.crab),
+      svgTex('gully', PA.gullyBird(), ...SIZE.gully), svgTex('gulls', gulls, ...SIZE.gulls), svgTex('crab', PA.crab(), ...SIZE.crab), svgTex('gold', PA.goat(), ...SIZE.gold),
       svgTex('grumblor', PA.grumblor(), ...SIZE.grumblor), svgTex('authority', PA.authority(), ...SIZE.authority), svgTex('ferry', PA.ferry(), ...SIZE.ferry),
       svgTex('van', PA.van(), ...SIZE.van), svgTex('bin', PA.bin(), ...SIZE.bin), svgTex('chips', PA.chips(), ...SIZE.chips),
       svgTex('statue', PA.statue(), ...SIZE.statue), svgTex('hat', PA.hat(), ...SIZE.hat), svgTex('atlas', PA.atlas(), ...SIZE.atlas),
@@ -699,6 +763,7 @@
     ent('authority', 'authority', ...HOME.authority, { depth: 16 });
     ent('grumblor', 'grumblor', ...HOME.grumblor, { depth: 14 });
     ent('gulls', 'gulls', ...HOME.gulls, { depth: 22 });
+    ent('gold', 'gold', ...HOME.gold, { depth: 22 });
     ent('crab', 'crab', ...HOME.crab, { depth: 26 });
     ent('gully', 'gully', ...HOME.gully, { depth: 27 });
     // the statue and the van are solid: things bounce off them
@@ -752,7 +817,7 @@
   const tw = cfg => new Promise(res => {
     if (!sc) return res();
     const done = () => { if (cfg.onComplete) cfg.onComplete(); res(); };
-    sc.tweens.add(Object.assign({}, cfg, { duration: Math.max(16, (cfg.duration || 300) / PLAY.speed), delay: (cfg.delay || 0) / PLAY.speed, onComplete: done }));
+    sc.tweens.add(Object.assign({}, cfg, { duration: Math.max(16, (cfg.duration || 300) / PLAY.speed / TESTX), delay: (cfg.delay || 0) / PLAY.speed / TESTX, onComplete: done }));
   });
   function path(e, dur, fn, ease = 'Sine.InOut') {
     const o = { t: 0 };
@@ -761,7 +826,7 @@
   const face = (e, tx) => { if (e.img && !e.boat && e.id !== 'van') e.img.setFlipX(tx < e.x - 4); };
   function standY(e, x, route) {
     const s = surfY(x, route);
-    if (isWater(x)) { if (e.huge || e.id === 'crab') return GEO.seabed - e.h / 2; if (e.boat) return e.y; }
+    if (isWater(x)) { if (e.huge || e.id === 'crab') return GEO.seabed - e.h / 2; if (e.boat) return e.y; if (!e.flies) return GEO.sea - e.h * .3; }   // Gold swims
     return s - e.h / 2;
   }
   function flyTo(e, x, y, dur) {
@@ -987,6 +1052,7 @@
     const p = clamp((c.verb.power || 0) + howPower(c), 0, 5);
     const force = team(doers) * (p >= 4 ? 1.3 : 1);
     if (L1.huge) sfx('roar', { vol: .8 });
+    if (L1.id === 'gold') hit(L1.x, L1.y - 60, 'BAA!', 0xfff3b8, 26);
     if (!calm()) await path(L1, 200, t => ({ x: L1.x + (target.x > L1.x ? 1 : -1) * 18 * Math.sin(t * Math.PI), y: L1.y, a: 0 }));
     const dir = target.x >= L1.x ? 1 : -1;
     const tough = META[item.id] ? META[item.id].tough : 2;
@@ -996,7 +1062,7 @@
     if (force < tough) {
       sfx('hit', { rate: 1.5, vol: .5 }); hit(target.x, target.y - 40, 'TINK!', 0xb8bcc4, 26);
       if (!calm()) await path(L1, 300, t => ({ x: L1.x - dir * 30 * Math.sin(t * Math.PI / 2), y: L1.y, a: 0 }));
-      note('lift'); return;
+      note('weak'); return;
     }
     sfx('boom'); sfx('crumble', { delay: .1 }); shake(16, 600); hit(target.x, target.y - 60, 'SMASH!', 0xff4f3a, 38);
     burst('debris', 22, target.x, target.y); burst('puff', 12, target.x, target.y);
@@ -1025,7 +1091,7 @@
       carriers = doers.filter(d => d.flies);
       for (const d of nf) { // a hopeful jump
         sfx('stomp'); await path(d, 500, t => ({ x: d.x, y: d.y - Math.sin(t * Math.PI) * (d.huge ? 40 : 24), a: 0 }));
-        note(d.id === 'grumblor' ? 'cant-fly' : d.id === 'crab' ? 'crab-fly' : 'thing-do');
+        note(d.id === 'grumblor' ? 'cant-fly' : d.id === 'crab' ? 'crab-fly' : d.id === 'gold' ? 'goat-fly' : d.boat ? 'boat-fly' : 'thing-do');
       }
       if (!carriers.length) return;
     }
@@ -1054,7 +1120,7 @@
       if (L1.flies) await Promise.all(carriers.map((d, n) => n === 0 ? flyTo(d, tp.x - 8, tp.y - d.h * .4 - item.h * .5 - 30) : flyTo(d, tp.x + 40 * n, tp.y - d.h - 40)));
       else {
         const route = (c.route && c.route.at === 'contour') || dest.at === 'contour' ? 'contour' : 'over';
-        if (!RUN.hillsFlat && route === 'over' && L1.x > 1880 && tp.x < 1880 && !L1.huge) { // small legs, big hills
+        if (!RUN.hillsFlat && route === 'over' && L1.x > 1880 && tp.x < 1880 && !L1.huge && !L1.climbs) { // small legs, big hills (a goat doesn't mind)
           await walkTo(L1, 1660, null, 'over'); await strain([L1], item); drop(L1, item); loose(item, 3, -2, .1); note('flip'); SC.follow = null; continue;
         }
         if (L1.id === 'crab' && isWater((L1.x + tp.x) / 2)) { note('soggy'); RS.soggy = true; }
@@ -1073,7 +1139,7 @@
 
   async function doDrive(doers, items, c) {
     const boatItem = items.find(i => i.boat);
-    if (boatItem) return doSail(doers, items, c);
+    if (boatItem || doers.every(d => d.boat)) return doSail(doers, items, c);   // a boat that "drives" sails
     const van = SC.ents.van;
     if (van.broken) { note('lift'); return; }
     const cargo = items.filter(i => i !== van && !doers.includes(i));
@@ -1194,7 +1260,7 @@
       note('stuck-sand'); SC.follow = null; return;
     }
     const tx = ({ island: 3960, abroad: 4640, harbour: 3700, estuary: 3650 })[dest.at];
-    const cover = PLAY.night || PLAY.fog || RS.authorityGone || boat.id === 'authority' || c.how.some(h => h.id === 'h-disguise');
+    const cover = PLAY.night || PLAY.fog || RS.authorityGone || boat.id === 'authority' || doers.some(d => d.id === 'authority') || c.how.some(h => h.id === 'h-disguise');
     const watch = job().patrol && !cover;
     const leg = async x => Promise.all([sailPath(boat, x), wader ? walkTo(wader, x - 160) : null]);
     if (watch && tx > 3500) {
@@ -1268,6 +1334,9 @@
       for (const d of doers) if (!calm()) await path(d, 500, t => ({ x: d.x, y: d.y, a: Math.sin(t * Math.PI * 4) * .12 }));
       note('thing-do'); return;
     }
+    const tps = [c.to, c.from, c.route, ...c.how].filter(Boolean).flatMap(topicsIn)
+      .concat(c.obj.concat(c.subj).flatMap(id => { const t = D.tiles.find(x => x.e === id); return t ? topicsIn(t) : []; }));
+    if (tps.length) showCard(tps[0], null, [], true);
     if (actors.some(a => a.huge)) sfx('roar', { vol: .6 });
     if (actors.some(a => a.flies)) sfx('squawk2', { vol: .7 });
     const act = c.verb.act;
@@ -1288,7 +1357,7 @@
     'chips-abroad': r => r.at.chips === 'abroad',
     'van-in-desert': r => r.at.van === 'desert',
   };
-  const HINTS = ['thing-do', 'cant-fly', 'crab-fly', 'caught', 'stuck-ice', 'stuck-sand', 'flip', 'sank', 'spill', 'far', 'short-big', 'short-max', 'short', 'lift', 'hat-stays', 'not-there', 'nowhere'];
+  const HINTS = ['thing-do', 'cant-fly', 'crab-fly', 'goat-fly', 'boat-fly', 'caught', 'stuck-ice', 'stuck-sand', 'flip', 'sank', 'spill', 'far', 'short-big', 'short-max', 'short', 'lift', 'weak', 'hat-stays', 'not-there', 'nowhere'];
 
   /* ================================================================ Go */
   function readList(list) {
@@ -1316,18 +1385,20 @@
     if (!r.ok) {
       sfx('wrong');
       renderPlan(r.at);
-      line(r.key);
+      fails[j.id] = (fails[j.id] || 0) + 1;
+      line(r.key, [], hintActs()); bindHint();
       ST.logAnswer('plan-fix', `${j.id}: ${sentenceText(toks)} [${r.key}]`, 0, 1);
       return;
     }
-    busy = true; hideSay(); $('#card').hidden = true;
+    busy = true; hideSay(); $('#card').hidden = true; $('#tip').hidden = true;
+    seenTip('cap'); seenTip('stop');
     renderPlan(); setBank(false);
     tries[j.id] = (tries[j.id] || 0) + 1;
     sfx('right');
     // a fresh scene, set the way the opener says; then the plan is read out; then it plays, as written
     resetWorld();
     const plan = r.plan;
-    const set = new Set(plan.opener ? [plan.opener.fx] : []);
+    const set = new Set(plan.openers.map(o => o.fx));
     applyFx(set);
     PLAY.fast = set.has('fast'); PLAY.speed = 1;
     RS = { at: { chips: 'town', van: 'town', bin: 'town', atlas: 'town', statue: 'headland', ferry: 'sea', authority: 'sea' }, notes: [], hatOff: false, authorityGone: false, hillsFlat: false, eaten: false, soggy: false };
@@ -1335,12 +1406,14 @@
     SC.camX = SC.camGoal;
     await readBack();
     PLAY.speed = PLAY.fast ? 1.6 : 1;
+    const otp = plan.openers.flatMap(topicsIn);
+    if (otp.length) showCard(otp[0], null, [], true);
     await wait(200);
     if (PLAY.fast) { sfx('whoosh'); hit(SC.camX + 200, 120, 'SUDDENLY!', 0xffd23f, 30); await wait(500); }
     if (set.has('erosion')) await erode();
     const cl = plan.clauses.slice();
     for (let n = 1; n < cl.length; n++) if (cl[n].join === 'j-because') { const [b] = cl.splice(n, 1); cl.splice(n - 1, 0, b); }
-    const timeout = new Promise(res => setTimeout(() => res('late'), 45000));
+    const timeout = new Promise(res => setTimeout(() => res('late'), 45000 / TESTX));
     try {
       for (let n = 0; n < cl.length; n++) {
         if (n && cl[n].join === 'j-but' && !calm()) { sfx('cackle', { vol: .5 }); }
@@ -1359,6 +1432,8 @@
       sfx('win');
       burstConfetti();
       if (!won[j.id]) { won[j.id] = sentenceText(toks); addChips(5); }
+      runPlans[j.id] = sentenceText(toks);
+      fails[j.id] = 0;
       renderPips();
     } else {
       let hint = HINTS.find(h => RS.notes.includes(h));
@@ -1369,13 +1444,15 @@
       }
       if (hint === 'nowhere' && j.goal === 'van-in-desert' && RS.at.van === 'county') hint = 'not-there';
       lineKeys = [hint];
+      fails[j.id] = (fails[j.id] || 0) + 1;
       sfx('lose', { vol: .6 });
     }
     const last = JOB === D.jobs.length - 1;
     const acts = okGoal
       ? `<button class="btn small" id="replay">${window.ART.I.again}<span>${esc(D.lines.replay)}</span></button><button class="btn yel small" id="next">${ICON.go}<span>${esc(last ? D.lines.finish : D.lines.next)}</span></button>`
-      : '';
+      : hintActs();
     showSay(lineKeys.map(k => D.lines[k]).join(' '), lineKeys.map(L), acts);
+    bindHint();
     say(lineKeys.map(L));
     busy = false; setBank(true); renderPlan();
     const nx = $('#next'); if (nx) nx.onclick = () => { hush(); if (last) finale(); else loadJob(JOB + 1); };
@@ -1400,12 +1477,12 @@
     $('#pips').onclick = e => { const b = e.target.closest('.pip'); if (b && !busy) loadJob(+b.dataset.j); };
   }
   async function loadJob(i) {
-    JOB = i; toks = []; caret = 0; capArmed = false;
+    JOB = i; toks = []; caret = 0;
     const j = job();
     $('#finale').hidden = true;
     $('#jobno').textContent = `Job ${i + 1} of ${D.jobs.length}`;
     $('#jobtitle').innerHTML = esc(j.title);
-    renderPips(); renderBank(); renderPlan(); hideSay(); $('#card').hidden = true; $('#labels').innerHTML = '';
+    renderPips(); renderBank(); renderPlan(); hideSay(); $('#card').hidden = true; $('#tip').hidden = true; $('#labels').innerHTML = '';
     resetWorld(); applyFx(new Set());
     SC.follow = null; SC.camGoal = START_CAM[j.scene]; SC.camX = SC.camGoal;
     // a look at where the job is, then back
@@ -1418,12 +1495,19 @@
       busy = false; renderPlan();
     }
   }
+  // the end of the heist: his five plans, the chips, and Play again
   function finale() {
     const el = $('#finale');
-    el.innerHTML = `<div class="fin panel"><h2>${esc(D.lines['all-done'])}</h2>${D.jobs.map((j, i) => won[j.id] ? `<div class="fl"><span class="fn">${i + 1}</span><span class="ft">${esc(won[j.id])}</span></div>` : '').join('')}<div class="row"><button class="btn yel big" id="restart">${window.ART.I.again}<span>Start again</span></button></div></div>`;
+    const done = D.jobs.filter(j => won[j.id]).length;
+    const key = done === D.jobs.length ? 'all-done' : 'some-done';
+    const rows = D.jobs.map((j, i) => (runPlans[j.id] || won[j.id]) ? `<div class="fl"><span class="fn">${i + 1}</span><span class="ft">${esc(runPlans[j.id] || won[j.id])}</span></div>` : '').join('');
+    el.innerHTML = `<div class="fin panel"><h2>${esc(D.lines[key])}</h2>${rows}
+      <div class="fchips">${I.chip}<b>+${done * 5}</b><span>chips</span></div>
+      <div class="row"><button class="btn yel big" id="restart">${I.again}<span>${esc(D.lines['play-again'])}</span></button><a class="btn big" href="./">${I.back}<span>Home</span></a></div></div>`;
     el.hidden = false;
-    say([L('all-done')]);
-    $('#restart').onclick = () => { el.hidden = true; loadJob(0); };
+    sfx('rankup'); burstConfetti();
+    say([L(key)]);
+    $('#restart').onclick = () => { el.hidden = true; Object.keys(runPlans).forEach(k => delete runPlans[k]); loadJob(0); };
   }
 
   /* ================================================================ start */

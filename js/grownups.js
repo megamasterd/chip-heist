@@ -1,45 +1,68 @@
 /* Gully's Chip Heist: the Grown-ups' corner (opened with a press-and-hold on the home screen).
-   Spellings: this week's school list, pasted in, with a sound-chunk preview (fix a split with dots: tr.ai.n).
+   This week (brief 4): a plain meter of the week's words (rung, days spelled whole, got) and the level for the other
+   games. Spellings: a school list typed in by hand (the fallback), with a sound-chunk preview (fix a split: tr.ai.n).
    Reading: text size, spacing, calm mode. Sound: the voice, its speed, volumes. Credits: every licence. */
 (function () {
   const { $, $$, esc, wordHTML, toast } = G;
   const S = STORE.S, save = STORE.save;
   const W = window.GCH_W;
   const I = ART.I;
-  let tab = 'spell';
+  let tab = 'week';
 
   function open(t) {
     tab = t || tab;
     G.show('grown', `<div class="grown">
   <div class="topbar" style="padding:max(16px,env(safe-area-inset-top)) 26px 0"><button class="btn" id="back">${I.back} Done</button><span class="title">Grown-ups' corner</span><span class="tright" style="margin-left:auto"><span class="hint">Saved on this device only</span></span></div>
   <div class="body">
-    <div class="gnav" role="tablist">${[['spell', 'Spellings'], ['read', 'Reading'], ['sound', 'Sound'], ['credits', 'Credits']].map(([k, n]) => `<button class="gt" role="tab" data-t="${k}" aria-selected="${k === tab}">${n}</button>`).join('')}</div>
+    <div class="gnav" role="tablist">${[['week', 'This week'], ['spell', 'Spellings'], ['read', 'Reading'], ['sound', 'Sound'], ['credits', 'Credits']].map(([k, n]) => `<button class="gt" role="tab" data-t="${k}" aria-selected="${k === tab}">${n}</button>`).join('')}</div>
     <div class="gpanel" id="gp"></div>
   </div></div>`);
     $$('.gt').forEach(b => b.onclick = () => { tab = b.dataset.t; AUDIO.play('tap'); $$('.gt').forEach(x => x.setAttribute('aria-selected', x === b)); draw(); });
     draw();
   }
 
+  // a date as "Wed 2 Dec"
+  const day = ymd => { if (!ymd) return ''; const d = new Date(+ymd.slice(0, 4), +ymd.slice(5, 7) - 1, +ymd.slice(8, 10)); return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); };
+
   function draw() {
     const gp = $('#gp');
+    if (tab === 'week') {
+      // the plain meter: each of the week's words, its rung, the days it was spelled whole, and got or not yet
+      const wk = WEEK.cur;
+      if (!wk) { gp.innerHTML = '<h2>This week</h2><p>No week loaded.</p>'; return; }
+      const got = WEEK.gotCount(), need = WEEK.need();
+      const story = WEEK.storyDone(), beaten = WEEK.bossBeaten();
+      const all = (() => { try { return JSON.parse(localStorage.getItem('gullyLadder') || '{}')[wk.id] || {}; } catch (e) { return {}; } })();
+      const L = G.levels(), lv = G.curLevel();
+      gp.innerHTML = `<h2>This week: ${esc(wk.title)}</h2>
+  <p><b>${got} of ${wk.words.length}</b> words got. The story: ${story ? `read (${esc(day(all.story))})` : 'not read yet'}. Boss of the week: ${beaten ? `beaten (${esc(day(all.boss))}), so the week is complete` : WEEK.bossOpen() ? 'open' : `opens at ${need} got`}.</p>
+  <table class="meter"><thead><tr><th>Word</th><th>Rung</th><th>Spelled whole on</th><th>Got</th></tr></thead><tbody>
+  ${wk.words.map(w => { const st = WEEK.state(w.plain); const g = WEEK.isGot(st); return `<tr><td><b>${esc(w.plain)}</b></td><td>${st.rung}. ${esc(WEEK.RUNGS[Math.min(st.rung, 5)])}</td><td>${st.days.map(day).map(esc).join(', ') || '-'}</td><td>${g ? '<b class="gotyes">Got</b>' : 'Not yet'}</td></tr>`; }).join('')}
+  </tbody></table>
+  <p class="hint">The rungs: 1 Meet it (in the story), 2 Build it (chunks), 3 Fix it (type the tricky bit), 4 Spell it whole (type the word), 5 Use it (comes with Plan the heist). Two right-first-go answers on a rung move a word up; a miss moves it down one. A word is got when he spells it whole right on two different days. Nothing here leaves the iPad.</p>
+  <h3>Level for the other games</h3>
+  <p>For Spell Strike, Monster Attack and Snipe the Pic (the week's words are in Rampage).</p>
+  <div class="levels" role="group" aria-label="Level">${L.map(l => `<button class="lv" data-l="${esc(l.id)}" aria-pressed="${l.id === lv.id}">${esc(l.name)}</button>`).join('')}</div>
+  <label><input type="checkbox" id="blends" ${S.showBlends ? 'checked' : ''}> Show the Blends level (the first and easiest one)</label>`;
+      $$('#gp .lv').forEach(b => b.onclick = () => { S.level = b.dataset.l; save(); AUDIO.play('tap'); $$('#gp .lv').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+      $('#blends').onchange = e => { S.showBlends = e.target.checked; save(); draw(); };
+      return;
+    }
     if (tab === 'spell') {
       gp.innerHTML = `<h2>This week's school spellings</h2>
-  <p>Type or paste the words, one per line or with commas. They become a <b>My spellings</b> level on the home screen, for Spell Strike, Monster Attack and Snipe the Pic.</p>
+  <p>Type or paste the words, one per line or with commas. They become a <b>My spellings</b> level (pick it in the This week tab) for Spell Strike, Monster Attack and Snipe the Pic. The week's own words come in each week with the story.</p>
   <textarea id="mine" spellcheck="false" autocapitalize="none" autocomplete="off" placeholder="train, rain, snail">${esc(S.mine || '')}</textarea>
   <p>How the game will split them into sound chunks. If a split is wrong, type the word with dots where the chunks break: <b>tr.ai.n</b>, <b>s.ai.d</b>. Put <b>!</b> before a tricky chunk to box it: <b>s.!ai.d</b>.</p>
   <div class="preview" id="prev"></div>
   <h3>The voice for school words</h3>
   <p id="ttsNote"></p>
-  <div class="row"><button class="btn yel small" id="hearMine">${I.speaker} Hear the first word</button></div>
-  <h3>Levels</h3>
-  <label><input type="checkbox" id="blends" ${S.showBlends ? 'checked' : ''}> Show the Blends level (the first and easiest one)</label>`;
+  <div class="row"><button class="btn yel small" id="hearMine">${I.speaker} Hear the first word</button></div>`;
       const prev = () => {
         const ws = G.mySpellings();
         $('#prev').innerHTML = ws.length ? ws.map(w => wordHTML(w)).join('') : '<p>No words yet.</p>';
       };
       prev();
       $('#mine').oninput = e => { S.mine = e.target.value; save(); prev(); };
-      $('#blends').onchange = e => { S.showBlends = e.target.checked; save(); };
       const tn = () => {
         const note = $('#ttsNote');
         if (!note) return; // the tab was changed before the iPad listed its voices

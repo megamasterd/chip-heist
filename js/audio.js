@@ -87,11 +87,19 @@
 
   /* ---------- voice ---------- */
   const slug = t => window.GCH_W.slug(t);
-  const has = key => voiceKeys.has(key);
+  // a week's own recordings (weeks/<id>/voice/<voice>/) sit beside the main ones: key -> folder
+  const bank = new Map(), bankDirs = new Set();
+  const has = key => voiceKeys.has(key) || bank.has(key);
+  async function loadBank(dir) {
+    if (bankDirs.has(dir)) return;
+    bankDirs.add(dir);
+    try { (await (await fetch(`${dir}/${voiceId || 'E'}/index.json`)).json()).keys.forEach(k => { if (!bank.has(k)) bank.set(k, `${dir}/${voiceId || 'E'}`); }); } catch (e) { bankDirs.delete(dir); }
+  }
 
   function clip(key) {
     if (!clipCache.has(key)) {
-      clipCache.set(key, fetch(`audio/voice/${voiceId}/${encodeURIComponent(key)}.mp3`)
+      const base = bank.has(key) ? bank.get(key) : `audio/voice/${voiceId}`;
+      clipCache.set(key, fetch(`${base}/${encodeURIComponent(key)}.mp3`)
         .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
         .then(b => decode(b))
         .catch(e => { clipCache.delete(key); throw e; }));
@@ -220,7 +228,7 @@
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
   window.AUDIO = {
-    makeCtx, unlock, loadVoices, useVoice, applyVolumes, play, squawk, chip, stop, seq, word, line, sentence, letter, preload, has, wait,
+    makeCtx, unlock, loadVoices, useVoice, loadBank, applyVolumes, play, squawk, chip, stop, seq, word, line, sentence, letter, preload, has, wait,
     get voices() { return voices; }, get voiceId() { return voiceId; }, get ttsName() { return ttsVoice ? ttsVoice.name : ''; }, pickTTS,
     hasRecording: w => has('w-' + slug(w)), slug,
   };

@@ -137,13 +137,14 @@ window.GAMES = {};
   }
 
   /* ================= Spell Strike ================= */
+  // the tone pass (from stage 2): older, drier, never a dig at a miss
   const GULLY = {
-    start: ['Listen up.', 'Hear it. Build it.', 'Chips are on the line.'],
-    first: ['W.', 'Clean.', 'Easy chips.', 'Too easy.'],
+    start: ['Right. Heist time.', 'Quiet. Words have ears.', 'Chips are on the line.'],
+    first: ['Click.', 'Smooth.', 'Like a pro.', 'Nobody saw that.'],
     later: ['Got there.', 'Sorted.'],
-    wrong: ['Nearly. Swap the orange ones.'],
-    shown: ["That's how it's spelled. Next."],
-    hot: ["You're on fire.", 'Unstoppable.'],
+    wrong: ['Stay cool. Swap the orange ones.'],
+    shown: ["Here's the word. Next."],
+    hot: ["We're a menace.", 'Unstoppable. Slightly worrying.'],
   };
   function spellStrike() {
     const L = G.curLevel();
@@ -226,7 +227,7 @@ window.GAMES = {};
   ${pill()}
 </div>
 <div class="bpanel" id="bpanel"><div class="hazard"></div>
-  <div class="sidepick" id="sidepick"><span class="caption">Pick a side.</span>
+  <div class="sidepick" id="sidepick"><span class="caption">Whose side are you on?</span>
     <div class="row">${sides.map((s, i) => `<button class="btn ${i ? '' : 'hot'} huge side" data-side="${s[0]}"><span>${s[1]}<small>${s[2]}</small></span></button>`).join('')}</div>
   </div>
 </div>`);
@@ -281,7 +282,7 @@ window.GAMES = {};
           R.combo = first ? R.combo + 1 : 0;
           G.answer(R, q, first, R.tries + 1);
           if (monster) {
-            sayLine(first ? 'Smashed it.' : 'Smashed!');
+            sayLine(first ? 'Flattened.' : 'Smashed.');
             const which = SMASH_ORDER[6 - R.city];
             R.city--; R.smashed++;
             if (first) { R.gained++; addChips(1); } // saved now; the chip flies once the building is down
@@ -294,7 +295,7 @@ window.GAMES = {};
             return;
           }
           R.hp--;
-          sayLine(first ? 'Direct hit.' : 'Hit!');
+          sayLine(first ? 'Direct hit.' : 'Hit.');
           const from = fireFrom();
           await FX.arena.shoot(from, R.hp <= 0);
           if (!alive(R)) return;
@@ -303,8 +304,8 @@ window.GAMES = {};
           R.i++;
           setTimeout(ask, R.hp <= 0 ? 300 : 1200);
         },
-        wrong1: () => { sayLine('Missed! Swap the orange ones.'); AUDIO.play('roar', { rate: 1.3, vol: .35 }); },
-        revealing: () => { $('#check').hidden = true; sayLine(monster ? 'The city hits back!' : 'It got through!'); },
+        wrong1: () => { sayLine('Missed. Swap the orange ones.'); AUDIO.play('roar', { rate: 1.3, vol: .35 }); },
+        revealing: () => { $('#check').hidden = true; sayLine(monster ? 'The city hits back.' : 'It got through.'); },
         shown: async () => {
           G.answer(R, q, false, 2);
           R.combo = 0;
@@ -355,14 +356,14 @@ window.GAMES = {};
       $('#board').innerHTML = `<div><span class="caption">Read it, then tap the picture.</span></div>
   <p class="bigword">${wordHTML(q)}</p>
   <div class="opts">${opts.map(o => `<button class="opt" data-w="${esc(o.word)}" aria-label="Picture">${o.pic}</button>`).join('')}</div>
-  <div class="row"><button class="btn yel" id="help" hidden>${I.speaker} Hear the word</button><span class="say" id="say">Sound out each chunk, then blend them together.</span><button class="btn yel big" id="next" hidden style="margin-left:auto">Next</button></div>`;
+  <div class="row"><button class="btn yel" id="help" hidden>${I.speaker} Hear the word</button><span class="say" id="say">Two shots. Make them count.</span><button class="btn yel big" id="next" hidden style="margin-left:auto">Next</button></div>`;
       $('#help').onclick = () => AUDIO.word(q.word);
       $$('.opt').forEach(b => b.onclick = () => {
         if (b.dataset.w === q.word) {
           $$('.opt').forEach(x => x.disabled = true);
           b.classList.add('right', 'pop');
           AUDIO.play('right'); const c = centre(b); FX.right(c.x, c.y);
-          $('#say').className = 'say ok'; $('#say').textContent = `Yes! That says ${q.word}.`;
+          $('#say').className = 'say ok'; $('#say').textContent = `Sniped. That says ${q.word}.`;
           setTimeout(() => { if (alive(R)) AUDIO.word(q.word); }, 300);
           const first = R.tries === 0;
           if (first) payChip(R, b);
@@ -381,7 +382,7 @@ window.GAMES = {};
             $('#pips').innerHTML = pips(5, R.res, R.i);
             $('#next').hidden = false;
             $('#next').onclick = () => { AUDIO.play('tap'); R.i++; ask(); };
-          } else { $('#say').className = 'say no'; $('#say').textContent = 'Not that one. Try the sounds again.'; }
+          } else { $('#say').className = 'say no'; $('#say').textContent = 'Not that one. One shot left.'; }
         }
       });
     };
@@ -405,7 +406,7 @@ window.GAMES = {};
       $('#board').innerHTML = `<div><span class="caption">Which word did you hear?</span></div>
   <div class="row"><button class="btn yel big" id="hear">${I.speaker} Hear it again</button></div>
   <div class="opts" style="grid-template-columns:repeat(2,minmax(0,1fr))">${opts.map(o => `<button class="opt wopt" data-w="${esc(o)}">${wordHTML(W.chunk(o))}</button>`).join('')}</div>
-  <p class="say" id="say">Look at the first letter carefully. <b>b</b> has its tummy after the stick, like in <b>bed</b>.</p>`;
+  <p class="say" id="say">One of these is a fake.</p>`;
       $('#hear').onclick = () => AUDIO.word(q.word);
       setTimeout(() => { if (alive(R)) AUDIO.word(q.word); }, 350);
       $$('.opt').forEach(b => b.onclick = () => {
@@ -421,7 +422,7 @@ window.GAMES = {};
         } else {
           b.classList.add('wrong'); b.disabled = true; R.tries++;
           AUDIO.play('wrong');
-          $('#say').className = 'say no'; $('#say').textContent = `Close! That one says ${b.dataset.w}. Listen again.`;
+          $('#say').className = 'say no'; $('#say').textContent = `That one says ${b.dataset.w}. Listen again.`;
           AUDIO.seq([200, () => AUDIO.word(b.dataset.w), 500, () => AUDIO.word(q.word)]);
         }
       });
@@ -433,7 +434,7 @@ window.GAMES = {};
   function files() {
     G.show('story', `<div class="play"><div class="bgnight"></div>
   <div class="topbar">${backBtn()}<span class="title">Villain Files</span><span class="tright" style="margin-left:auto">${pill()}</span></div>
-  <div class="body"><div class="board panel"><div><span class="caption">Pick a story.</span></div>
+  <div class="body"><div class="board panel"><div><span class="caption">Pick a file.</span></div>
   <div class="storylist">${W.D.stories.map((s, i) => `<button class="card" data-st="${i}"><span class="ic">${ART.CARD.story}</span><b>${esc(s.title)}</b><span class="tag">${s.lines.length} lines</span></button>`).join('')}</div></div></div></div>`);
     $$('[data-st]').forEach(b => b.onclick = () => { AUDIO.play('whoosh'); story(+b.dataset.st); });
   }
@@ -443,7 +444,7 @@ window.GAMES = {};
   <div class="topbar"><button class="btn sq" id="toFiles" aria-label="Back to the stories">${I.back}</button><span class="title">${esc(st.title)}</span><span class="tright" style="margin-left:auto">${pill()}</span></div>
   <div class="body"><div class="board panel">
     <div class="row"><button class="btn yel" id="readMe">${I.speaker} Read it to me</button><button class="btn" id="stop">Stop</button><button class="btn" id="prev" aria-label="Back a line">${I.back}</button><button class="btn" id="nxt">Next line</button><button class="btn hot" id="done" style="margin-left:auto">I read it!</button></div>
-    <p class="hint">Tap any word to hear it. Use <b>Next line</b> to move the yellow line as you read.</p>
+    <p class="hint">Tap a word to hear it. <b>Next line</b> moves the yellow bar.</p>
     <div class="story" id="story">${st.lines.map((s, i) => `<span class="s" data-i="${i}">${s.split(' ').map(w => `<span class="w">${esc(w)}</span>`).join(' ')}</span>`).join(' ')}</div>
   </div></div></div>`);
     const tok = G.tok;
@@ -474,7 +475,7 @@ window.GAMES = {};
       addChips(3);
       const from = centre($('#done')), to = centre($('#chipPill'));
       await FX.flyChips(from, to, 3, () => { bumpChips(1); AUDIO.chip(); });
-      toast('Case file read. Three chips.');
+      toast('Case closed. Three chips.');
       setTimeout(() => { if (G.tok === tok) G.home(); }, 1200);
     };
   }
@@ -500,16 +501,16 @@ window.GAMES = {};
     const draw = () => {
       const c = mk(L.a, L.o, L.s1, L.s2);
       const zoo = STORE.zoo;
-      $('#board').innerHTML = `<div class="row"><button class="btn hot big" id="readC">Read the creatures</button><span class="hint">Five cursed names. Pick the right creature.</span></div>
+      $('#board').innerHTML = `<div class="row"><button class="btn hot big" id="readC">Read the creatures</button><span class="hint">Five cursed names. Find each one.</span></div>
   <p class="sect">Invent a creature</p>
-  <div class="labbox panel">${pic(c)}<div><p class="bname">${nameHTML(c)}</p><p class="hint">Read the name out loud first. Then check it.</p><div class="row" style="margin-top:10px"><button class="btn yel" id="hearC">${I.speaker} Check</button><button class="btn" id="saveC">Save to my Zoo</button></div></div></div>
-  <p class="hint">Pick an animal, a thing, and two endings.</p>
+  <div class="labbox panel">${pic(c)}<div><p class="bname">${nameHTML(c)}</p><p class="hint">Read it out loud. Then check.</p><div class="row" style="margin-top:10px"><button class="btn yel" id="hearC">${I.speaker} Check</button><button class="btn" id="saveC">Save to my Zoo</button></div></div></div>
+  <p class="hint">Pick an animal, a thing and two endings.</p>
   <div class="pickrow" id="pa">${AN.map((x, i) => `<button class="lv" data-i="${i}" aria-pressed="${i === L.a}">${x[1]} ${esc(x[0].replace(/\./g, ''))}</button>`).join('')}</div>
   <div class="pickrow" id="s1">${S1.map(x => `<button class="lv" data-v="${x}" aria-pressed="${x === L.s1}">-${x}</button>`).join('')}</div>
   <div class="pickrow" id="po">${OB.map((x, i) => `<button class="lv" data-i="${i}" aria-pressed="${i === L.o}">${x[1]} ${esc(OBW(x[0]))}</button>`).join('')}</div>
   <div class="pickrow" id="s2">${S2.map(x => `<button class="lv" data-v="${x}" aria-pressed="${x === L.s2}">-${x}</button>`).join('')}</div>
   <p class="sect">My Zoo (${zoo.length})</p>
-  <div class="zoo">${zoo.map((z, i) => { const c2 = mk(z.a, z.o, z.s1, z.s2); return `<button data-z="${i}">${pic(c2)}<span>${esc(c2.name)}</span></button>`; }).join('') || '<p class="hint">No creatures yet. Invent one!</p>'}</div>`;
+  <div class="zoo">${zoo.map((z, i) => { const c2 = mk(z.a, z.o, z.s1, z.s2); return `<button data-z="${i}">${pic(c2)}<span>${esc(c2.name)}</span></button>`; }).join('') || '<p class="hint">The Zoo is empty. Suspiciously empty.</p>'}</div>`;
       $('#readC').onclick = () => { AUDIO.play('whoosh'); labRead(); };
       $('#pa').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { L.a = +b.dataset.i; AUDIO.play('tap'); draw(); } };
       $('#po').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { L.o = +b.dataset.i; AUDIO.play('tap'); draw(); } };
@@ -517,7 +518,7 @@ window.GAMES = {};
       $('#s2').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { L.s2 = b.dataset.v; AUDIO.play('tap'); draw(); } };
       $('#hearC').onclick = () => AUDIO.word(c.name);
       $('#saveC').onclick = () => {
-        if (STORE.zoo.some(z => mk(z.a, z.o, z.s1, z.s2).name === c.name)) return toast('Already in your Zoo!');
+        if (STORE.zoo.some(z => mk(z.a, z.o, z.s1, z.s2).name === c.name)) return toast('Already in the Zoo.');
         STORE.zoo = [{ a: L.a, o: L.o, s1: L.s1, s2: L.s2 }, ...STORE.zoo].slice(0, 40); STORE.saveZoo();
         AUDIO.play('right'); addChips(1); toast(`${c.name} joins the Zoo. One chip.`); draw();
       };
@@ -544,13 +545,13 @@ window.GAMES = {};
       $('#board').innerHTML = `<div><span class="caption">Read the name. Which creature is it?</span></div>
   <p class="bname">${nameHTML(q)}</p>
   <div class="opts">${opts.map((o, i) => `<button class="opt" data-k="${o === q ? 1 : 0}" aria-label="Creature ${i + 1}">${pic(o)}</button>`).join('')}</div>
-  <div class="row"><button class="btn yel" id="help" hidden>${I.speaker} Hear the name</button><span class="say" id="say">Read both words right to the end. The clues are hiding in there.</span><button class="btn yel big" id="next" hidden style="margin-left:auto">Next</button></div>`;
+  <div class="row"><button class="btn yel" id="help" hidden>${I.speaker} Hear the name</button><span class="say" id="say">Read both words to the very end.</span><button class="btn yel big" id="next" hidden style="margin-left:auto">Next</button></div>`;
       $('#help').onclick = () => AUDIO.word(q.name, { slow: true });
       $$('.opt').forEach(b => b.onclick = () => {
         if (b.dataset.k === '1') {
           $$('.opt').forEach(x => x.disabled = true);
           b.classList.add('right', 'pop'); AUDIO.play('right'); const c = centre(b); FX.right(c.x, c.y);
-          $('#say').className = 'say ok'; $('#say').textContent = `Yes! ${q.name}!`;
+          $('#say').className = 'say ok'; $('#say').textContent = `Correct. It's ${q.name}.`;
           const first = R.tries === 0;
           if (first) payChip(R, b);
           G.answer(R, { word: q.name, parts: [...q.w1, ' ', ...q.w2].filter(p => p !== ' '), tricky: [] }, first, R.tries + 1);
@@ -566,7 +567,7 @@ window.GAMES = {};
             $('#pips').innerHTML = pips(5, R.res, R.i);
             $('#next').hidden = false;
             $('#next').onclick = () => { AUDIO.play('tap'); R.i++; ask(); };
-          } else { $('#say').className = 'say no'; $('#say').textContent = 'Sneaky! Check both words again, chunk by chunk.'; }
+          } else { $('#say').className = 'say no'; $('#say').textContent = 'Sneaky. Check both words again.'; }
         }
       });
     };

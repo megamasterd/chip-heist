@@ -1,6 +1,7 @@
 /* Gully's Chip Heist: the comic-book art, as SVG built in code.
    Lifted from the mocks (mocks/screens.js, art pass 2 Dec 2026) so the game looks like what Rory approved.
-   Every character is original: Gully, and the kaiju drawn for Grumblor, Skronkadoodle and Mega Mawfish (one body, three colourings).
+   Every character is original: Gully and his crew (Gold, Granite, Quill), and the kaiju drawn for Grumblor, Skronkadoodle
+   and Mega Mawfish (one body, three colourings).
    Heavy ink outlines, cel shadows and halftone dots live in the art only, never behind words. */
 (function () {
   const W = 1180, H = 820, OUT = '#0b0710';
@@ -165,15 +166,292 @@
 </g></svg>`;
   }
 
+  /* ---------- Gully's crew: Gold, Granite and Quill (art pass, Rory's picks, 2 Dec 2026) ----------
+     Drawn to match gully(): ink at 7 on outlines and 4 to 5 inside, light from the upper left, a cel shadow clipped
+     inside each shape with halftone over it, a danger-orange rim on the right-hand edges. Same units as gully()
+     (Gully on his bin is 400 x 440), so at one scale their sizes are real. Each faces right and stands on the ground
+     line near the bottom of its viewBox (Gold 346, Granite 470, Quill 422 on her books, 344 without).
+     Picked from mocks/squad.js on main (e943e2a): Gold B, Granite A, Quill A. All three are our own. */
+  const fit = (vb, w, body) => { const p = vb.split(' ').map(Number); return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="${w}" height="${Math.round(w * p[3] / p[2])}" aria-hidden="true">${body}</svg>`; };
+  // a leg: ink first, colour over it, so the outline is even all round (as the kaiju's arms)
+  const limb = (d, col, wide, ink = 12) => `<path d="${d}" fill="none" stroke="${OUT}" stroke-width="${wide + ink}"/><path d="${d}" fill="none" stroke="${col}" stroke-width="${wide}"/>`;
+
+  // Gold: a gold goat named Gold (Rory's ruling), the chaos one. Shaggy, big ridged horns, a toothy grin, and one big
+  // red rocket strapped to his back. lit: false puts the rocket out (a puff of smoke): in Plan the heist he can't fly.
+  const HORN = { base: '#3b2b22', hi: '#7d6450', shade: '#1f1612' };
+  const hoof = (x, y, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M-10 -4H10L12 9H-12Z" fill="${HORN.shade}" stroke-width="4"/><path d="M0 -2V9" stroke="${HORN.hi}" stroke-width="2"/></g>`;
+  const jet = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})" stroke="${OUT}" stroke-linejoin="round">
+ <path d="M0 -14C-20 -22 -40 -12 -62 -20C-50 -8 -58 0 -84 4C-58 8 -50 14 -60 26C-38 16 -20 24 0 14Z" fill="#ff5a2e" stroke-width="4"/>
+ <path d="M0 -8C-14 -12 -28 -6 -42 -10C-34 -2 -38 4 -54 6C-36 8 -30 12 -36 18C-22 12 -12 16 0 8Z" fill="#ffd23f" stroke="none"/>
+ <path d="M0 -3C-8 -4 -16 -2 -24 0C-16 2 -8 4 0 3Z" fill="#fff8e0" stroke="none"/></g>`;
+  const puff = (x, y) => `<g fill="#7e74a0" stroke="${OUT}" stroke-width="3" opacity=".85"><circle cx="${x - 10}" cy="${y - 2}" r="7"/><circle cx="${x - 24}" cy="${y - 10}" r="9"/><circle cx="${x - 40}" cy="${y - 22}" r="6"/></g>`;
+  function gold(w = 420, vb = '0 -26 420 386', o = {}) {
+    const lit = o.lit !== false, id = uid('go');
+    const BODY = 'M106 196C98 166 120 146 152 150C190 154 224 146 252 142C282 138 304 156 308 184C312 204 306 222 296 234L300 248L284 244L282 256L268 248L262 258L250 248L240 256L230 247L218 255L208 246L196 254L186 246L172 254L162 244L148 250L140 240L126 244L122 232L108 232C108 222 106 210 106 196Z';
+    const NECK = 'M256 172C260 138 278 106 302 88L340 104C332 130 322 162 314 198C298 210 268 204 256 172Z';
+    const HEAD = 'M298 86C298 64 314 50 334 52C350 54 360 66 364 82L382 114C386 124 380 132 370 132H350C336 132 326 124 320 114C306 108 298 98 298 86Z';
+    const ROCKET = 'M150 104H290C318 104 336 114 346 124C336 134 318 144 290 144H150Z';
+    // legs: the far ones darker and behind, the near front one raised (pawing the ground, ready to go)
+    const FH = 'M156 232L170 272L148 302L150 332', FF = 'M268 238L270 290L270 332';
+    const NH = 'M132 232L146 272L122 302L124 334', NF = 'M282 234L290 272L310 290L300 312';
+    const big = 'transform="translate(318 104) scale(1.16) translate(-318 -104)"'; // his head is drawn a size up
+    return fit(vb, w, `<defs>${HT(id + 'd')}
+<clipPath id="${id}b"><path d="${BODY}"/></clipPath><clipPath id="${id}n"><path d="${NECK}"/></clipPath><clipPath id="${id}h"><path d="${HEAD}"/></clipPath><clipPath id="${id}r"><path d="${ROCKET}"/></clipPath></defs>
+${o.shadow === false ? '' : `<ellipse cx="216" cy="342" rx="138" ry="8" fill="${OUT}" opacity=".55"/>`}
+<g stroke="${OUT}" stroke-linejoin="round" stroke-linecap="round">
+ ${limb(FH, GOLD.shade, 16)}${limb(FF, GOLD.shade, 16)}${hoof(150, 334)}${hoof(270, 334)}
+ <g ${big}><path d="M308 62C296 26 262 10 222 18C250 24 274 40 288 70Z" fill="${HORN.shade}" stroke-width="5"/></g>
+ <path d="M110 180C96 168 92 150 100 136C110 148 116 160 120 172Z" fill="${GOLD.base}" stroke-width="5"/>
+ <path d="${NECK}" fill="${GOLD.base}" stroke-width="7"/>
+ <g clip-path="url(#${id}n)" stroke="none"><path d="M318 96C306 134 306 172 318 206H350V96Z" fill="${GOLD.shade}"/><path d="M318 96C306 134 306 172 318 206H350V96Z" fill="url(#${id}d)" opacity=".35"/>
+  <path d="M330 104C322 134 318 164 316 196" fill="none" stroke="#ff8a50" stroke-width="5"/></g>
+ <path d="${NECK}" fill="none" stroke-width="7"/>
+ ${limb(NH, GOLD.base, 17)}
+ <path d="${BODY}" fill="${GOLD.base}" stroke-width="7"/>
+ <g clip-path="url(#${id}b)" stroke="none">
+  <path d="M90 212C150 236 236 236 320 192V270H90Z" fill="${GOLD.shade}"/>
+  <path d="M90 212C150 236 236 236 320 192V270H90Z" fill="url(#${id}d)" opacity=".35"/>
+  <path d="M300 168C308 196 302 224 280 240" fill="none" stroke="#ff8a50" stroke-width="5"/>
+  <path d="M128 162C168 154 220 154 262 146" fill="none" stroke="${GOLD.hi}" stroke-width="5"/>
+ </g>
+ <path d="${BODY}" fill="none" stroke-width="7"/>
+ <path d="M122 196C128 222 150 236 172 234M246 170q12 12 8 30M150 172q14-4 24 4" fill="none" stroke="${GOLD.deep}" stroke-width="3" opacity=".7"/>
+ ${limb(NF, GOLD.base, 17)}${hoof(124, 336)}${hoof(300, 314, -40)}
+ <path d="M288 254L291 270M140 250L144 264" stroke="${GOLD.shade}" stroke-width="4"/>
+ <path d="M200 150L214 248M262 146L282 236" stroke-width="12"/><path d="M200 150L214 248M262 146L282 236" stroke="#5a2a4a" stroke-width="6"/>
+ <rect x="208" y="196" width="14" height="12" rx="2" fill="#ffd23f" stroke-width="3.5"/>
+ <path d="${ROCKET}" fill="#d8362a" stroke-width="6"/>
+ <g clip-path="url(#${id}r)" stroke="none"><path d="M140 128H350V150H140Z" fill="#a22216"/><path d="M140 128H350V150H140Z" fill="url(#${id}d)" opacity=".4"/><path d="M160 112H300" stroke="#ff8a70" stroke-width="5"/></g>
+ <path d="M290 104C318 104 336 114 346 124C336 134 318 144 290 144Z" fill="#ffd23f" stroke-width="5"/><path d="M296 112C314 114 326 118 334 122" stroke="#fff3b8" stroke-width="3" fill="none"/>
+ <path d="M226 104V144M240 104V144" stroke="#f1d9c8" stroke-width="5"/><path d="${ROCKET}" fill="none" stroke-width="6"/>
+ <path d="M164 104L150 80H184L196 104ZM164 144L150 166H184L196 144Z" fill="#a22216" stroke-width="5"/>
+ <path d="M152 108L132 100V148L152 140Z" fill="#5f6f86" stroke-width="5"/><ellipse cx="132" cy="124" rx="5" ry="22" fill="#ff8a50" stroke-width="4"/>
+ ${lit ? jet(128, 124, 1.15) : puff(128, 118)}
+ <g ${big}>
+ <path d="M304 80C290 72 270 76 256 90C272 98 292 96 306 90Z" fill="${GOLD.base}" stroke-width="5"/>
+ <path d="M300 84C288 80 276 84 266 90C280 93 292 91 302 88Z" fill="${GOLD.deep}" stroke="none"/>
+ <path d="${HEAD}" fill="${GOLD.base}" stroke-width="7"/>
+ <g clip-path="url(#${id}h)" stroke="none">
+  <path d="M296 104C322 120 356 122 396 106V140H296Z" fill="${GOLD.shade}"/>
+  <path d="M296 104C322 120 356 122 396 106V140H296Z" fill="url(#${id}d)" opacity=".35"/>
+  <path d="M362 78L384 116" fill="none" stroke="#ff8a50" stroke-width="5"/>
+  <path d="M306 74C310 62 318 56 330 54" fill="none" stroke="${GOLD.hi}" stroke-width="5"/>
+ </g>
+ <path d="${HEAD}" fill="none" stroke-width="7"/>
+ <path d="M372 106q4 3 8 0" fill="none" stroke-width="3.5"/>
+ <ellipse cx="338" cy="80" rx="10" ry="10" fill="#fff8e0" stroke-width="4"/><rect x="330" y="77" width="16" height="6" rx="3" fill="${OUT}" stroke="none"/>
+ <path d="M322 64L354 70" stroke-width="6"/>
+ <path d="M352 118C362 126 376 128 384 120L380 112C372 118 362 118 354 114Z" fill="#2a0f22" stroke-width="4"/>
+ <path d="M358 117L360 122L364 118L367 123L370 118L373 122L377 116" fill="#f4efe3" stroke-width="2"/>
+ <path d="M346 128C338 150 342 176 356 194C358 182 362 186 368 176C368 160 370 144 366 130Z" fill="${GOLD.mid}" stroke-width="5"/>
+ <path d="M318 58C308 16 270 -2 226 8C256 14 284 34 298 68Z" fill="${HORN.base}" stroke-width="6"/>
+ <path d="M300 40l14-6M288 26l12-10M272 16l8-11M256 11l4-10M244 10l1-9" stroke="${HORN.hi}" stroke-width="3"/>
+ </g>
+ ${sparkle(184, 172, 9)}
+</g>`);
+  }
+
+  // Granite: a golem of grey Aberdeen granite, the strong builder. Built from dressed blocks like the city's buildings,
+  // mica flecks that glint, lit windows for eyes under a lintel each, arms folded: big, calm, and not impressed.
+  // Grey blocks and his own square shape, nothing like any famous rock hero.
+  const GRAN = { hi: '#c9ced8', base: '#9aa1ad', shade: '#6b7280', deep: '#474c58', dark: '#2f333c' };
+  function grain(seed, x0, y0, w, h, n) { // the stone's grain: dark and white flecks and the odd sliver of mica
+    const r = rng(seed); let out = '';
+    for (let i = 0; i < n; i++) {
+      const x = x0 + r() * w, y = y0 + r() * h, k = r();
+      out += k < .55 ? `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(1.4 + r() * 1.6)}" fill="${GRAN.dark}"/>` : k < .85 ? `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(1.2 + r() * 1.2)}" fill="#eef0f5"/>` : `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(3 + r() * 3)}" height="2" fill="#5a4f4a"/>`;
+    }
+    return out;
+  }
+  function granite(w = 360, vb = '0 0 360 480') {
+    const id = uid('gr');
+    const TORSO = 'M64 176L296 176L272 300L250 388H110L88 300Z';
+    const HEAD = 'M118 120L132 104H228L242 120L246 198H114Z';
+    const ARM_L = 'M26 186L92 176L102 300L42 310Z', ARM_R = 'M268 176L334 186L318 310L258 300Z';
+    const BACKF = 'M84 228L290 254L292 300L80 276Z', FRONTF = 'M54 276L280 236L292 288L66 324Z';
+    const FIST = 'M254 230H298Q310 230 310 242V274Q310 286 298 286H254Q246 286 246 276V240Q246 230 254 230Z';
+    return fit(vb, w, `<defs>${HT(id + 'd', 1.5, 6.5)}
+<clipPath id="${id}t"><path d="${TORSO}"/></clipPath><clipPath id="${id}h"><path d="${HEAD}"/></clipPath><clipPath id="${id}f"><path d="${FRONTF}"/></clipPath>
+<clipPath id="${id}l"><path d="${ARM_L}"/></clipPath><clipPath id="${id}r"><path d="${ARM_R}"/></clipPath><clipPath id="${id}k"><path d="${FIST}"/></clipPath>
+<radialGradient id="${id}g"><stop offset="0" stop-color="#ffd23f" stop-opacity=".9"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></radialGradient></defs>
+<ellipse cx="180" cy="470" rx="150" ry="9" fill="${OUT}" opacity=".55"/>
+<g stroke="${OUT}" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M112 380H168L172 466H104Z" fill="${GRAN.shade}" stroke-width="7"/><path d="M196 380H252L258 466H190Z" fill="${GRAN.base}" stroke-width="7"/>
+ <path d="M144 382H168L172 466H146Z" fill="${GRAN.deep}" stroke="none"/><path d="M230 382H252L258 466H232Z" fill="${GRAN.shade}" stroke="none"/>
+ <path d="M106 424H170M192 424H256" stroke-width="4"/>
+ <path d="M112 380H168L172 466H104ZM196 380H252L258 466H190Z" fill="none" stroke-width="7"/>
+ <path d="M98 460H178L180 470H96ZM184 460H264L266 470H182Z" fill="${GRAN.deep}" stroke-width="5"/>
+ <path d="${TORSO}" fill="${GRAN.base}" stroke-width="8"/>
+ <g clip-path="url(#${id}t)" stroke="none">
+  ${grain(11, 64, 176, 232, 212, 120)}
+  <path d="M230 176H300L276 300L254 392H200C226 330 236 250 230 176Z" fill="${GRAN.shade}" opacity=".85"/>
+  <path d="M230 176H300L276 300L254 392H200C226 330 236 250 230 176Z" fill="url(#${id}d)" opacity=".4"/>
+  <path d="M60 182H296" stroke="${GRAN.hi}" stroke-width="8"/>
+  <path d="M290 186L268 300L248 384" fill="none" stroke="#ff8a50" stroke-width="5"/>
+ </g>
+ <path d="M70 220H290M92 326H268M104 358H256M150 326V358M214 326V358M128 358V388M232 358V388M180 358V388M120 176V220M240 176V220" stroke="${GRAN.deep}" stroke-width="4"/>
+ <path d="${TORSO}" fill="none" stroke-width="8"/>
+ <path d="${BACKF}" fill="${GRAN.shade}" stroke-width="7"/><path d="M84 240L290 266" stroke="${GRAN.base}" stroke-width="5"/>
+ <path d="${ARM_L}" fill="${GRAN.base}" stroke-width="7"/><path d="${ARM_R}" fill="${GRAN.shade}" stroke-width="7"/>
+ <g clip-path="url(#${id}l)" stroke="none">${grain(23, 26, 176, 76, 134, 34)}<path d="M26 186L92 176L94 192L28 202Z" fill="${GRAN.hi}"/></g>
+ <g clip-path="url(#${id}r)" stroke="none">${grain(29, 258, 176, 76, 134, 34)}<path d="M302 186L334 186L318 310L290 306Z" fill="${GRAN.deep}" opacity=".8"/><path d="M302 186L334 186L318 310L290 306Z" fill="url(#${id}d)" opacity=".4"/><path d="M328 198L314 300" stroke="#ff8a50" stroke-width="5"/></g>
+ <path d="M32 244L96 236M264 236L328 244" stroke="${GRAN.deep}" stroke-width="4"/>
+ <path d="${ARM_L}M${ARM_R.slice(1)}" fill="none" stroke-width="7"/>
+ <path d="${FRONTF}" fill="${GRAN.base}" stroke-width="8"/>
+ <g clip-path="url(#${id}f)" stroke="none">${grain(37, 54, 236, 240, 90, 50)}<path d="M50 306L296 262V330H50Z" fill="${GRAN.shade}"/><path d="M50 306L296 262V330H50Z" fill="url(#${id}d)" opacity=".4"/><path d="M62 282L276 244" stroke="${GRAN.hi}" stroke-width="6"/></g>
+ <path d="M128 264L134 314M204 250L212 300" stroke="${GRAN.deep}" stroke-width="4"/>
+ <path d="${FRONTF}" fill="none" stroke-width="8"/>
+ <path d="${FIST}" fill="${GRAN.base}" stroke-width="7"/>
+ <g clip-path="url(#${id}k)" stroke="none">${grain(43, 246, 230, 64, 56, 14)}<path d="M286 230H312V288H282C290 270 290 248 286 230Z" fill="${GRAN.shade}"/><path d="M304 238V280" stroke="#ff8a50" stroke-width="4"/></g>
+ <path d="${FIST}" fill="none" stroke-width="7"/>
+ <path d="M252 248H292M252 264H292" stroke="${GRAN.deep}" stroke-width="4"/>
+ <path d="${HEAD}" fill="${GRAN.base}" stroke-width="8"/>
+ <g clip-path="url(#${id}h)" stroke="none">${grain(41, 114, 104, 132, 94, 48)}
+  <path d="M214 104H250V200H208C218 168 218 132 214 104Z" fill="${GRAN.shade}" opacity=".85"/><path d="M214 104H250V200H208C218 168 218 132 214 104Z" fill="url(#${id}d)" opacity=".4"/>
+  <path d="M122 122L136 108H206" fill="none" stroke="${GRAN.hi}" stroke-width="6"/><path d="M114 128H246" stroke="${GRAN.deep}" stroke-width="4"/><path d="M238 150L242 194" stroke="#ff8a50" stroke-width="5"/>
+ </g>
+ <path d="${HEAD}" fill="none" stroke-width="8"/>
+ <path d="M130 136L178 143L178 157L128 150ZM232 136L184 143L184 157L234 150Z" fill="${GRAN.hi}" stroke-width="5"/><path d="M206 140L230 137L232 149L206 153Z" fill="${GRAN.base}" stroke="none"/><path d="M130 136L178 143L178 157L128 150ZM232 136L184 143L184 157L234 150Z" fill="none" stroke-width="5"/>
+ <circle cx="156" cy="168" r="26" fill="url(#${id}g)" stroke="none"/><circle cx="206" cy="168" r="26" fill="url(#${id}g)" stroke="none"/>
+ <rect x="139" y="154" width="34" height="26" fill="#ffd23f" stroke-width="5"/><rect x="189" y="154" width="34" height="26" fill="#ffd23f" stroke-width="5"/>
+ <path d="M141 156H171V166H141ZM191 156H221V166H191Z" fill="${GRAN.deep}" stroke="none"/>
+ <path d="M139 166H173M189 166H223" stroke-width="4"/>
+ <path d="M156 180V166M206 180V166" stroke-width="3"/>
+ <path d="M154 190H208L212 187" fill="none" stroke-width="4.5"/>
+ ${sparkle(94, 212, 9)}${sparkle(254, 204, 7)}${sparkle(170, 298, 8)}${sparkle(150, 116, 6)}${sparkle(120, 350, 6)}${sparkle(58, 290, 6)}
+</g>`);
+  }
+
+  // Quill: a crow, the brains, sharp and sarcastic (she). A monocle on a gold cord, and her quill: a feather PEN,
+  // curved and barbed with an inky nib, held in her wing tip and dipped in her ink pot, never anything like a blade.
+  // perch: false leaves out her books (she stands on the ground); pot: false leaves out the ink pot.
+  const CROW = { base: '#2b2540', mid: '#3d3560', shade: '#17131f', sheen: '#5ff0e0', hi: '#7a6fb0' };
+  const PLUME = { base: '#f1ead8', hi: '#ffffff', shade: '#b9abd6', line: '#8f82b8' };
+  function quillPen(x, y, k, rot) { // nib at (x, y), the feather up the pen's own y axis
+    return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k})" stroke="${OUT}" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M0 -40C-14 -70 -14 -116 2 -150C8 -156 14 -152 12 -144L20 -150C24 -140 22 -128 18 -118L26 -122C28 -100 22 -84 14 -74L22 -74C18 -60 10 -50 2 -44Z" fill="${PLUME.base}" stroke-width="4.5"/>
+ <path d="M0 -40C-14 -70 -14 -116 2 -150C-2 -112 -2 -78 6 -46Z" fill="${PLUME.shade}" stroke="none"/>
+ <path d="M2 -44C4 -80 6 -116 4 -148" fill="none" stroke="${PLUME.line}" stroke-width="3"/>
+ <path d="M5 -66L18 -76M6 -92L20 -104M6 -118L18 -130M3 -70L-8 -84M2 -98L-9 -112" fill="none" stroke="${PLUME.line}" stroke-width="2.2"/>
+ <path d="M-4 -40C-12 -46 -16 -52 -14 -60M8 -44C14 -50 18 -50 22 -48" fill="none" stroke-width="3"/>
+ <path d="M2 -42L0 -12" stroke-width="8"/><path d="M2 -42L0 -12" stroke="${PLUME.hi}" stroke-width="3.5"/>
+ <path d="M-4 -14H5L1 4Z" fill="#17131f" stroke-width="3.5"/><path d="M0.5 -12L0.8 -2" stroke="#9a8fc8" stroke-width="1.5"/>
+ </g>`;
+  }
+  const inkPot = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})" stroke="${OUT}" stroke-linejoin="round">
+ <path d="M-28 0C-32 -20 -26 -34 -13 -38V-48H13V-38C26 -34 32 -20 28 0Z" fill="#3a2f6a" stroke-width="6"/>
+ <path d="M6 -36C18 -30 24 -18 24 -4H8C12 -16 10 -28 6 -36Z" fill="#241c48" stroke="none"/>
+ <path d="M-20 -26C-18 -32 -14 -34 -10 -35" fill="none" stroke="#9a8fc8" stroke-width="3.5"/>
+ <rect x="-17" y="-56" width="34" height="10" rx="2" fill="#1a1428" stroke-width="5"/>
+ <path d="M-24 -14H24" stroke="#ffd23f" stroke-width="5"/></g>`;
+  function quill(w = 300, vb = null, o = {}) {
+    const id = uid('qu'), perch = o.perch !== false, pot = o.pot !== false;
+    vb = vb || (perch ? '0 0 300 430' : '0 58 300 296');
+    const BODY = 'M78 236C70 196 92 160 128 148C162 138 196 150 210 180C222 206 220 240 200 262C178 282 140 288 112 278C94 272 82 256 78 236Z';
+    const HEAD = 'M160 150C150 124 158 96 184 86C208 78 232 90 238 114C242 132 236 148 222 156C204 166 174 166 160 150Z';
+    const BEAK = 'M228 108C248 104 268 110 284 124C268 128 250 130 232 132Z';
+    const TAIL = 'M96 262L36 300L44 284L26 284L46 270L30 262L82 244Z';
+    const WING = 'M104 186C132 170 170 178 192 204C200 212 204 220 210 228C196 252 170 262 126 262L76 262C76 230 84 202 104 186Z';
+    const potX = 240, potY = perch ? 338 : 342;
+    const books = perch ? `
+ <path d="M30 380H262L268 420H24Z" fill="#7a2a3a" stroke-width="7"/><path d="M180 380H262L268 420H176Z" fill="#521a28" stroke="none"/><path d="M30 380H262L268 420H24Z" fill="none" stroke-width="7"/>
+ <path d="M44 392H250M44 408H250" stroke="#ffd23f" stroke-width="4"/>
+ <path d="M48 338H240L246 380H42Z" fill="#2c4a6a" stroke-width="7"/><path d="M170 338H240L246 380H166Z" fill="#1d3249" stroke="none"/><path d="M48 338H240L246 380H42Z" fill="none" stroke-width="7"/>
+ <path d="M62 350H226" stroke="#e8dcc0" stroke-width="4"/><path d="M62 366H226" stroke="#e8dcc0" stroke-width="2.5"/>` : '';
+    return fit(vb, w, `<defs>${HT(id + 'd', 1.3, 5.5, '#000')}
+<clipPath id="${id}b"><path d="${BODY}"/></clipPath><clipPath id="${id}h"><path d="${HEAD}"/></clipPath><clipPath id="${id}w"><path d="${WING}"/></clipPath><clipPath id="${id}k"><path d="${BEAK}"/></clipPath></defs>
+<ellipse cx="150" cy="${perch ? 422 : 344}" rx="${perch ? 130 : 96}" ry="7" fill="${OUT}" opacity=".55"/>
+<g stroke="${OUT}" stroke-linejoin="round" stroke-linecap="round">
+ ${books}
+ <path d="M126 276L122 334M156 278L160 334" stroke-width="11"/><path d="M126 276L122 334M156 278L160 334" stroke="#3b3550" stroke-width="5"/>
+ <path d="M104 338L122 332L138 340M140 338L160 332L176 340" fill="none" stroke-width="8"/><path d="M104 338L122 332L138 340M140 338L160 332L176 340" fill="none" stroke="#3b3550" stroke-width="3.5"/>
+ <path d="${TAIL}" fill="${CROW.shade}" stroke-width="6"/><path d="M80 252L40 280" stroke="${CROW.hi}" stroke-width="2.5"/>
+ <path d="${BODY}" fill="${CROW.base}" stroke-width="7"/>
+ <g clip-path="url(#${id}b)" stroke="none">
+  <path d="M170 150C224 176 226 256 186 290H120C176 264 196 214 170 150Z" fill="${CROW.shade}"/>
+  <path d="M170 150C224 176 226 256 186 290H120C176 264 196 214 170 150Z" fill="url(#${id}d)" opacity=".5"/>
+  <path d="M208 186C220 214 214 244 194 264" fill="none" stroke="#ff8a50" stroke-width="5"/>
+  <path d="M90 214C96 188 112 168 136 158" fill="none" stroke="${CROW.hi}" stroke-width="5"/>
+ </g>
+ <path d="${BODY}" fill="none" stroke-width="7"/>
+ <path d="M176 214q-8 6-16 0M168 236q-8 6-16 0M186 238q-8 6-16 0" fill="none" stroke="${CROW.hi}" stroke-width="2.5"/>
+ <path d="${WING}" fill="${CROW.mid}" stroke-width="7"/>
+ <g clip-path="url(#${id}w)" stroke="none">
+  <path d="M60 232C110 236 160 232 230 196V280H60Z" fill="${CROW.shade}"/><path d="M60 232C110 236 160 232 230 196V280H60Z" fill="url(#${id}d)" opacity=".45"/>
+  <path d="M112 186C140 178 168 184 186 200" fill="none" stroke="${CROW.sheen}" stroke-width="4" opacity=".8"/>
+ </g>
+ <path d="${WING}" fill="none" stroke-width="7"/>
+ <path d="M96 222Q130 214 170 224M92 240Q124 236 150 246" fill="none" stroke="${CROW.hi}" stroke-width="2.5"/>
+ ${pot ? inkPot(potX, potY, .9) : ''}
+ ${quillPen(potX - 2, potY - 52, .95, 20)}
+ <path d="M200 222C214 220 238 230 250 242C256 250 252 258 244 256C246 264 238 268 232 262C226 268 216 264 218 256C206 256 196 244 200 222Z" fill="${CROW.mid}" stroke-width="5"/>
+ <path d="M226 240Q238 244 244 252M216 244Q226 250 230 260" fill="none" stroke="${CROW.hi}" stroke-width="2.5"/>
+ <path d="${HEAD}" fill="${CROW.base}" stroke-width="7"/>
+ <g clip-path="url(#${id}h)" stroke="none">
+  <path d="M156 140C184 156 216 156 246 134V170H156Z" fill="${CROW.shade}"/><path d="M156 140C184 156 216 156 246 134V170H156Z" fill="url(#${id}d)" opacity=".5"/>
+  <path d="M234 102C240 118 238 134 230 146" fill="none" stroke="#ff8a50" stroke-width="5"/>
+  <path d="M168 116C170 102 178 92 190 88" fill="none" stroke="${CROW.sheen}" stroke-width="5" opacity=".85"/>
+ </g>
+ <path d="${HEAD}" fill="none" stroke-width="7"/>
+ <path d="M166 92L152 78L172 84L168 70L184 84Z" fill="${CROW.base}" stroke-width="4.5"/>
+ <path d="${BEAK}" fill="#3a3448" stroke-width="6"/>
+ <g clip-path="url(#${id}k)" stroke="none"><path d="M228 120H290V134H228Z" fill="#1d1928"/><path d="M236 112C252 110 264 114 274 120" fill="none" stroke="#8a84a8" stroke-width="3"/></g>
+ <path d="${BEAK}" fill="none" stroke-width="6"/><path d="M232 122L266 123" stroke-width="3"/>
+ <circle cx="206" cy="112" r="11" fill="#dfe6f2" stroke-width="4"/><circle cx="208" cy="113" r="4.5" fill="${OUT}" stroke="none"/>
+ <path d="M194 107H220" stroke-width="5"/>
+ <circle cx="206" cy="112" r="17" fill="none" stroke="#ffd23f" stroke-width="4"/><circle cx="206" cy="112" r="17" fill="none" stroke="${OUT}" stroke-width="1.5"/>
+ <path d="M196 102Q200 98 206 97" stroke="#fff" stroke-width="2.5" fill="none" opacity=".8"/>
+ <path d="M200 128C192 150 196 176 186 198" fill="none" stroke="#ffd23f" stroke-width="2.2"/>
+</g>`);
+  }
+
+  /* ---------- crab legs for the Rampage monster (Rory, 2 Dec 2026: "crab legs, definitely crab legs") ----------
+     Three a side, jointed, in the claws' orange; they stand him on the street in place of the sea foam, so he scuttles
+     instead of hopping. pose: 'stand' (all down), 'a' and 'b' (every other leg lifted, in turn: the scuttle), 'tuck'
+     (folded up under him, in the air). The tips meet the ground at y 470, where the foam's foot was, so nothing that
+     places him has to move. */
+  const LEGS = [ // the left side, back to front: hip, knee, tip, and colour / shade; the right side mirrors about x 260
+    { h: [168, 390], k: [70, 336], t: [40, 462], c: ['#b8431f', '#8a2e14'] },
+    { h: [178, 404], k: [100, 366], t: [80, 467], c: ['#d0502c', '#9c3618'] },
+    { h: [190, 418], k: [136, 394], t: [122, 470], c: ['#e8603a', '#b8431f'] },
+  ];
+  const LIFT = { a: [[0, 2], [1]], b: [[1], [0, 2]] };
+  function crabLegs(pose) {
+    const at = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    const pt = p => `${f1(p[0])} ${f1(p[1])}`;
+    const up = LIFT[pose] || [[], []];
+    let out = `<ellipse cx="260" cy="471" rx="${pose === 'tuck' ? 150 : 238}" ry="11" fill="${OUT}" opacity=".35" stroke="none"/>`;
+    for (let i = 0; i < 3; i++) for (const side of [0, 1]) {
+      const L = LEGS[i], mir = q => side ? [520 - q[0], q[1]] : q.slice();
+      const h = mir(L.h); let k = mir(L.k), t = mir(L.t);
+      if (pose === 'tuck') { k = [h[0] + (k[0] - h[0]) * .78, k[1] - 34]; t = [h[0] + (t[0] - h[0]) * .42, h[1] + 30]; }
+      else if (up[side].includes(i)) { k = [k[0], k[1] - 18]; t = [t[0] + (side ? -10 : 10), t[1] - 30]; }
+      const dx = t[0] - k[0], dy = t[1] - k[1], len = Math.hypot(dx, dy), n = [-dy / len, dx / len];
+      const off = (q, d) => [q[0] + n[0] * d, q[1] + n[1] * d];
+      const low = `M${pt(off(k, 15))}L${pt(off(at(k, t, .8), 7))}L${pt(t)}L${pt(off(at(k, t, .8), -7))}L${pt(off(k, -15))}Z`, m = at(k, t, .8);
+      const ux = k[0] - h[0], uy = k[1] - h[1], ul = Math.hypot(ux, uy), un = [-uy / ul, ux / ul];
+      out += `<path d="M${pt(h)}L${pt(k)}" fill="none" stroke-width="44"/><path d="M${pt(h)}L${pt(k)}" fill="none" stroke="${L.c[0]}" stroke-width="32"/>
+ <path d="M${pt(at(h, k, .3))}L${pt(at(h, k, .85))}" fill="none" stroke="${L.c[1]}" stroke-width="9" transform="translate(${f1(un[0] * (side ? -9 : 9))} ${f1(un[1] * (side ? -9 : 9))})"/>
+ ${i === 2 ? `<path d="M${pt(at(h, k, .35))}L${pt(at(h, k, .8))}" fill="none" stroke="#ffa070" stroke-width="5" transform="translate(${f1(un[0] * (side ? 8 : -8))} ${f1(un[1] * (side ? 8 : -8))})"/>` : ''}
+ <path d="${low}" fill="${L.c[0]}" stroke="none"/>
+ <path d="M${pt(off(m, 7))}L${pt(t)}L${pt(off(m, -7))}Z" fill="#3a1410" stroke="none"/>
+ <path d="${low}" fill="none" stroke-width="5"/>
+ <path d="M${pt(off(at(k, t, .3), 12))}l${f1(n[0] * 8 + dx / len * 5)} ${f1(n[1] * 8 + dy / len * 5)}M${pt(off(at(k, t, .55), 9))}l${f1(n[0] * 7 + dx / len * 5)} ${f1(n[1] * 7 + dy / len * 5)}" fill="none" stroke-width="3.5"/>
+ <circle cx="${f1(k[0])}" cy="${f1(k[1])}" r="15" fill="${L.c[1]}" stroke-width="5"/>`;
+    }
+    return out;
+  }
+
   /* ---------- the kaiju (palette per monster) ---------- */
-  function kaiju(id, P) {
+  function kaiju(id, P, legs) {
     const SHELL = 'M70 250C80 150 160 80 260 72C360 80 440 150 452 250C420 236 380 232 350 244H170C140 232 100 236 70 250Z';
-    const TORSO = 'M150 240C140 320 150 400 160 470H360C370 400 380 320 370 240Z';
+    // on crab legs his trunk ends in a rounded underside above them, in place of a trunk standing in the foam
+    const TORSO = legs ? 'M150 240C140 320 146 384 158 418C196 448 324 448 362 418C374 384 380 320 370 240Z' : 'M150 240C140 320 150 400 160 470H360C370 400 380 320 370 240Z';
     const HEAD = 'M190 236C196 196 230 182 260 182C290 182 324 196 330 236C334 268 312 296 260 300C208 296 186 268 190 236Z';
     return `<defs>${HT(id + 'd', 1.7, 7)}<clipPath id="${id}s"><path d="${SHELL}"/></clipPath><clipPath id="${id}t"><path d="${TORSO}"/></clipPath><clipPath id="${id}h"><path d="${HEAD}"/></clipPath>
  <radialGradient id="${id}g"><stop offset="0" stop-color="${P.glow}" stop-opacity=".85"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></radialGradient>
  <radialGradient id="${id}m"><stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#c2311d"/></radialGradient></defs>
- <g stroke="${OUT}" stroke-linejoin="round" stroke-linecap="round"><!--A-->
+ <g stroke="${OUT}" stroke-linejoin="round" stroke-linecap="round"><!--A-->${legs ? crabLegs(legs) : ''}
   <path d="M360 250C410 262 446 290 466 326" fill="none" stroke-width="66"/>
   <path d="M360 250C410 262 446 290 466 326" fill="none" stroke="${P.body}" stroke-width="52"/>
   <path d="M380 278C414 290 438 310 452 334" fill="none" stroke="${P.dark}" stroke-width="16"/>
@@ -195,7 +473,7 @@
    <path d="M300 240H380V470H300Z" fill="url(#${id}d)" opacity=".45"/>
    <path d="M158 250C150 320 156 400 166 470" fill="none" stroke="#ff8a50" stroke-width="6"/>
   </g>
-  <path d="M192 320H328M190 360H330M189 400H331M189 440H331" stroke-width="4"/>
+  <path d="${legs ? 'M192 320H328M190 360H330M194 398H326' : 'M192 320H328M190 360H330M189 400H331M189 440H331'}" stroke-width="4"/>
   <path d="${TORSO}" fill="none" stroke-width="8"/>
   <path d="M120 150L106 116L142 136ZM168 104L164 68L194 96ZM224 82L232 44L250 80ZM282 80L296 44L302 82ZM334 96L360 68L354 106ZM386 138L418 118L402 152Z" fill="#d9c7a0" stroke-width="5"/>
   <path d="${SHELL}" fill="${P.shell}" stroke-width="8"/>
@@ -230,7 +508,7 @@
   <path d="M226 288L232 280L238 292L246 284L252 296L260 288L268 296L274 284L282 292L288 280L294 288" fill="#ece3cc" stroke-width="2"/>
   <path d="M214 272L196 304L224 288ZM306 272L324 304L296 288Z" fill="#d9c7a0" stroke-width="4"/>
   </g><!--/HEAD-->
-  <path d="M130 470C140 446 162 440 180 452C192 436 214 438 222 452C236 440 258 442 266 454C280 440 302 442 312 456C328 444 350 448 360 470Z" fill="#cfe9f0" stroke-width="5"/>
+  ${legs ? '' : `<path d="M130 470C140 446 162 440 180 452C192 436 214 438 222 452C236 440 258 442 266 454C280 440 302 442 312 456C328 444 350 448 360 470Z" fill="#cfe9f0" stroke-width="5"/>`}
  </g>`;
   }
 
@@ -308,8 +586,9 @@
   }
   // the kaiju as a texture: 'all', 'body' (no head) or 'head' (head only, same frame so it lines up)
   const KJ = { w: 540, h: 490, neckX: 260, neckY: 352 };
-  function kaijuSVG(m, part, w) {
-    const s = kaiju(uid('k'), palette(m));
+  // legs: a crab-leg pose for Rampage ('stand', 'a', 'b', 'tuck'); left out, he rises from the sea foam as before
+  function kaijuSVG(m, part, w, legs) {
+    const s = kaiju(uid('k'), palette(m), legs);
     const a = s.indexOf('<!--A-->'), h0 = s.indexOf('<!--HEAD-->'), h1 = s.indexOf('<!--/HEAD-->');
     let inner;
     if (part === 'body') inner = s.slice(0, h0) + s.slice(h1);
@@ -366,5 +645,5 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="${size}" height="${size}"><defs><radialGradient id="ai" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#4b2f7a"/><stop offset="1" stop-color="#140f1f"/></radialGradient></defs><rect width="512" height="512" fill="url(#ai)"/><g transform="translate(-330 64) scale(2.1)">${g}</g></svg>`;
   }
 
-  window.ART = { OUT, I, gully, kaijuSVG, KJ, palette, building, TOWN, arenaBack, homeSky, nightCity, logo, bigW, bigL, shield, CARD, burstPath, appIcon, rng };
+  window.ART = { OUT, I, gully, gold, granite, quill, kaijuSVG, KJ, palette, building, TOWN, arenaBack, homeSky, nightCity, logo, bigW, bigL, shield, CARD, burstPath, appIcon, rng };
 })();

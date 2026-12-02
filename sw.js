@@ -2,11 +2,12 @@
    Once the game has been opened online, everything it needs is kept on the device, so it plays with no Wi-Fi.
    It only ever looks after the game's own files (its folder). It sends nothing anywhere.
    BUILD changes on every publish (tools/publish.py), which swaps in the new files and clears the old. */
-const BUILD = '2026-12-02T19:56';
+const BUILD = '2026-12-02T21:44';
 const CACHE = 'gully-' + BUILD;
 const CORE = [
-  './', 'index.html', 'fit.html', 'manifest.webmanifest', 'css/game.css',
+  './', 'index.html', 'fit.html', 'rampage.html', 'manifest.webmanifest', 'css/game.css', 'css/rampage.css',
   'lib/phaser.min.js', 'js/words.js', 'js/store.js', 'js/art.js', 'js/audio.js', 'js/fx.js', 'js/app.js', 'js/games.js', 'js/grownups.js',
+  'js/week.js', 'js/story.js', 'js/keyboard.js', 'js/rampage.js', 'weeks/index.js',
   'fonts/lexend-latin-400-normal.woff2', 'fonts/lexend-latin-600-normal.woff2', 'fonts/lexend-latin-700-normal.woff2', 'fonts/lexend-latin-800-normal.woff2',
   'fonts/russo-one-latin-400-normal.woff2', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'audio/voice/voices.json',
@@ -22,20 +23,32 @@ self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     for (const k of await caches.keys()) if (k.startsWith('gully-') && k !== CACHE) await caches.delete(k);
     await self.clients.claim();
-    // then fetch every recorded voice clip in the background, so the whole game works offline
+    // then fetch every recorded voice clip in the background, so the whole game works offline:
+    // the main voice, then each week (its words, story and recordings; the newest week first)
     try {
       const c = await caches.open(CACHE);
+      const keep = async (dir, keys) => {
+        for (let i = 0; i < keys.length; i += 20) {
+          await Promise.all(keys.slice(i, i + 20).map(k => {
+            const url = `${dir}/${encodeURIComponent(k)}.mp3`;
+            return c.match(url).then(hit => hit || c.add(url)).catch(() => {});
+          }));
+        }
+      };
       const voices = await (await fetch('audio/voice/voices.json')).json();
+      const weekIds = ((await (await fetch('weeks/index.js')).text()).match(/GCH_WEEK_IDS\s*=\s*\[([^\]]*)\]/) || ['', ''])[1].match(/[\w-]+/g) || [];
+      for (const id of weekIds.reverse()) {
+        await Promise.all([`weeks/${id}/words.js`, `weeks/${id}/story.js`].map(u => c.add(u).catch(() => {})));
+        for (const v of voices) {
+          const idx = `weeks/${id}/voice/${v.id}/index.json`;
+          try { const keys = (await (await fetch(idx)).json()).keys; await c.add(idx); await keep(`weeks/${id}/voice/${v.id}`, keys); } catch (err) { /* this week has no recordings in this voice */ }
+        }
+      }
       for (const v of voices) {
         const idx = `audio/voice/${v.id}/index.json`;
         const keys = (await (await fetch(idx)).json()).keys;
         await c.add(idx);
-        for (let i = 0; i < keys.length; i += 20) {
-          await Promise.all(keys.slice(i, i + 20).map(k => {
-            const url = `audio/voice/${v.id}/${encodeURIComponent(k)}.mp3`;
-            return c.match(url).then(hit => hit || c.add(url)).catch(() => {});
-          }));
-        }
+        await keep(`audio/voice/${v.id}`, keys);
       }
     } catch (err) { /* offline right now: clips are cached as they are played instead */ }
   })());

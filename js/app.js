@@ -76,23 +76,20 @@
     if (back) back.onclick = () => { AUDIO.play('tap'); home(); };
   }
 
-  /* ---------- home ---------- */
-  const GULLY_HOME = [
-    "Oi. Chips won't nick themselves.",
-    'Spell it right, I get the chips. Deal?',
-    "The gulls are watching. Don't mess this up.",
-    'Big monster in the harbour. Your problem, not mine.',
-    'Every word you nail is a chip in my pocket.',
-    'Back again? Good. The chip shop shuts at ten.',
-  ];
-  const CARDS = [
-    ['spell', 'Spell Strike', 'Hear it. Build it from sound tiles.', ''],
-    ['boss', 'Monster Attack', 'Smash the city, or save it.', 'c-boss'],
-    ['read', 'Snipe the Pic', 'Read it. Hit the right picture.', ''],
-    ['flip', 'Spot the Imposter', 'b or d? Find the fake.', ''],
-    ['story', 'Villain Files', 'Stories about baddies.', ''],
-    ['lab', 'Brainrot Lab', 'Read cursed creature names.', 'c-lab'],
-  ];
+  /* ---------- home: This week (brief 4) ----------
+     One clear path: the week's story first, then Rampage at his words' rungs, then Boss of the week when it unlocks.
+     Gully's line says what's next. The stage 1 games stay reachable below, quietly. A session is 5 to 10 minutes. */
+  const GULLY_NEXT = {
+    story: ['New week. New words. Story first, then we smash things.', 'Read the story. It has a goat in it. Trust me.', 'Story first. Five minutes. Then chaos.'],
+    play: ['Rampage time. The town won’t flatten itself.', 'Get the words. Get the chips. In that order.', 'Smash, catch, spell. You know the drill.'],
+    close: n => [`${n} more word${n === 1 ? '' : 's'} and Grumblor wakes up.`, `Nearly there. ${n} more and the Boss shows up.`],
+    boss: ['The Boss is awake. Grumblor wants a rematch.', 'Boss of the week is open. Warm up your typing fingers.'],
+    done: ['Week done. Free play. Smash responsibly.', 'You beat the week. Statues are being built. Small ones.'],
+  };
+  const OTHERS = [['spell', 'Spell Strike'], ['boss', 'Monster Attack'], ['read', 'Snipe the Pic'], ['flip', 'Spot the Imposter'], ['story', 'Villain Files'], ['lab', 'Brainrot Lab']];
+  // Plan the heist (toy B, the slot for rung 5, Use it), kept on the home as Rory asked for the toys: its own page
+  const PLAN_ICON = `<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#0b0710" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"><path d="M8 10L40 6L56 12V56L24 60L8 54Z" fill="#efe6d2"/><path d="M40 6V50L56 56V12Z" fill="#d9ccb0"/><path d="M8 10L40 6L56 12V56L24 60L8 54Z" fill="none"/><path d="M14 46Q20 30 30 34T46 20" fill="none" stroke="#e0392a" stroke-width="3.5" stroke-dasharray="5 5"/><path d="M42 14l8 8M50 14l-8 8" stroke="#e0392a" stroke-width="5"/><circle cx="14" cy="46" r="4" fill="#ffd23f"/></g></svg>`;
+  // (toy-rampage's stage 1 home had both toys at the top; here Rampage is step 2 of the week and Plan the heist sits below)
   function rankChip() {
     const r = STORE.rank();
     const shieldCol = ['#6f5f9a', '#3f7a35', '#7b4fa6', '#ffd23f', '#ff4f3a'][r.i];
@@ -100,9 +97,20 @@
   }
   function home(line) {
     const st = STORE.liveStreak();
-    const L = levels(), lv = curLevel();
-    const bubble = line || pickOne(GULLY_HOME);
-    show('home', `<div class="home">
+    const wk = WEEK.cur;
+    const story = wk ? WEEK.storyDone() : true, got = wk ? WEEK.gotCount() : 0, need = wk ? WEEK.need() : 0;
+    const open = wk && WEEK.bossOpen(), beaten = wk && WEEK.bossBeaten();
+    const next = !wk ? 'play' : !story ? 'story' : beaten ? 'done' : open ? 'boss' : 'play';
+    const bubble = line || pickOne(next === 'play' && need - got <= 3 && need > got ? GULLY_NEXT.close(need - got) : GULLY_NEXT[next]);
+    const tick = I.tick;
+    const steps = wk ? `<div class="wkhead"><span class="caption">This week</span><b>${esc(wk.title)}</b>
+      <span class="gotrow"><span class="gotpips" aria-hidden="true">${wk.words.map(w => `<i class="${WEEK.isGot(WEEK.state(w.plain)) ? 'on' : ''}"></i>`).join('')}</span><span class="gotn">${got} of ${wk.words.length} got</span></span></div>
+    <div class="path">
+      <button class="step${!story ? ' next' : ' done'}" id="stStory"><span class="num">1</span><span class="st"><b>Read the story</b><small>${esc(wk.story ? wk.story.title : '')}</small></span><span class="go">${story ? `${tick}<span>Read again</span>` : 'Read'}</span></button>
+      <button class="step${story && next === 'play' ? ' next' : ''}${!story ? ' locked' : ''}" id="stPlay"><span class="num">2</span><span class="st"><b>Rampage</b><small>${story ? 'Smash the town. Catch the words.' : 'Read the story first.'}</small></span><span class="go">${story ? 'Play' : I.lock}</span></button>
+      <button class="step${open && !beaten ? ' next' : ''}${!open ? ' locked' : ''}${beaten ? ' done' : ''}" id="stBoss"><span class="num">3</span><span class="st"><b>Boss of the week</b><small>${beaten ? 'Beaten. Week complete.' : open ? 'Grumblor is awake. Every word, spelled whole.' : `Get ${need} words to wake Grumblor. ${got} got.`}</small></span><span class="go">${beaten ? `${tick}<span>Fight again</span>` : open ? 'Fight' : I.lock}</span></button>
+    </div>` : '';
+    show('home', `<div class="home wkhome">
   <div class="bgnight"></div>
   <div class="sky">${ART.homeSky()}</div>
   <div class="city">${ART.nightCity()}</div>
@@ -118,16 +126,17 @@
       <span class="pill" aria-label="${st} day${st === 1 ? '' : 's'} in a row">${I.flame}<b>${st}</b></span>
       <button class="btn small hold" id="grown" aria-label="Grown-ups: press and hold">${I.lock}<span class="txt">Grown-ups</span><span class="fill"></span></button>
     </div>
-    <div class="levels" role="group" aria-label="Level"><span class="lbl">Level</span>${L.map(l => `<button class="lv" data-l="${esc(l.id)}" aria-pressed="${l.id === lv.id}">${esc(l.name)}</button>`).join('')}</div>
-    <div class="cards">${CARDS.map(c => `<button class="card ${c[3]}" data-g="${c[0]}"><span class="ic">${ART.CARD[c[0]]}</span><b>${esc(c[1])}</b><span class="tag">${esc(c[2])}</span>${c[3] === 'c-boss' ? '<span class="flag">Boss</span>' : ''}</button>`).join('')}</div>
+    ${steps}
+    <a class="toycard t-plan wkplan" href="./toys/plan.html"><span class="ic">${PLAN_ICON}</span><b>Use it: Plan the heist</b><span class="tag">Put the words in a plan. Watch it happen.</span><span class="flag">New</span></a>
+    <div class="others"><span class="lbl">Other games</span>${OTHERS.map(o => `<button class="lv" data-g="${o[0]}">${esc(o[1])}</button>`).join('')}</div>
   </div>
 </div>`);
-    $$('.lv').forEach(b => b.onclick = () => {
-      S.level = b.dataset.l; save(); AUDIO.play('tap');
-      $$('.lv').forEach(x => x.setAttribute('aria-pressed', x === b));
-      $('#bubble').firstChild.textContent = `Level: ${curLevel().name}. Show me what you've got.`;
-    });
-    $$('.card').forEach(b => b.onclick = () => { AUDIO.play('whoosh'); GAMES.start(b.dataset.g); });
+    if (wk) {
+      $('#stStory').onclick = () => { AUDIO.play('whoosh'); STORY.open(); };
+      $('#stPlay').onclick = () => { if (!story) { AUDIO.play('back'); toast('Read the story first. It’s short.'); return; } AUDIO.play('whoosh'); location.href = 'rampage.html'; };
+      $('#stBoss').onclick = () => { if (!open) { AUDIO.play('back'); toast(`Get ${need} words to wake Grumblor. You have ${got}.`); return; } AUDIO.play('whoosh'); location.href = 'rampage.html?boss'; };
+    }
+    $$('.others .lv').forEach(b => b.onclick = () => { AUDIO.play('whoosh'); GAMES.start(b.dataset.g); });
     $('#homeGully').onclick = () => AUDIO.squawk();
     holdToOpen($('#grown'), () => GROWN.open());
   }
@@ -159,7 +168,8 @@
     STORE.stamp();
   }
 
-  const END_LINES = n => n >= 5 ? ['5 out of 5.', 'Flawless.'] : n === 4 ? ['4 out of 5.', 'Solid round.'] : n === 3 ? ['3 out of 5.', 'Not bad.'] : [`${n} out of 5.`, 'That round was an L. Run it back.'];
+  // round-end lines (the tone pass, from stage 2): a low score is never mocked, it was a warm-up
+  const END_LINES = n => n >= 5 ? ['5 out of 5.', 'Flawless. Suspiciously flawless.'] : n === 4 ? ['4 out of 5.', 'Basically a legend.'] : n === 3 ? ['3 out of 5.', 'Chips were had.'] : [`${n} out of 5.`, 'That was a warm-up. Obviously.'];
   async function roundEnd(R, opts = {}) {
     const n = R.res.filter(Boolean).length;
     const total = R.qs.length;
@@ -169,16 +179,16 @@
       // you were the monster: flatten 4 or more and the city is yours
       won = R.hp > 0 && R.smashed >= 4;
       const name = R.boss.plain;
-      lines = won ? (R.smashed >= 6 ? ['Total destruction!', 'Aberdeen is yours.'] : [`${bld(R.smashed)} flattened.`, 'Aberdeen is yours.'])
-        : R.hp <= 0 ? [`${name} got chased back into the harbour.`, `${bld(R.smashed)} flattened.`]
-          : [`Only ${bld(R.smashed)} flattened.`, 'Run it back.'];
+      lines = won ? (R.smashed >= 6 ? ['Total destruction.', 'The city is yours. Nobody is thrilled.'] : [`${bld(R.smashed)} flattened.`, 'The city is yours. Paperwork to follow.'])
+        : R.hp <= 0 ? [`${name} got chased back into the harbour.`, `${bld(R.smashed)} flattened first, though.`]
+          : [`Only ${bld(R.smashed)} flattened.`, 'The city is mildly annoyed.'];
     } else if (R.g === 'boss') {
       won = R.hp <= 0;
       const name = R.boss.plain;
-      lines = won ? [`${name} is beaten!`, 'Aberdeen is saved.'] : [`${name} stomped off to sulk.`, `${bld(R.city)} still standing.`];
+      lines = won ? [`${name} is beaten.`, 'The town will build you a statue. A small one.'] : [`${name} stomped off to sulk.`, `${bld(R.city)} still standing.`];
     } else {
       won = n >= 3;
-      lines = total === 5 ? END_LINES(n) : [`${n} out of ${total}.`, won ? 'Solid round.' : 'Run it back.'];
+      lines = total === 5 ? END_LINES(n) : [`${n} out of ${total}.`, won ? 'Chips were had.' : 'That was a warm-up. Obviously.'];
     }
     const bonus = R.g === 'boss' && won ? 5 : 0;
     const startRank = R.rank0;
@@ -215,7 +225,7 @@
     if (r1.i > startRank) {
       await AUDIO.wait(400);
       if (tok !== here) return;
-      $('#rankSlot').innerHTML = `<div class="rankup pop">${ART.shield(100, '#ffd23f', '#ff4f3a')}<span><b>Rank up!</b><span class="rl">You're ${/^[AEIOU]/.test(r1.name) ? 'an' : 'a'} ${esc(r1.name)} now.</span><span class="bar"><i style="width:${Math.round(r1.pct * 100)}%"></i></span><small>${S.chips} chips</small></span></div>`;
+      $('#rankSlot').innerHTML = `<div class="rankup pop">${ART.shield(100, '#ffd23f', '#ff4f3a')}<span><b>Rank up!</b><span class="rl">You're ${/^[AEIOU]/.test(r1.name) ? 'an' : 'a'} ${esc(r1.name)} now. Stay humble.</span><span class="bar"><i style="width:${Math.round(r1.pct * 100)}%"></i></span><small>${S.chips} chips</small></span></div>`;
       AUDIO.play('rankup');
       const sh = $('#rankSlot svg').getBoundingClientRect();
       FX.confetti(sh.left + sh.width / 2, sh.top, 80); // from the shield, clear of the words
@@ -227,6 +237,7 @@
   async function start() {
     applySettings();
     try { await Promise.race([document.fonts.load('600 24px Lexend'), AUDIO.wait(1500)]); document.fonts.load('40px "Russo One"'); } catch (e) { /* fonts load anyway */ }
+    await Promise.race([WEEK.ready, AUDIO.wait(4000)]); // this week's words and story
     home();
     AUDIO.loadVoices().then(() => { if (!S.voice && AUDIO.voiceId) { S.voice = AUDIO.voiceId; save(); } });
     FX.init();

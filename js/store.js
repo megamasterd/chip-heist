@@ -25,11 +25,12 @@
   const saveZoo = () => write('gullyZoo', zoo.slice(0, 40));
 
   const LOG_MAX = 20000;
-  function logAnswer(game, word, firstGo, tries) {
+  // extra: the word ladder adds the rung and the week
+  function logAnswer(game, word, firstGo, tries, ...extra) {
     const log = read('gullyLog', []);
     const d = new Date();
     const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-    log.push([stamp, game, word, firstGo ? 1 : 0, tries]);
+    log.push([stamp, game, word, firstGo ? 1 : 0, tries, ...extra]);
     if (log.length > LOG_MAX) log.splice(0, log.length - LOG_MAX);
     write('gullyLog', log);
   }

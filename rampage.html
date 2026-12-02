@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<!-- Rampage and Boss of the week (brief 4): the week's words at each word's rung. Opened from the home ("Play", "Boss"). -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#100c16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Rampage</title>
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/lexend-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/rampage.css">
+</head>
+<body class="rampage">
+<div id="rp">
+  <div id="sky" aria-hidden="true"></div>
+  <div id="world" aria-hidden="true"></div>
+  <div id="pows" aria-hidden="true"></div>
+  <div id="tiles"></div>
+  <div id="hud"></div>
+  <div id="typer"></div>
+  <div id="glow" aria-hidden="true"></div>
+  <div id="flash" aria-live="polite"></div>
+  <div id="over"></div>
+</div>
+<noscript><p style="padding:24px">This game needs JavaScript switched on.</p></noscript>
+<script src="lib/phaser.min.js"></script>
+<script src="js/words.js"></script>
+<script src="js/store.js"></script>
+<script src="js/art.js"></script>
+<script src="js/audio.js"></script>
+<script src="weeks/index.js"></script>
+<script src="js/week.js"></script>
+<script src="js/keyboard.js"></script>
+<script src="js/rampage.js"></script>
+</body>
+</html>

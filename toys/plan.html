@@ -58,9 +58,11 @@ html, body { background: #0c0912; }
 .spk svg { width: 34px; height: 34px; }
 #jobbox .spk { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); }
 #hud { position: absolute; right: 14px; top: 12px; z-index: 6; display: flex; gap: 12px; align-items: center; }
-#hud .pill { height: 52px; font-size: 24px; }
-#pips { display: flex; gap: 6px; background: var(--panel); border: 4px solid var(--out); border-radius: 10px; padding: 8px 10px; box-shadow: 4px 5px 0 var(--out); }
-#pips .pip { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--out); background: var(--panel2); }
+#hud .pill { height: 56px; font-size: 24px; }
+#homebtn { width: 56px; height: 56px; min-height: 0; }
+#homebtn svg { width: 30px; height: 30px; }
+#pips { display: flex; gap: 8px; background: var(--panel); border: 4px solid var(--out); border-radius: 10px; padding: 8px 10px; box-shadow: 4px 5px 0 var(--out); }
+#pips .pip { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--out); background: var(--panel2); }
 #pips .pip.done { background: var(--ok); }
 #pips .pip.now { box-shadow: 0 0 0 3px var(--loot); }
 
@@ -79,23 +81,28 @@ html, body { background: #0c0912; }
 
 /* the desk: the plan, Go, and the words */
 #desk { position: absolute; left: 0; top: 420px; width: 1180px; height: 400px; padding: 10px 14px 8px; background: linear-gradient(#1c1628, #140f1d); }
-#planrow { display: flex; gap: 12px; height: 120px; }
+#planrow { display: flex; gap: 12px; height: 116px; }
 #plan { flex: 1; display: flex; flex-wrap: wrap; align-content: center; align-items: center; row-gap: 8px; padding: 6px 8px; background: #2a2140; border: 4px solid var(--out); border-radius: 10px; box-shadow: inset 0 3px 0 rgba(0, 0, 0, .35); overflow: hidden; }
 #planbtns { width: 176px; display: flex; flex-direction: column; gap: 10px; }
 #planbtns .btn { width: 176px; justify-content: center; }
 #planbtns .btn.small { min-height: 46px; }
-#go { min-height: 64px; }
-#bankrow { display: flex; gap: 12px; margin-top: 10px; height: 252px; }
-#tools { width: 128px; display: flex; flex-direction: column; gap: 9px; }
-.tool { display: flex; align-items: center; gap: 6px; height: 54px; padding: 0 10px; border: 3px solid var(--out); border-radius: 8px; background: var(--panel2); color: var(--ink); font-weight: 600; font-size: 21px; box-shadow: 3px 4px 0 var(--out); }
-.tool svg { width: 30px; height: 30px; flex: none; }
+#go { min-height: 60px; }
+#bankrow { display: flex; gap: 12px; margin-top: 10px; height: 256px; }
+#tools { width: 140px; display: flex; flex-direction: column; gap: 9px; }
+.tool { display: flex; align-items: center; gap: 4px; height: 54px; padding: 0 8px; border: 3px solid var(--out); border-radius: 8px; background: var(--panel2); color: var(--ink); font-weight: 600; font-size: 21px; box-shadow: 3px 4px 0 var(--out); }
+.tool svg { width: 26px; height: 26px; flex: none; }
+.tool span { white-space: nowrap; }
 .tool.on { background: var(--loot); color: var(--dark); }
 #tools .bt { justify-content: center; }
 .marks { display: flex; gap: 9px; }
 .marks .bt { flex: 1; font-size: 34px; padding: 0; }
 #bank { flex: 1; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 9px 9px; overflow: hidden; padding: 0 4px 4px 0; }
-#bank .bt { font-size: var(--bf, 24px); height: calc(var(--bf, 24px) * 2.08); padding: 0 calc(var(--bf, 24px) * .5); }
+#bank .bt { font-size: var(--bf, 24px); height: max(44px, calc(var(--bf, 24px) * 2.08)); padding: 0 calc(var(--bf, 24px) * .5); }
 .tx { white-space: nowrap; }
+/* the Grown-ups' extra spacing: letters stay wide apart; tiles sit a little closer so every word still fits */
+body.wide #bank { gap: 7px 7px; }
+body.wide #bank .bt { padding: 0 calc(var(--bf, 24px) * .32); word-spacing: .24em; }
+#bank.scrolly { overflow-y: auto; }
 .bt { display: inline-flex; align-items: center; height: 50px; padding: 0 12px; border: 3px solid var(--out); border-radius: 8px; box-shadow: 3px 4px 0 var(--out); font-weight: 600; font-size: 24px; line-height: 1; color: var(--dark); background: var(--paper); white-space: nowrap; transition: transform .06s, box-shadow .06s; }
 .bt:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 var(--out); }
 .k-noun { background: #cfe3ff; }
@@ -110,13 +117,13 @@ html, body { background: #0c0912; }
 .bt .word .c + .c::before, #card .word .c + .c::before, .tag .word .c + .c::before { color: #7a6a8a; }
 .word .sil { border: .08em solid var(--miss); border-radius: .14em; padding: 0 .04em; opacity: .7; }
 /* the plan */
-.tok { height: calc(var(--pf, 26px) * 2.08); font-size: var(--pf, 26px); }
+.tok { height: max(44px, calc(var(--pf, 26px) * 2.08)); font-size: var(--pf, 26px); }
 .tok.k-mark { font-size: 34px; padding: 0 8px; }
 .tok.reading { background: var(--loot) !important; }
 .tok.bad { outline: 5px solid var(--hot); outline-offset: 2px; }
 .tok.capable { outline: 3px dashed var(--loot); outline-offset: 3px; }
-.gap { position: relative; width: 14px; height: calc(var(--pf, 26px) * 2.08); flex: none; }
-.gap.tight { width: 5px; }
+.gap { position: relative; width: 18px; height: max(44px, calc(var(--pf, 26px) * 2.08)); flex: none; }
+.gap.tight { width: 8px; }
 .gap.caret::after { content: ''; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 5px; border-radius: 3px; background: var(--loot); }
 .gap.tight.caret::after { left: 0; }
 .ph { color: var(--soft); font-size: 24px; padding-left: 6px; }
@@ -130,7 +137,20 @@ body.playing #bank, body.playing #tools { opacity: .45; }
 .fin h2 { font-size: 30px; line-height: 1.3; margin-bottom: 12px; }
 .fl { display: flex; gap: 14px; align-items: flex-start; font-size: 24px; font-weight: 600; margin: 10px 0; }
 .fn { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--loot); color: var(--dark); border: 3px solid var(--out); }
-.fin .row { margin-top: 16px; }
+.fin .row { margin-top: 16px; gap: 16px; }
+.fchips { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 30px; font-weight: 700; }
+.fchips svg { width: 44px; height: 44px; }
+.fchips b { color: var(--loot); }
+/* the first time on job 1: the Capital key, then the full stop key, glow, with an arrow */
+#tip { position: absolute; z-index: 8; width: 34px; height: 34px; pointer-events: none; }
+#tip svg { width: 34px; height: 34px; }
+.nudge { box-shadow: 0 0 0 5px var(--loot), 3px 4px 0 var(--out) !important; }
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.calm) #tip { animation: poke .8s ease-in-out infinite; }
+  body:not(.calm) .nudge { animation: glow 1s ease-in-out infinite; }
+}
+@keyframes poke { 50% { transform: translateX(9px); } }
+@keyframes glow { 50% { box-shadow: 0 0 0 9px rgba(255, 210, 63, .5), 3px 4px 0 var(--out); } }
 </style>
 </head>
 <body>

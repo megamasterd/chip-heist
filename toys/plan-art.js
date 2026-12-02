@@ -4,7 +4,7 @@
      the headland with the statue, the gulls' habitat on the cliff | the harbour, an estuary behind it |
      the island | open sea | another country.
    Gully himself comes from game/js/art.js (stage 1), drawn without his bin and without the chip in his beak
-   (Rory's ruling 7 on the re-scope form). Grumblor is art.js's kaiju in Grumblor's colours. */
+   (Rory's ruling 7 on the re-scope form). So does Gold, from the crew's art pass. Grumblor is art.js's kaiju in Grumblor's colours. */
 (function () {
   const OUT = '#0b0710';
   const W = 5200, H = 420;
@@ -252,6 +252,10 @@
  <circle cx="42" cy="16" r="9" fill="#e9ebf2"/><path d="M50 16L58 18L50 21Z" fill="#f2c230"/><circle cx="44" cy="14" r="2" fill="${OUT}" stroke="none"/>
  <path d="M24 36L22 42M32 36L32 42" stroke="#d98a92" stroke-width="3"/></g>`);
   }
+  // Gold, from art.js (the crew's art pass, Rory's pick, 2 Dec 2026), cropped tight with his rocket out: he can't fly here.
+  // Faces right. 66 x 72 (SIZE.gold in plan.js): kept short enough that his face clears the job banner on the chip shop roof.
+  const GOLD_CROP = '76 -20 338 372';
+  function goat() { return window.ART.gold(66, GOLD_CROP, { lit: false, shadow: false }); }
   // Gully from stage 1's art (game/js/art.js), cropped above his bin, without the chip in his beak
   const TOOTHPICK = '<path d="M306 84L288 108L294 112L312 88Z" fill="#ffd23f" stroke-width="2.5"/>';
   function gullyBird() { return window.ART.gully(240, '40 10 340 256').replace(TOOTHPICK, ''); }
@@ -279,5 +283,5 @@
   };
   const card = id => C[id] ? svg(200, 130, C[id]) : '';
 
-  window.PLAN_ART = { G, sky, world, van, ferry, authority, bin, chips, chip, statue, hat, atlas, turf, crab, gull, gullyBird, grumblor, card, OUT };
+  window.PLAN_ART = { G, sky, world, van, ferry, authority, bin, chips, chip, statue, hat, atlas, turf, crab, gull, goat, gullyBird, grumblor, card, OUT };
 })();
