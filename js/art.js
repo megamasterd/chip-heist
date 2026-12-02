@@ -159,7 +159,6 @@
  <path d="M298 58L352 66C366 68 374 76 370 90C364 82 358 80 352 80L300 80Z" fill="#f2c230" stroke-width="5"/>
  <path d="M306 66L348 71" stroke="#fff0b0" stroke-width="3"/>
  <circle cx="347" cy="86" r="4.5" fill="#d8342a" stroke="none"/>
- <path d="M306 84L288 108L294 112L312 88Z" fill="#ffd23f" stroke-width="2.5"/>
  ${shadesC(id)}
  <path d="M210 36Q262 32 308 46" fill="none" stroke-width="8"/>
  <path d="M246 18L254 36M256 16L264 34" fill="none" stroke-width="3.5"/>

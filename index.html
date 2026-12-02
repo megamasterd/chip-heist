@@ -2,6 +2,10 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
+<script>
+  // ?fit (testing on a phone): show the iPad-landscape game scaled down to fit (fit.html). Without ?fit, nothing changes.
+  if (/[?&]fit(=|&|$)/.test(location.search) && window.self === window.top) location.replace('fit.html' + location.search);
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#16121f">
