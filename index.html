@@ -5,6 +5,11 @@
 <script>
   // ?fit (testing on a phone): show the iPad-landscape game scaled down to fit (fit.html). Without ?fit, nothing changes.
   if (/[?&]fit(=|&|$)/.test(location.search) && window.self === window.top) location.replace('fit.html' + location.search);
+  // a laptop or PC (a mouse or trackpad; not the iPad, which has touch): the game in a frame scaled to fill the window,
+  // laid out exactly as on the iPad (desk.html). The same test as js/desk.js. ?nodesk skips it.
+  else if (window.self === window.top && !/[?&]nodesk\b/.test(location.search)
+    && !(/iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+    && matchMedia('(pointer: fine)').matches && matchMedia('(hover: hover)').matches) location.replace('desk.html' + location.search);
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
@@ -18,7 +23,11 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preload" href="fonts/lexend-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/imposter.css">
+<link rel="stylesheet" href="css/spray.css">
 <link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/shop.css">
+<link rel="stylesheet" href="css/keep.css">
 </head>
 <body>
 <!-- Gully's Chip Heist. A reading and spelling game. Everything it saves stays on this device. -->
@@ -37,10 +46,20 @@
 <script src="js/audio.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/week.js"></script>
+<script src="js/desk.js"></script>
 <script src="js/app.js"></script>
 <script src="js/games.js"></script>
 <script src="js/story.js"></script>
+<script src="js/keyboard.js"></script>
+<script src="imposter/bank.js"></script>
+<script src="js/imposter-art.js"></script>
+<script src="js/imposter.js"></script>
+<script src="js/spray.js"></script>
 <script src="js/grownups.js"></script>
+<script src="js/shop-data.js"></script>
+<script src="js/shop-art.js"></script>
+<script src="js/shop.js"></script>
+<script src="js/keep.js"></script>
 <script>G.start();</script>
 </body>
 </html>

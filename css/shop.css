@@ -1,0 +1,162 @@
+/* Gully's Chip Heist: the chip shop (brief 6). iPad landscape first (1180 x 820), portrait still fits, no scrolling.
+   The reading rules hold: Lexend, upright, left-aligned, the spacing from the Grown-ups' settings, nothing under 16px. */
+.shop { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(250px, 27%) 1fr; grid-template-rows: auto 1fr; column-gap: 18px;
+  padding: max(14px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+.shtop { grid-column: 1 / 3; display: flex; align-items: center; gap: 16px; margin-bottom: 10px; }
+.shtop .btn.sq { min-height: 64px; width: 64px; padding: 0; justify-content: center; }
+.shtitle { flex: 1; display: flex; flex-direction: column; }
+.shtitle b { font-size: calc(32px * var(--tb)); font-weight: 800; color: var(--loot); line-height: 1.1; }
+.shtitle span { font-size: calc(19px * var(--tb)); color: var(--soft); line-height: 1.3; }
+
+/* Gully at the counter (or the mirror, on Outfits), with his line under him */
+.shside { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.shcounter { position: relative; display: flex; flex-direction: column; align-items: center; }
+.shgully { width: 100%; max-width: 250px; margin-bottom: -30px; position: relative; z-index: 1; }
+.shgully svg { width: 100%; height: auto; }
+.shdesk { position: relative; z-index: 2; width: 100%; height: 64px; border: 4px solid var(--out); border-radius: 10px; background: linear-gradient(#e0392a 0 38%, #efe6d2 38% 50%, #e0392a 50% 62%, #efe6d2 62%);
+  box-shadow: 5px 7px 0 var(--out); display: grid; place-items: center; }
+.shdesk span { background: var(--paper); color: var(--dark); border: 3px solid var(--out); border-radius: 6px; padding: 0 14px; font-weight: 800; font-size: 20px; }
+.shbubble { background: var(--paper); color: var(--dark); border: 4px solid var(--out); border-radius: 18px; padding: 12px 16px; font-weight: 600; font-size: calc(21px * var(--tb)); line-height: 1.4; box-shadow: 4px 6px 0 var(--out); }
+
+.shmain { position: relative; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.shtabs { display: flex; gap: 10px; flex-wrap: wrap; }
+.shtab { padding: 8px 20px; border: 4px solid var(--out); border-radius: 10px; background: var(--panel2); font-weight: 700; font-size: calc(22px * var(--tb)); box-shadow: 3px 4px 0 var(--out); color: var(--ink); }
+.shtab.on { background: var(--loot); color: var(--dark); }
+
+/* the cards */
+.shgrid { display: grid; gap: 14px; grid-template-columns: 1fr 1fr; align-content: start; min-height: 0; }
+.shgrid.g-town { grid-template-columns: repeat(3, 1fr); }
+.shcard { position: relative; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto 1fr; column-gap: 14px; row-gap: 2px; align-items: start; text-align: left;
+  padding: 10px 14px; border: 4px solid var(--out); border-radius: 12px; background: linear-gradient(160deg, #2a2140, #1b1528); box-shadow: 5px 7px 0 var(--out); color: var(--ink); }
+.shcard:active { transform: translate(3px, 4px); box-shadow: 2px 3px 0 var(--out); }
+.shcard.sel { border-color: var(--loot); box-shadow: 5px 7px 0 var(--out), 0 0 0 3px var(--loot); }
+.shcard.far .shpic { opacity: .55; }
+.shcard .shpic { grid-row: 1 / 4; width: 130px; display: grid; place-items: center; }
+.shcard .shpic svg { width: 100%; height: auto; max-height: 130px; }
+.g-town .shcard { grid-template-columns: 1fr; grid-template-rows: auto; padding: 8px 12px; }
+.g-town .shcard .shpic { grid-row: auto; width: 100%; }
+.g-town .shcard .shpic svg { border: 3px solid var(--out); border-radius: 6px; width: auto; height: 104px; max-height: none; }
+.g-town .shline { font-size: calc(17px * var(--tb)); }
+.g-town .shname { font-size: calc(22px * var(--tb)); }
+/* the main column never runs under the action bar: the grid gives way first */
+.shgrid { overflow: hidden; }
+.shname { font-size: calc(24px * var(--tb)); font-weight: 700; line-height: 1.2; }
+.shline { font-size: calc(18px * var(--tb)); color: var(--soft); line-height: 1.35; }
+.shtag { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; align-self: end; margin-top: 4px; }
+.shprice { display: inline-flex; align-items: center; gap: 6px; padding: 2px 14px 2px 6px; border: 3px solid var(--out); border-radius: 10px; background: var(--loot); color: var(--dark); font-weight: 800; font-size: 22px; box-shadow: 3px 4px 0 var(--out); }
+.shprice svg { width: 28px; height: 28px; }
+.shprice.dear { background: #3e3456; color: var(--ink); }
+.shown2 { display: inline-flex; align-items: center; gap: 6px; color: var(--ok); font-weight: 700; font-size: 21px; }
+.shown2 svg { width: 26px; height: 26px; }
+.shuse { padding: 0 12px; border: 3px solid var(--out); border-radius: 8px; background: var(--panel2); font-weight: 700; font-size: 19px; }
+.shuse.on { background: var(--ok); color: var(--dark); }
+.shcard.owned { background: linear-gradient(160deg, #1f3a2c, #16241d); }
+.shhave { grid-column: 1 / 3; display: flex; align-items: center; gap: 14px; padding: 8px 14px; border: 3px dashed var(--line); border-radius: 12px; }
+.shhave .lbl { font-size: 19px; color: var(--soft); white-space: nowrap; }
+.shhave .mons { display: flex; gap: 8px; }
+.shhave .m svg { width: 76px; height: auto; }
+.shnote { padding: 10px 16px; border: 4px solid var(--out); border-radius: 10px; background: var(--panel); font-size: calc(19px * var(--tb)); line-height: 1.4; }
+
+/* the action bar: what's picked, and Buy / Use / Wear */
+.shbar { margin-top: auto; display: flex; align-items: center; gap: 16px; padding: 10px 14px; border: 4px solid var(--out); border-radius: 12px; background: var(--panel); box-shadow: 5px 7px 0 var(--out); }
+.shsel { flex: 1; display: flex; flex-direction: column; }
+.shsel b { font-size: calc(24px * var(--tb)); line-height: 1.2; }
+.shsel span { font-size: calc(18px * var(--tb)); color: var(--soft); line-height: 1.35; }
+.shbar .btn { min-height: 64px; }
+.shbar .btn[disabled] { opacity: .7; }
+.shbar .btn svg { width: 30px; height: 30px; }
+
+/* "Sure?" */
+/* solid behind the card: words never show through a dimmed layer (the see-through rule) */
+.shsure { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: var(--night); }
+.shsurecard { display: grid; grid-template-columns: auto 1fr; gap: 14px 24px; align-items: center; max-width: 760px; padding: 24px 28px; border: 4px solid var(--out); border-radius: 16px; background: linear-gradient(160deg, #2c1f4c, #1a1428); box-shadow: 8px 10px 0 var(--out); }
+.shsurecard .shpic svg { width: 200px; height: auto; max-height: 200px; }
+.shsuretext { display: flex; flex-direction: column; gap: 6px; }
+.shsuretext b { font-size: 38px; color: var(--loot); line-height: 1.1; }
+.shsuretext span { font-size: 26px; font-weight: 600; line-height: 1.3; }
+.shsuretext .after { font-size: 20px; color: var(--soft); font-weight: 400; }
+.shsurecard .row { grid-column: 1 / 3; display: flex; gap: 16px; }
+
+/* the mirror and the racks */
+.shmirror { position: relative; flex: 1; min-height: 0; border: 4px solid var(--out); border-radius: 14px; background: radial-gradient(circle at 50% 38%, #4b2f7a, #1a1428); box-shadow: 5px 7px 0 var(--out); overflow: hidden; }
+.shmirror .mg { position: absolute; left: 0; top: 8px; width: 72%; }
+.shmirror .mgold { position: absolute; right: 0; bottom: 34px; width: 62%; }
+.shmirror svg { width: 100%; height: auto; }
+.shmirror .trying { position: absolute; left: 10px; right: 10px; bottom: 6px; font-size: 18px; color: var(--loot); line-height: 1.3; }
+.shracks { display: flex; flex-direction: column; gap: 8px; }
+.shracks .rack { font-size: calc(24px * var(--tb)); color: var(--loot); }
+.shrow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.shmini { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border: 4px solid var(--out); border-radius: 10px; background: #2a2140; box-shadow: 3px 4px 0 var(--out); color: var(--ink); text-align: left; }
+.shmini .shpic svg { width: 84px; height: auto; overflow: hidden; } /* a hat never spills behind its name */
+.shmini .nm { font-size: calc(19px * var(--tb)); font-weight: 600; line-height: 1.2; }
+.shmini.on { border-color: var(--loot); box-shadow: 0 0 0 3px var(--loot); }
+.shmini.sel { background: #3a2d5c; }
+.shmini.owned { background: linear-gradient(160deg, #1f3a2c, #16241d); }
+.shprice.sm { font-size: 19px; padding: 0 10px 0 4px; } .shprice.sm svg { width: 24px; height: 24px; }
+.shown2.sm { font-size: 19px; }
+
+/* the home: the Chip Shop card beside Plan the heist */
+.wkcards { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; }
+.wkcards .toycard b { white-space: normal; }
+.toycard.t-shop { background: linear-gradient(160deg, #c8f5d8, #41e08a); }
+.toycard.t-shop .ic { background: radial-gradient(circle at 35% 30%, #2f5a40, #10201a); padding: 6px; }
+
+/* smaller landscape screens */
+@media (max-height: 790px) and (min-aspect-ratio: 1/1) {
+  .shcard .shpic { width: 110px; } .shgully { max-width: 210px; }
+  .shgrid { gap: 10px; }
+}
+/* iPad portrait: Gully and his line across the top, the shop below */
+@media (max-aspect-ratio: 1/1) {
+  .shop { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr; }
+  .shtop { grid-column: 1; }
+  .shside { flex-direction: row; align-items: flex-end; gap: 14px; }
+  .shcounter { width: 200px; flex: none; }
+  .shgully { max-width: 190px; }
+  .shdesk { height: 50px; }
+  .shbubble { flex: 1; align-self: center; }
+  .shside .shmirror { flex: none; width: 52%; height: 300px; }
+  .shmain { margin-top: 12px; }
+  .shgrid.g-town { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .shcard .shpic { width: 120px; }
+  .shrow { grid-template-columns: repeat(5, 1fr); }
+  .shmini .shpic svg { width: 70px; }
+  .wkcards { grid-template-columns: 1fr 1fr; }
+}
+/* Gully is cropped above his bin here: clip to the crop (the game draws pictures with overflow visible) */
+.shgully svg, .shmirror .mg svg { overflow: hidden; }
+/* big text: the town pictures shrink so the cards still clear the action bar */
+body.bigtext .g-town .shcard .shpic svg { height: 80px; }
+body.bigtext .shgrid { gap: 10px; }
+
+/* with the Chip Shop card beside Plan the heist, the home needs a little room back: "This week" sits beside the
+   week's title (as weekly does at big text), and at big text the two cards keep their names and drop their taglines */
+.wkhome .wkhead { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 14px; row-gap: 4px; padding: 8px 14px; }
+.wkhome .wkhead .gotrow { grid-column: 1 / 3; }
+body.bigtext .wkcards .tag { display: none; }
+
+/* three cards in the row (Spray It, Plan the heist, Chip Shop): a flex row of equal cards, smaller icons, and names and
+   lines that wrap rather than run off (nothing under 16px) */
+.wkcards.three { display: flex; gap: 12px; }
+.wkcards.three > .toycard { flex: 1 1 0; min-width: 0; }
+.wkhome .wkcards.three .wkplan { grid-template-columns: 40px 1fr; column-gap: 10px; min-height: 66px; padding: 6px 10px; }
+.wkhome .wkcards.three .wkplan .ic { width: 40px; height: 40px; }
+.wkhome .wkcards.three .wkplan b { font-size: calc(21px * var(--tb)); white-space: normal; line-height: 1.12; }
+.wkhome .wkcards.three .wkplan .tag { font-size: 16px; white-space: normal; line-height: 1.25; }
+@media (max-aspect-ratio: 1/1) { .wkcards.three { display: flex; } }
+.wkhome .wkcards.three .t-spray .ic svg { width: 20px; height: 40px; }
+
+/* four cards, two by two (Rory, 2 Dec 2026: the old games come off the home; Brainrot Lab stays beside the others) */
+.wkcards.four { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.wkhome .wkcards.four .wkplan { grid-template-columns: 46px 1fr; column-gap: 12px; min-height: 66px; padding: 6px 12px; }
+.wkhome .wkcards.four .wkplan .ic { width: 46px; height: 46px; }
+.wkhome .wkcards.four .wkplan b { font-size: calc(22px * var(--tb)); white-space: normal; line-height: 1.12; }
+.wkhome .wkcards.four .wkplan .tag { font-size: 16px; white-space: normal; line-height: 1.25; }
+.wkhome .wkcards.four .t-spray .ic svg { width: 23px; height: 46px; }
+.toycard.t-lab { background: linear-gradient(160deg, #d8c8ff, #9a7cf0); color: var(--dark); }
+@media (max-aspect-ratio: 1/1) { .wkcards.four { display: grid; } }
+/* with four cards there is room again for the small lines at big text */
+body.bigtext .wkcards.four .tag { display: block; }
+
+/* while Sure? is up, the shop under it is hidden, not just covered (no words left behind the card) */
+.shop.asking > :not(.shsure) { visibility: hidden; }

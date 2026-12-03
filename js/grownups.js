@@ -12,7 +12,7 @@
   function open(t) {
     tab = t || tab;
     G.show('grown', `<div class="grown">
-  <div class="topbar" style="padding:max(16px,env(safe-area-inset-top)) 26px 0"><button class="btn" id="back">${I.back} Done</button><span class="title">Grown-ups' corner</span><span class="tright" style="margin-left:auto"><span class="hint">Saved on this device only</span></span></div>
+  <div class="topbar" style="padding:max(16px,env(safe-area-inset-top)) 26px 0"><button class="btn" id="back">${I.back} Done</button><span class="title">Settings</span><span class="tright" style="margin-left:auto"><span class="hint">Saved on this device only</span></span></div>
   <div class="body">
     <div class="gnav" role="tablist">${[['week', 'This week'], ['spell', 'Spellings'], ['read', 'Reading'], ['sound', 'Sound'], ['credits', 'Credits']].map(([k, n]) => `<button class="gt" role="tab" data-t="${k}" aria-selected="${k === tab}">${n}</button>`).join('')}</div>
     <div class="gpanel" id="gp"></div>
@@ -34,7 +34,7 @@
       const story = WEEK.storyDone(), beaten = WEEK.bossBeaten();
       const all = (() => { try { return JSON.parse(localStorage.getItem('gullyLadder') || '{}')[wk.id] || {}; } catch (e) { return {}; } })();
       const L = G.levels(), lv = G.curLevel();
-      gp.innerHTML = `<h2>This week: ${esc(wk.title)}</h2>
+      gp.innerHTML = `${window.KEEP ? KEEP.panelHTML() : ''}<h2>This week: ${esc(wk.title)}</h2>
   <p><b>${got} of ${wk.words.length}</b> words got. The story: ${story ? `read (${esc(day(all.story))})` : 'not read yet'}. Boss of the week: ${beaten ? `beaten (${esc(day(all.boss))}), so the week is complete` : WEEK.bossOpen() ? 'open' : `opens at ${need} got`}.</p>
   <table class="meter"><thead><tr><th>Word</th><th>Rung</th><th>Spelled whole on</th><th>Got</th></tr></thead><tbody>
   ${wk.words.map(w => { const st = WEEK.state(w.plain); const g = WEEK.isGot(st); return `<tr><td><b>${esc(w.plain)}</b></td><td>${st.rung}. ${esc(WEEK.RUNGS[Math.min(st.rung, 5)])}</td><td>${st.days.map(day).map(esc).join(', ') || '-'}</td><td>${g ? '<b class="gotyes">Got</b>' : 'Not yet'}</td></tr>`; }).join('')}
@@ -44,6 +44,7 @@
   <p>For Spell Strike, Monster Attack and Snipe the Pic (the week's words are in Rampage).</p>
   <div class="levels" role="group" aria-label="Level">${L.map(l => `<button class="lv" data-l="${esc(l.id)}" aria-pressed="${l.id === lv.id}">${esc(l.name)}</button>`).join('')}</div>
   <label><input type="checkbox" id="blends" ${S.showBlends ? 'checked' : ''}> Show the Blends level (the first and easiest one)</label>`;
+      if (window.KEEP) KEEP.wirePanel(draw);
       $$('#gp .lv').forEach(b => b.onclick = () => { S.level = b.dataset.l; save(); AUDIO.play('tap'); $$('#gp .lv').forEach(x => x.setAttribute('aria-pressed', x === b)); });
       $('#blends').onchange = e => { S.showBlends = e.target.checked; save(); draw(); };
       return;
@@ -84,8 +85,15 @@
   <div class="preview" style="font-size:calc(56px * var(--ts))">${wordHTML(W.chunk('sh.ar.k'))}${wordHTML(W.chunk('t.r.ai.n'))}</div>
   <p class="hint" style="font-size:calc(24px * var(--ts))">Hear it, then build it from the sound tiles.</p>
   <h3>Movement</h3>
-  <p>The screen shakes on big hits. It stops when the iPad's Reduce Motion is on (Settings, Accessibility, Motion), or here.</p>
-  <div class="seg" role="group" aria-label="Movement"><button data-m="auto" aria-pressed="${S.motion !== 'calm'}">Follow the iPad</button><button data-m="calm" aria-pressed="${S.motion === 'calm'}">Always calm</button></div>`;
+  <p>The screen shakes on big hits. It stops when the iPad's Reduce Motion is on (in the iPad's own Settings: Accessibility, Motion), or here.</p>
+  <div class="seg" role="group" aria-label="Movement"><button data-m="auto" aria-pressed="${S.motion !== 'calm'}">Follow the iPad</button><button data-m="calm" aria-pressed="${S.motion === 'calm'}">Always calm</button></div>
+  <h3>Spray It: the guard’s torch</h3>
+  <p>The torch is a timer. Slower gives him longer to spray each word. Caught twice, and the word is shown.</p>
+  <label>Torch speed <input type="range" id="torch" min="0.5" max="1.5" step="0.1" value="${S.torchSpeed || 1}"></label><p class="hint" id="torchN"></p>`;
+      // Spray It's torch (Rory, 2 Dec 2026): 1 is as built; below 1 gives more time, above gives less
+      const tn = () => { const v = S.torchSpeed || 1; $('#torchN').textContent = v === 1 ? 'As built' : v < 1 ? 'Slower: more time for each word' : 'Quicker: less time'; };
+      tn();
+      $('#torch').oninput = e => { S.torchSpeed = +(+e.target.value).toFixed(1); save(); tn(); };
       $('#size').oninput = e => { S.size = +e.target.value; save(); G.applySettings(); };
       $('#wide').onchange = e => { S.wide = e.target.checked; save(); G.applySettings(); };
       $$('[data-m]').forEach(b => b.onclick = () => { S.motion = b.dataset.m; save(); G.applySettings(); $$('[data-m]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
@@ -122,12 +130,14 @@
   <p>The licence texts travel with the game, in its fonts and lib folders.</p>
   </div>
   <h3>Privacy</h3>
-  <p>Everything this game saves (chips, rank, the spelling list, the Zoo, and each answer) stays on this device. Nothing is sent anywhere. There are no accounts and no adverts.</p>
+  <p>Everything this game saves (chips, rank, the chip shop, the spelling list, the Zoo, and each answer) stays on this device. Nothing is sent anywhere. There are no accounts, no adverts, and nothing to buy with real money: the chip shop only takes chips won in the game.</p>
+  <p>A backup is a file you keep. The game never sends it anywhere.</p>
   <h3>Start again</h3>
-  <div class="row"><button class="btn small" id="reset">Reset chips and streak</button></div>`;
+  <p>This clears his chips, the chips he has ever earned (his rank), his streak and everything bought in the chip shop.</p>
+  <div class="row"><button class="btn small" id="reset">Reset chips, rank, shop and streak</button></div>`;
       $('#reset').onclick = () => {
         const b = $('#reset');
-        if (b.dataset.sure) { S.chips = 0; S.streak = 0; S.last = ''; save(); b.textContent = 'Reset chips and streak'; delete b.dataset.sure; toast('Chips and streak reset.'); }
+        if (b.dataset.sure) { S.chips = 0; S.earned = 0; S.streak = 0; S.last = ''; save(); STORE.resetShop(); b.textContent = 'Reset chips, rank, shop and streak'; delete b.dataset.sure; toast('Chips, rank, shop and streak reset.'); }
         else { b.dataset.sure = 1; b.textContent = 'Tap again to reset'; }
       };
     }

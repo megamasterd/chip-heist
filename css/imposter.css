@@ -1,0 +1,118 @@
+/* The Imposter (brief 7). Every word he reads keeps the reading rules: Lexend, big, left-aligned, no italics or
+   underlines (marks are boxes), chunks in two colours, no pure white on black. Motion only when not in calm mode. */
+/* the home: four steps now (story, Rampage, the Imposter, the Boss), a little tighter so everything fits on one screen */
+.wkhome .path { gap: 9px; }
+.wkhome .path .step { min-height: 70px; padding: 5px 14px; }
+.wkhome .path .step .num { width: 42px; height: 42px; font-size: 22px; }
+.wkhome .path .step .go { padding: 6px 16px; }
+
+.imp .body { flex-direction: column; gap: 0; }
+.ip-case { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+.ip-head { display: flex; align-items: center; gap: 18px; min-height: 64px; }
+.ip-head .caption { font-size: calc(26px * var(--tb)); }
+.ip-case .say { font-size: calc(24px * var(--ts)); }
+.ip-next { display: flex; justify-content: flex-end; margin-top: auto; }
+.ip-next:empty { display: none; }
+
+/* the pigeon, peeking in, and flying off when he's caught */
+.ip-peek { display: inline-block; line-height: 0; }
+.ip-head .ip-peek { margin-left: auto; transform: translateY(8px); }
+.ip-peek svg { display: block; }
+.ip-peek.file { position: absolute; right: -10px; top: -78px; }
+.ip-peek.map { position: absolute; right: -6px; bottom: -8px; }
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.calm) .ip-peek.up { animation: ip-up .5s cubic-bezier(.2, 1.6, .4, 1); }
+  body:not(.calm) .ip-peek.flee { animation: ip-flee 1.1s ease-in forwards; }
+}
+.calm .ip-peek.flee, .ip-peek.flee { opacity: .9; }
+@keyframes ip-up { 0% { transform: translateY(40px) scale(.7); } 100% { transform: translateY(8px) scale(1); } }
+@keyframes ip-flee { 0% { transform: none; opacity: 1; } 100% { transform: translate(260px, -240px) rotate(-12deg); opacity: 0; } }
+
+/* lookalikes: the scene, the sentence with its gap, the word tiles */
+.ip-scenebox { position: relative; height: 250px; border: 5px solid var(--out); border-radius: 8px; overflow: hidden; box-shadow: 5px 7px 0 var(--out); background: linear-gradient(#3a1f55, #e8794a); display: flex; justify-content: center; align-items: flex-start; }
+/* centred in its box, scaled from its middle: it fills the box exactly on the iPad either way up, and in a laptop's
+   wider frame the sky carries on either side (a flex centre also works when the scene is wider than the box) */
+.ip-scene { position: relative; flex: none; width: 1100px; height: 250px; transform-origin: 50% 0; }
+.ip-scene > svg { position: absolute; left: 0; top: 0; }
+.ip-scene .ip-over { pointer-events: none; }
+.ip-gold { position: absolute; line-height: 0; }
+.ip-gold svg { width: 100%; height: auto; display: block; }
+.ip-sent { padding: 16px 26px; border: 4px solid var(--out); border-radius: 12px; background: var(--panel); box-shadow: 4px 6px 0 var(--out); font-size: calc(40px * var(--ts)); font-weight: 600; line-height: 1.45; }
+.ip-gap { display: inline-block; min-width: 190px; height: 1.2em; vertical-align: -.22em; border: 5px dashed var(--loot); border-radius: 8px; }
+.ip-gap.f { min-width: 0; height: auto; padding: 0 .25em; vertical-align: baseline; border-style: solid; line-height: 1.15; }
+.ip-gap.ok { border-color: var(--ok); }
+.ip-gap.no { border-color: var(--miss); }
+.ip-gap .word .c:nth-child(even), .ip-tile .word .c:nth-child(even) { color: var(--loot); }
+.ip-tiles { display: flex; flex-wrap: wrap; gap: 22px; align-items: center; }
+.ip-tile { position: relative; min-width: 320px; min-height: 116px; display: flex; align-items: center; justify-content: flex-start; padding: 0 30px; border: 4px solid var(--out); border-radius: 12px; background: linear-gradient(#3b3057 0 50%, #2d2440 50%); box-shadow: 5px 7px 0 var(--out); color: var(--ink); font-size: calc(54px * var(--tt)); line-height: 1.1; transition: transform .06s, box-shadow .06s; }
+.ip-tiles.three .ip-tile { min-width: 250px; }
+.ip-tiles.small .ip-tile { min-width: 250px; min-height: 92px; font-size: calc(44px * var(--tt)); }
+.ip-tile:active:not([disabled]) { transform: translate(3px, 4px); box-shadow: 2px 3px 0 var(--out); }
+.ip-tile.right { background: var(--ok); }
+.ip-tile.right .word, .ip-tile.right .word .c { color: var(--dark) !important; }
+.ip-tile.wrong { background: #5c3326; color: #ead3ca; } /* solid, never faded */
+.ip-tile[disabled] { cursor: default; }
+
+/* the answer, spelled out */
+.ip-spell { display: flex; gap: 8px; align-items: center; }
+.ip-spell[hidden] { display: none; }
+.ip-spell span { min-width: 48px; height: 58px; padding: 0 6px; display: grid; place-items: center; border: 4px solid var(--out); border-radius: 8px; background: var(--paper); color: var(--dark); font-size: 34px; font-weight: 600; box-shadow: 3px 4px 0 var(--out); }
+.ip-spell span.ap { min-width: 24px; background: transparent; border-color: transparent; box-shadow: none; color: var(--ink); }
+.ip-spell span.on { background: var(--loot); }
+
+/* the pigeon's swap: a line of the story on a case file, every word a button */
+.ip-file { position: relative; margin-top: 44px; padding: 34px 30px 22px; background: var(--paper); color: var(--dark); border: 5px solid var(--out); border-radius: 4px 12px 12px 12px; box-shadow: 5px 7px 0 var(--out); }
+.ip-tab { position: absolute; left: -5px; top: -38px; height: 38px; padding: 4px 16px; background: #d9c9a0; border: 5px solid var(--out); border-bottom: 0; border-radius: 8px 8px 0 0; font-size: 18px; font-weight: 700; color: var(--dark); }
+.ip-line { font-size: calc(36px * var(--ts) * var(--fit, 1)); font-weight: 600; line-height: 1.6; }
+.ip-tw { font: inherit; color: inherit; background: none; border: 4px solid transparent; border-radius: 8px; padding: 0 .12em; margin: 0 -.06em; cursor: pointer; }
+.ip-tw.fits { border-color: #b9ad94; border-style: dashed; }
+.ip-tw.swapped { border-color: var(--miss); background: #ffe2d2; }
+.ip-tw.typing { display: inline-flex; align-items: center; min-width: 4.5em; border: 5px dashed var(--loot); background: #fff8e6; }
+.ip-tw.fixed { border-color: var(--ok); background: #d9f5e3; }
+.ip-cur { display: inline-block; width: 4px; height: .9em; margin-left: 2px; background: var(--dark); }
+@media (prefers-reduced-motion: no-preference) { body:not(.calm) .ip-cur { animation: ip-blink 1s steps(2) infinite; } }
+@keyframes ip-blink { 50% { opacity: 0; } }
+.ip-row { display: flex; align-items: center; gap: 20px; }
+.ip-row .say { flex: 1; }
+.ip-fix { display: flex; flex-direction: column; gap: 12px; }
+#ib.typing .ip-row .btn { min-height: 56px; font-size: 20px; padding: 6px 16px; }
+/* while he types, the caption goes (its words move to the line under the story) so the keyboard never covers anything */
+#ib.typing .ip-head { display: none; }
+/* the big keyboard (brief 4's, as Rampage styles it in rampage.css), along the bottom while he types */
+.imp .kb { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; flex-direction: column; gap: 10px; padding: 14px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: linear-gradient(#211a2f, #16121f); border-top: 4px solid var(--out); }
+.imp .kr { display: flex; gap: 10px; }
+.imp .k { flex: 1 1 0; height: 78px; display: grid; place-items: center; border: 4px solid var(--out); border-radius: 10px; background: linear-gradient(#3e3263 0 50%, #30274d 50%); color: var(--ink); font-weight: 600; font-size: 42px; line-height: 1; box-shadow: 3px 4px 0 var(--out); touch-action: manipulation; }
+.imp .k.kw { flex: 1.7 1 0; font-size: 24px; font-weight: 700; display: flex; gap: 8px; justify-content: center; align-items: center; }
+.imp .k.kw svg { width: 30px; height: 30px; }
+.imp .k.back svg { width: 38px; height: 32px; }
+.imp .k.hear { background: linear-gradient(#ffe36e 0 50%, #ffc928 50%); color: var(--dark); }
+.imp .k.fire { background: linear-gradient(#ff6e50 0 50%, #e5371e 50%); color: #fff4ec; font-size: 30px; }
+.imp .k.down { transform: translate(2px, 3px); box-shadow: 1px 1px 0 var(--out); }
+
+/* swapped labels: the week's picture with its labels */
+/* the map keeps one size (the meanings appear under it without squeezing it); the labels scale with it */
+.ip-mapwrap { position: relative; display: flex; justify-content: center; }
+.ip-map { position: relative; height: 440px; aspect-ratio: 400 / 250; max-width: 100%; container-type: size; }
+.ip-map > svg { position: absolute; inset: 0; }
+.ip-label { position: absolute; display: inline-flex; align-items: center; gap: .35em; padding: .12em .5em .12em .35em; background: #fff8e6; color: var(--dark); border: 4px solid var(--out); border-radius: 8px; box-shadow: 3px 5px 0 var(--out); font-size: max(24px, calc(3.5cqw * var(--tt))); white-space: nowrap; }
+.ip-label i { width: 14px; height: 14px; border-radius: 50%; background: var(--hot); border: 3px solid var(--out); flex: none; }
+.ip-label .word .c { color: var(--dark); }
+.ip-label .word .c:nth-child(even) { color: #8f5a00; }
+.ip-label .word .c + .c::before { color: #8a7f96; }
+.ip-label.on { border-color: var(--loot); box-shadow: 0 0 0 5px var(--out), 0 0 30px rgba(255, 210, 63, .75); }
+.ip-label.fixed { border-color: var(--ok); }
+.ip-reasons { display: flex; flex-direction: column; gap: 6px; }
+.ip-reasons:empty { display: none; }
+.ip-reasons p { display: flex; gap: 16px; align-items: baseline; font-size: calc(22px * var(--ts)); }
+.ip-reasons p .word { font-size: calc(26px * var(--ts)); }
+.ip-reasons p .word .c:nth-child(even) { color: var(--loot); }
+
+/* portrait: the same, stacked a little tighter */
+@media (max-aspect-ratio: 1/1) {
+  .ip-tile { min-width: 280px; }
+  .ip-map { height: auto; width: 100%; }
+  .ip-peek.map { display: none; } /* on a narrow map the pigeon would sit on the labels */
+  .wkhome .path { gap: 6px; }
+  .wkhome .path .step { min-height: 0; padding-top: 2px; padding-bottom: 2px; }
+  .ip-label { font-size: max(22px, calc(3.5cqw * var(--tt))); }
+}

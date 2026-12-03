@@ -8,7 +8,7 @@
   let ctx = null, master, fxBus, voiceBus, unlocked = false;
   const sfx = {};
   const SFX = ['tap', 'tile', 'place', 'back', 'blip', 'whoosh', 'right', 'wrong', 'strike', 'hit', 'boom', 'crumble', 'roar', 'stomp', 'combo',
-    'chip1', 'chip2', 'chip3', 'rankup', 'win', 'lose', 'squawk1', 'squawk2', 'squawk3', 'cackle'];
+    'chip1', 'chip2', 'chip3', 'rankup', 'win', 'lose', 'squawk1', 'squawk2', 'squawk3', 'cackle', 'hiss', 'drip', 'wipe', 'caught'];
   let voices = [], voiceKeys = new Set(), voiceId = '';
   const clipCache = new Map();   // key -> Promise<AudioBuffer> (as recorded)
   const fastCache = new Map();   // key|speed -> AudioBuffer (stretched)

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#16121f">
+<title>Gully's Chip Heist</title>
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  /* On a laptop or PC (a mouse or trackpad, no touch screen), the game comes here from index.html: it runs in a frame
+     820 high, as on the iPad, as wide as the window's shape allows (1180 to 1640), scaled to fill the window. Inside the
+     frame it lays out and behaves exactly as it does on the iPad, just bigger or smaller. The iPad never comes here.
+     ?nodesk on the game's address skips it. */
+  html, body { margin: 0; height: 100%; overflow: hidden; background: radial-gradient(ellipse at 50% 20%, #2c1f4c 0%, #1a1428 55%, #100c16 100%); }
+  #f { position: fixed; left: 0; top: 0; width: 1180px; height: 820px; border: 0; transform-origin: 0 0; background: #141019; }
+</style>
+</head>
+<body>
+<iframe id="f" title="Gully's Chip Heist" allow="autoplay; fullscreen"></iframe>
+<script>
+  const f = document.getElementById('f');
+  const H = 820, MIN_W = 1180, MAX_W = 1640;
+  f.src = './' + location.search; // the game itself, with any test settings passed through
+  function fit() {
+    const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+    // a narrow or tall window (snapped to half the screen, say) isn't scaled down to tiny words: the game gets the
+    // window as it is and lays itself out for it (portrait when it's taller than wide), at full size
+    if (vw / vh < 1.25 || vw < 1000) {
+      f.style.width = vw + 'px'; f.style.height = vh + 'px'; f.style.transform = 'none';
+      return;
+    }
+    const w = Math.round(Math.min(MAX_W, Math.max(MIN_W, H * vw / vh)));
+    const s = Math.min(vw / w, vh / H);
+    f.style.width = w + 'px'; f.style.height = H + 'px';
+    f.style.transform = `translate(${Math.round((vw - w * s) / 2)}px, ${Math.round((vh - H * s) / 2)}px) scale(${s})`;
+  }
+  addEventListener('resize', fit);
+  fit();
+  // the keyboard belongs to the game: keep it in the frame (a click on the dark edges would otherwise take it away)
+  const inside = () => { try { f.contentWindow.focus(); } catch (e) { /* not loaded yet */ } };
+  f.addEventListener('load', () => { inside(); try { document.title = f.contentDocument.title || document.title; } catch (e) { /* fine */ } });
+  addEventListener('focus', inside);
+  addEventListener('pointerdown', () => setTimeout(inside, 0));
+  // a key that lands out here (Tab ran off the end of the game's buttons): focus goes back into the game, and the key
+  // is passed in, so Escape, the arrows, Enter and typing still reach it
+  addEventListener('keydown', e => {
+    inside();
+    if (e.key === 'Tab') { e.preventDefault(); return; }
+    try {
+      const k = new f.contentWindow.KeyboardEvent('keydown', { key: e.key, code: e.code, shiftKey: e.shiftKey, bubbles: true, cancelable: true });
+      (f.contentDocument.activeElement || f.contentDocument.body).dispatchEvent(k);
+      e.preventDefault();
+    } catch (err) { /* not loaded yet */ }
+  });
+</script>
+</body>
+</html>

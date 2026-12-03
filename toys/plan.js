@@ -34,8 +34,8 @@
 
   /* ================================================================ voice E (the toy's own recordings) */
   const VDIR = 'toys/voice/E/';
-  const V = { ctx: null, gain: null, keys: new Set(), cache: new Map(), cur: null, gen: 0, unl: false, tv: null };
-  fetch(VDIR + 'index.json').then(r => r.json()).then(j => j.keys.forEach(k => V.keys.add(k))).catch(() => {});
+  const V = { ctx: null, gain: null, keys: new Set(), cache: new Map(), cur: null, gen: 0, unl: false, tv: null, ready: null };
+  V.ready = fetch(VDIR + 'index.json').then(r => r.json()).then(j => j.keys.forEach(k => V.keys.add(k))).catch(() => {});
   function vctx() {
     if (!V.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -81,6 +81,9 @@
     });
   }
   async function sayKey(key, text, my) {
+    // the recordings list first: the job read on arrival used to beat it and come out in the browser's own voice
+    await Promise.race([V.ready, new Promise(r => setTimeout(r, 3000))]);
+    if (my !== V.gen) return false;
     const c = vctx();
     if (c && V.keys.has(key)) {
       let buf = null;
@@ -493,8 +496,10 @@
   let RUN = { eroded: false, hillsFlat: false };
   const CAT = { ground: 1, hill: 2, ice: 4, thing: 8, debris: 16 };
 
+  // a hat from the chip shop (brief 6) makes Gully's picture taller; his feet stay on the bin
+  const HAT = !!(ST.shop && ST.shop.wear && ST.shop.wear.gully);
   const SIZE = {
-    gully: [110, 83], gulls: [150, 50], crab: [64, 46], gold: [66, 72], grumblor: [300, 272], authority: [150, 84], ferry: [220, 115],
+    gully: [110, HAT ? 98.4 : 83], gulls: [150, 50], crab: [64, 46], gold: [66, 72], grumblor: [300, 272], authority: [150, 84], ferry: [220, 115],
     van: [190, 114], bin: [64, 75], chips: [38, 42], statue: [74, 139], hat: [48, 28], atlas: [44, 35], turf: [70, 68], chip: [9, 24], debris: [18, 14],
   };
   const META = {
@@ -514,7 +519,7 @@
     turf: { weight: 3, tough: 2 },
   };
   const HOME = {
-    bin: [2270, 330 - 37.5], gully: [2268, 330 - 75 - 40], chips: [2332, 330 - 21], crab: [2385, 330 - 23], van: [2530, 330 - 57],
+    bin: [2270, 330 - 37.5], gully: [2268, 330 - 75 - 40 - (HAT ? 7.8 : 0)], chips: [2332, 330 - 21], crab: [2385, 330 - 23], van: [2530, 330 - 57],
     atlas: [2205, 330 - 17.5], gulls: [2060, 160 - 24], gold: [2172, 160 - 36], statue: [2830, 270 - 69.5], hat: [2830, 270 - 139 - 10],
     grumblor: [3080, GEO.seabed - 136], ferry: [3420, 334], authority: [3800, 347],
   };
@@ -1465,7 +1470,7 @@
     burst('sparks', 30, x, 120); burst('sparks', 20, x - 300, 160); burst('sparks', 20, x + 300, 160);
   }
   function addChips(n) {
-    S.chips = (S.chips || 0) + n; ST.save();
+    ST.earn(n); // his pocket and his all-time total (the rank)
     let k = 0;
     const step = () => { k++; $('#chipN').textContent = S.chips - n + k; sfx(['chip1', 'chip2', 'chip3'][k % 3]); const p = $('#chipPill'); p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); if (k < n) setTimeout(step, 120); };
     step();

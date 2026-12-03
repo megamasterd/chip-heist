@@ -255,10 +255,14 @@
   // Gold, from art.js (the crew's art pass, Rory's pick, 2 Dec 2026), cropped tight with his rocket out: he can't fly here.
   // Faces right. 66 x 72 (SIZE.gold in plan.js): kept short enough that his face clears the job banner on the chip shop roof.
   const GOLD_CROP = '76 -20 338 372';
-  function goat() { return window.ART.gold(66, GOLD_CROP, { lit: false, shadow: false }); }
+  // (in whatever he has bought Gold in the chip shop, brief 6)
+  const wearing = () => (window.STORE && STORE.shop ? STORE.shop.wear : { gully: '', gold: [] });
+  function goat() { return window.ART.gold(66, GOLD_CROP, { lit: false, shadow: false, wear: wearing().gold }); }
   // Gully from stage 1's art (game/js/art.js), cropped above his bin, without the chip in his beak
   const TOOTHPICK = '<path d="M306 84L288 108L294 112L312 88Z" fill="#ffd23f" stroke-width="2.5"/>';
-  function gullyBird() { return window.ART.gully(240, '40 10 340 256').replace(TOOTHPICK, ''); }
+  // (in a hat from the chip shop, the crop starts higher so the hat isn't cut off: plan.js makes his picture taller to match)
+  const GULLY_CROP = () => (wearing().gully ? '40 -38 340 304' : '40 10 340 256');
+  function gullyBird() { return window.ART.gully(240, GULLY_CROP(), { hat: wearing().gully }).replace(TOOTHPICK, ''); }
   function grumblor() {
     const m = window.GCH_W.monsters.find(x => x.id === 'grumblor');
     return window.ART.kaijuSVG(m, 'all', 540);

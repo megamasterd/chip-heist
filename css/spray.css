@@ -1,0 +1,110 @@
+/* Spray It (brief 5). The reading rules hold: Lexend, big, left-aligned, upright, no underlines (marks are boxes),
+   syllables in two colours and the tricky bit in a third. Every word sits on a solid painted patch or panel, never
+   on anything see-through; the torch's light goes behind the patch. Motion only when not in calm mode. */
+.spr { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; background: #16121f; }
+.spr > .topbar { position: relative; z-index: 3; padding: max(16px, env(safe-area-inset-top)) max(26px, env(safe-area-inset-right)) 0 max(26px, env(safe-area-inset-left)); }
+.spr-wall { position: absolute; inset: 0; z-index: 0; background: #2a1f3a; }
+.spr-home > .topbar { background: #16121f; padding-bottom: 12px; border-bottom: 4px solid var(--out); }
+.spr-bricks { position: absolute; inset: 0; display: block; }
+
+/* the painted patch the word goes on: solid paint with a heavy outline */
+.spr-patch { position: relative; display: flex; align-items: center; justify-content: flex-start; background: #1d1530; border: 5px solid var(--out); border-radius: 10px; box-shadow: 6px 8px 0 var(--out); }
+.spr-patch.big { position: absolute; z-index: 2; left: 50%; top: 66px; transform: translateX(-50%); width: min(980px, calc(100% - 120px)); min-height: 176px; padding: 16px 34px; overflow: hidden; }
+.spr-word { --fs: 1; display: inline-flex; align-items: flex-end; font-weight: 700; font-size: calc(96px * var(--tt) * var(--fs)); line-height: 1.1; letter-spacing: .06em; white-space: nowrap; }
+.spr-word .sl { position: relative; display: inline-block; filter: url(#sprRough); text-shadow: 0 .04em 0 var(--out); }
+.spr-word .sl.s0 { color: #5ac0e0; }
+.spr-word .sl.s1 { color: #ff8ab0; }
+.spr-word .sl.tr { color: #ffd23f; }
+.spr-word .sl.sb { margin-left: .14em; }
+.spr-word .sl.gap { width: .62em; height: .96em; margin: 0 .04em; border: .055em dashed #efe6d2; border-radius: .1em; filter: none; text-shadow: none; }
+.spr-word .sl.gap.cur { border-color: #ffd23f; box-shadow: 0 0 0 .04em #6b5a1a; }
+.spr-word .sl.gap.typed, .spr-word .sl.typed { width: auto; min-width: .62em; padding: 0 .04em; color: #efe6d2; text-align: center; filter: none; }
+.spr-word .sl.wet { color: #ff7a45; }
+.spr-word .sl .drip { position: absolute; left: 42%; top: 82%; width: .09em; height: .55em; background: #ff7a45; border-radius: 0 0 .06em .06em; }
+.spr-word .sl .drip::after { content: ""; position: absolute; left: -.04em; bottom: -.08em; width: .17em; height: .17em; border-radius: 50%; background: #ff7a45; }
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.calm) .spr-word .sl .drip { animation: spr-drip 1s ease-in both; }
+  body:not(.calm) .spr-patch.wiping::after { content: ""; position: absolute; top: -10%; bottom: -10%; width: 26%; left: -30%; background: #e8dbff; border-radius: 40%; animation: spr-wipe .45s ease-in-out; }
+  body:not(.calm) .spr-stage.caught .spr-crew { transform: translateY(46px); transition: transform .2s; }
+}
+@keyframes spr-drip { from { height: 0; } to { height: .55em; } }
+@keyframes spr-wipe { from { left: -30%; } to { left: 104%; } }
+.spr-stage.caught .spr-patch.big { border-color: var(--hot); }
+
+/* the stage: the wall, the torch, the timer, the crew watching, the line under the word */
+.spr-play .spr-stage { position: relative; flex: 1; min-height: 0; margin-top: 10px; }
+.spr-torch { --p: 0; position: absolute; z-index: 1; right: -80px; top: -60px; transform-origin: 100% 50%; transform: rotate(calc(-38deg + var(--p) * 46deg)); pointer-events: none; }
+.spr-torch svg { display: block; }
+.spr-timer { position: absolute; z-index: 3; right: 20px; top: 10px; display: flex; align-items: center; gap: 10px; padding: 4px 14px; background: var(--panel); border: 4px solid var(--out); border-radius: 10px; box-shadow: 4px 5px 0 var(--out); font-size: 20px; font-weight: 700; }
+.spr-timer .lbl { display: inline-flex; align-items: center; gap: 6px; }
+.spr-timer .lbl svg { width: 24px; height: 24px; }
+.spr-timer .bar { width: 180px; height: 16px; border: 3px solid var(--out); border-radius: 8px; background: #3e3456; overflow: hidden; }
+.spr-timer .bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffd23f, #ff7a45); transform-origin: 0 50%; }
+.spr-torch.near + .spr-timer .bar i, .spr-stage.caught .spr-timer .bar i { background: var(--hot); }
+.spr-crew svg { display: block; height: auto; }
+.spr-crew.play .spr-gully { position: absolute; z-index: 2; left: 10px; bottom: 0; }
+.spr-crew.play .spr-gully svg { width: 150px; }
+.spr-crew.play .spr-gold { position: absolute; z-index: 2; right: 14px; bottom: 4px; }
+.spr-crew.play .spr-gold svg { width: 140px; }
+.spr-sayrow { position: absolute; z-index: 3; left: 170px; right: 170px; bottom: 12px; display: flex; align-items: center; gap: 16px; padding: 8px 14px 8px 18px; background: var(--panel); border: 4px solid var(--out); border-radius: 10px; box-shadow: 4px 6px 0 var(--out); }
+.spr-sayrow .say { flex: 1; margin: 0; }
+.spr-sayrow .btn svg { width: 30px; height: 30px; }
+/* a button that can't be pressed yet stays solid (the game's own disabled style is see-through, and words never are) */
+.spr .btn[disabled] { opacity: 1; background: #2b2238; color: #9d93b8; box-shadow: none; transform: none; }
+
+/* the bottom: the stencils, the big keyboard, or the answer spelled out */
+.spr-bottom { position: relative; z-index: 3; }
+.spr-stencils, .spr-next { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 16px max(26px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(26px, env(safe-area-inset-left)); background: #1b1526; border-top: 4px solid var(--out); }
+.spr-plate { min-width: 130px; min-height: 96px; padding: 0 26px; display: inline-flex; align-items: center; justify-content: flex-start; font-weight: 700; font-size: calc(46px * var(--tt)); color: var(--dark); background: #e8dcc0; border: 4px solid var(--out); border-radius: 10px; box-shadow: 4px 6px 0 var(--out); }
+.spr-plate:active:not([disabled]) { transform: translate(3px, 4px); box-shadow: 1px 2px 0 var(--out); }
+.spr-plate.used, .spr-plate[disabled] { background: #8f8472; color: #2e2820; box-shadow: none; transform: translate(3px, 4px); }
+.spr-next .btn { margin-left: auto; }
+.spr-spell { display: flex; gap: 8px; }
+.spr-spell span { min-width: 48px; height: 58px; padding: 0 6px; display: grid; place-items: center; border: 4px solid var(--out); border-radius: 8px; background: var(--paper); color: var(--dark); font-size: 34px; font-weight: 600; box-shadow: 3px 4px 0 var(--out); }
+.spr-spell span.on { background: var(--loot); }
+/* the big keyboard (brief 4's, styled as rampage.css does), scoped to this game */
+.spr .kb { display: flex; flex-direction: column; gap: 10px; padding: 14px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: linear-gradient(#211a2f, #16121f); border-top: 4px solid var(--out); }
+.spr .kr { display: flex; gap: 10px; }
+.spr .k { flex: 1 1 0; height: 74px; display: grid; place-items: center; border: 4px solid var(--out); border-radius: 10px; background: linear-gradient(#3e3263 0 50%, #30274d 50%); color: var(--ink); font-weight: 600; font-size: 42px; line-height: 1; box-shadow: 3px 4px 0 var(--out); touch-action: manipulation; }
+.spr .k.kw { flex: 1.7 1 0; font-size: 24px; font-weight: 700; display: flex; gap: 8px; justify-content: center; align-items: center; }
+.spr .k.kw svg { width: 30px; height: 30px; }
+.spr .k.back svg { width: 38px; height: 32px; }
+.spr .k.hear { background: linear-gradient(#ffe36e 0 50%, #ffc928 50%); color: var(--dark); }
+.spr .k.fire { background: linear-gradient(#ff6e50 0 50%, #e5371e 50%); color: #fff4ec; font-size: 30px; }
+.spr .k.down { transform: translate(2px, 3px); box-shadow: 1px 1px 0 var(--out); }
+.spr .kb.off .k { background: #2b2238; color: #8a7fa6; }
+
+/* the crew wall: every word sprayed right this week, a star on each one got */
+.spr-wallwords { --wf: 1; position: absolute; z-index: 2; left: max(26px, env(safe-area-inset-left)); right: max(26px, env(safe-area-inset-right)); top: 118px; bottom: 300px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 18px 22px; overflow: hidden; }
+.spr-patch.small { padding: 8px 18px; }
+.spr-patch.small .spr-word { font-size: calc(44px * var(--wf) * var(--tt)); }
+.spr-patch.small .spr-word .sl { text-shadow: 0 .05em 0 var(--out); }
+.spr-star { position: absolute; right: -16px; top: -18px; line-height: 0; }
+.spr-panel { position: absolute; z-index: 3; left: max(26px, env(safe-area-inset-left)); bottom: max(24px, env(safe-area-inset-bottom)); width: min(620px, 58%); display: grid; gap: 6px; padding: 18px 24px; background: var(--panel); border: 4px solid var(--out); border-radius: 12px; box-shadow: 5px 7px 0 var(--out); }
+.spr-panel p { margin: 0; }
+.spr-h { font-size: calc(30px * var(--tb)); font-weight: 700; }
+.spr-soft { color: var(--soft); font-size: calc(21px * var(--ts)); }
+.spr-panel .btn { justify-self: start; margin-top: 10px; }
+.spr-panel .btn svg { width: 26px; height: 52px; }
+.spr-crew.home .spr-gully { position: absolute; z-index: 2; right: 210px; bottom: 8px; }
+.spr-crew.home .spr-gully svg { width: 230px; }
+.spr-crew.home .spr-gold { position: absolute; z-index: 2; right: 26px; bottom: 12px; }
+.spr-crew.home .spr-gold svg { width: 180px; }
+
+/* the home: Spray It is featured beside Plan the heist (in place of Spell Strike, which stays among the older games) */
+.wkcards { display: flex; gap: 12px; }
+.wkcards > .toycard { flex: 1 1 0; min-width: 0; }
+.wkhome .wkcards .wkplan { grid-template-columns: 46px 1fr; min-height: 70px; padding: 6px 12px; }
+.wkhome .wkcards .wkplan .ic { width: 46px; height: 46px; }
+.wkhome .wkcards .wkplan b { font-size: 23px; white-space: nowrap; }
+.wkhome .wkcards .wkplan .tag { font-size: 17px; white-space: nowrap; }
+.toycard.t-spray { background: linear-gradient(#ff9cc0 0 50%, #f06c9b 50%); color: var(--dark); text-align: left; font: inherit; }
+.toycard.t-spray .ic svg { width: 30px; height: 60px; }
+
+/* portrait: a taller wall, the same game */
+@media (max-aspect-ratio: 1/1) {
+  .spr-patch.big { top: 90px; width: calc(100% - 60px); }
+  .spr-sayrow { left: 20px; right: 20px; bottom: 170px; }
+  .spr-wallwords { bottom: 330px; }
+  .spr-panel { width: calc(100% - 52px); }
+}

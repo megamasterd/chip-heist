@@ -28,7 +28,7 @@ body.rampage { background: #0c0910; }
 /* the HUD: back, the word to power up, chips and time */
 .rhud { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: flex-start; gap: 16px; padding: 16px 20px 0; pointer-events: none; }
 .rhud > * { pointer-events: auto; }
-.wordbar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; margin: 0 auto; border: 4px solid var(--out); border-radius: 12px; background: rgba(16, 12, 22, .9); box-shadow: 5px 6px 0 var(--out); }
+.wordbar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; margin: 0 auto; border: 4px solid var(--out); border-radius: 12px; background: #100c16; box-shadow: 5px 6px 0 var(--out); }
 .wordbar .btn { min-height: 64px; font-size: 22px; padding: 6px 14px; gap: 8px; }
 .wordbar .btn svg { width: 28px; height: 28px; }
 .slots2 { display: flex; gap: 10px; }
@@ -38,9 +38,9 @@ body.rampage { background: #0c0910; }
 .rright { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .timer { width: 150px; height: 18px; border: 4px solid var(--out); border-radius: 6px; background: #2b2238; overflow: hidden; box-shadow: 3px 4px 0 var(--out); }
 .timer i { display: block; height: 100%; background: linear-gradient(90deg, #ff4f3a, #ffd23f); transform-origin: 0 50%; }
-.rsay { position: absolute; left: 50%; top: 122px; transform: translateX(-50%); padding: 6px 16px; border-radius: 8px; background: rgba(16, 12, 22, .82); font-size: 22px; font-weight: 600; color: var(--soft); white-space: nowrap; pointer-events: none; }
+.rsay { position: absolute; left: 50%; top: 122px; transform: translateX(-50%); padding: 6px 16px; border-radius: 8px; background: #100c16; font-size: 22px; font-weight: 600; color: var(--soft); white-space: nowrap; pointer-events: none; }
 .tray { position: absolute; left: 20px; bottom: 14px; display: flex; gap: 8px; align-items: center; pointer-events: none; }
-.tray .lbl { font-size: 18px; font-weight: 600; color: var(--soft); margin-right: 4px; }
+.tray .lbl { font-size: 18px; font-weight: 600; color: var(--soft); margin-right: 4px; padding: 2px 8px; border-radius: 6px; background: #16121f; }
 .tray .pw { padding: 2px 10px; border: 3px solid var(--out); border-radius: 6px; background: var(--hot); color: #fff4ec; font-size: 18px; font-weight: 700; box-shadow: 2px 3px 0 var(--out); }
 
 /* the finished word: big, in sound chunks, the tricky bit in its own colour */
@@ -121,9 +121,9 @@ body.calm .hitw, .hitw.still { animation: hitfade 1s forwards; }
 .k.hear { background: linear-gradient(#ffe36e 0 50%, #ffc928 50%); color: var(--dark); }
 .k.fire { background: linear-gradient(#ff6e50 0 50%, #e5371e 50%); color: #fff4ec; font-size: 30px; }
 .k.down { transform: translate(2px, 3px); box-shadow: 1px 1px 0 var(--out); }
-.kb.off .k { opacity: .45; }
+.kb.off .k { background: #262033; color: #7d7492; } /* switched off: dimmed by colour, never faded */
 /* Boss of the week: Grumblor's plate */
-.bossplate { display: flex; flex-direction: column; gap: 6px; margin: 0 auto; padding: 8px 18px 12px; border: 4px solid var(--out); border-radius: 8px; background: rgba(16, 12, 22, .94); box-shadow: 4px 5px 0 var(--out); }
+.bossplate { display: flex; flex-direction: column; gap: 6px; margin: 0 auto; padding: 8px 18px 12px; border: 4px solid var(--out); border-radius: 8px; background: #100c16; box-shadow: 4px 5px 0 var(--out); }
 .bossplate b { font-size: 30px; line-height: 1.15; }
 .bossplate .word .c:nth-child(even) { color: var(--loot); }
 .bossplate .hp { display: flex; gap: 5px; flex-wrap: wrap; max-width: 520px; }
@@ -138,7 +138,7 @@ body.calm .hitw, .hitw.still { animation: hitfade 1s forwards; }
 .dr { font-size: 20px; color: var(--soft); }
 .card2 .turnme { padding: 6px 14px; border: 3px solid var(--out); border-radius: 8px; background: var(--panel2); color: var(--loot); font-weight: 700; }
 /* energy: paws burn it, words refill it */
-.ebox { display: flex; align-items: center; gap: 8px; }
+.ebox { display: flex; align-items: center; gap: 8px; padding: 3px 10px; border: 3px solid var(--out); border-radius: 8px; background: #16121f; } /* a solid chip: the words never sit on the town */
 .elbl { font-size: 18px; font-weight: 700; color: var(--ink); }
 .emeter { width: 150px; height: 22px; border: 4px solid var(--out); border-radius: 6px; background: #2b2238; overflow: hidden; box-shadow: 3px 4px 0 var(--out); }
 .emeter i { display: block; height: 100%; background: linear-gradient(90deg, #41e08a, #a8f05a); transform-origin: 0 50%; transition: transform .25s; }
@@ -173,3 +173,40 @@ body.calm .hitw, .hitw.still { animation: hitfade 1s forwards; }
 #glow.on { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) { body:not(.calm) #glow.on { animation: glowswell 1.4s ease-in-out infinite alternate; } }
 @keyframes glowswell { from { opacity: .75; } to { opacity: 1; } }
+
+/* ---------- the chip shop's things in Rampage (brief 6): more monsters, a town and a move to pick, the Boss prize ---------- */
+.card2.many { width: 1060px; gap: 12px; padding: 22px 30px 24px; }
+.card2.many h1 { font-size: 44px; }
+.card2.many p { font-size: 22px; }
+.card2.many .how span { font-size: 19px; padding: 4px 12px; }
+.card2.many .mons { gap: 12px; flex-wrap: nowrap; }
+.card2.many .mon { width: 172px; padding: 8px 10px 10px; }
+.card2.many .mon svg { width: 150px; }
+.card2.many .mon b { font-size: 21px; }
+.card2.lots { width: 1150px; }
+.card2.lots .mons { gap: 10px; }
+.card2.lots .mon { width: 146px; padding: 8px 8px 10px; } .card2.lots .mon svg { width: 118px; } .card2.lots .mon b { font-size: 18px; }
+/* a long name breaks between its sound chunks, never inside one */
+.card2.lots .mon b .word { white-space: normal; display: inline-flex; flex-wrap: wrap; }
+.card2.lots .mon b .word .c { white-space: nowrap; }
+.picks { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.picks .plbl { font-size: 20px; font-weight: 700; color: var(--soft); min-width: 74px; }
+.pk { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 4px solid var(--out); border-radius: 10px; background: #2a1440; box-shadow: 3px 4px 0 var(--out); color: var(--ink); }
+.pk b { font-size: 19px; line-height: 1.15; }
+.pk svg { flex: none; width: 72px; height: auto; border: 2px solid var(--out); border-radius: 4px; overflow: hidden; }
+.pk[aria-pressed=true] { background: #5c1826; box-shadow: 3px 4px 0 var(--out), 0 0 0 3px var(--loot); }
+.mvtray { position: absolute; left: 20px; bottom: 56px; display: flex; gap: 8px; align-items: center; }
+.mvtray .lbl { font-size: 18px; font-weight: 600; color: var(--soft); margin-right: 2px; padding: 2px 8px; border-radius: 6px; background: #16121f; } /* a solid chip: never on the town */
+.mvb { padding: 2px 12px; border: 3px solid var(--out); border-radius: 8px; background: var(--panel2); color: var(--ink); font-size: 18px; font-weight: 700; box-shadow: 2px 3px 0 var(--out); }
+.mvb[aria-pressed=true] { background: var(--loot); color: var(--dark); }
+.card2.prize { width: 980px; align-items: flex-start; }
+.prizes { display: grid; grid-template-columns: 1fr auto 1fr; gap: 18px; align-items: center; width: 100%; }
+.prizes .or { font-size: 28px; font-weight: 700; color: var(--soft); }
+.pz { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px 18px; border: 4px solid var(--out); border-radius: 12px; background: linear-gradient(160deg, #2a2140, #1b1528); box-shadow: 5px 7px 0 var(--out); color: var(--ink); }
+.pz svg { width: 100%; max-width: 260px; max-height: 190px; height: auto; align-self: center; }
+.pz b { font-size: 28px; line-height: 1.15; }
+.pz .ln { font-size: 20px; color: var(--soft); line-height: 1.35; }
+.pz .pzgo { margin-top: 6px; padding: 8px 22px; border: 4px solid var(--out); border-radius: 10px; background: linear-gradient(#ffe36e 0 50%, #ffc928 50%); color: var(--dark); font-weight: 800; font-size: 24px; box-shadow: 4px 5px 0 var(--out); }
+.pz:active { transform: translate(3px, 4px); }
+.card2 .soft { color: var(--soft); font-size: 21px; }
+.card2 .prized { padding: 8px 14px; border: 3px solid var(--out); border-radius: 10px; background: var(--panel2); color: var(--loot); font-weight: 700; }

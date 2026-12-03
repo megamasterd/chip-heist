@@ -97,14 +97,101 @@
   // chain E as on card E: shadow, links, the bail, and the medallion facing straight out
   const chainE = id => shadow2D(id, 9) + links(STRAND, 10, plain) + bail(280.3, 155) + coin(id, 280.3, 181, 23, false);
 
+  /* ---------- the chip shop's outfits (brief 6): Gully's hats and Gold's wear, all our own ----------
+     Lifted from mocks/shop.js and drawn up to this file's style. Each piece sits between <!--wear--> and <!--/wear-->
+     marks, so the shop's cards (js/shop-art.js) can lift it out and show it on its own. */
+  // the crown: Gully's and Gold's (s thickens the ink when it is drawn small)
+  function crownArt(c, d, s = 1) {
+    const sw = n => f1(n * s);
+    const PTS = 'M-46 -10L-54 -42L-28 -24L0 -54L28 -24L54 -42L46 -10Z', BAND = 'M-49 -13H49L51 6Q0 13 -51 6Z';
+    return `<clipPath id="${c}"><path d="${PTS}"/><path d="${BAND}"/></clipPath>
+ <path d="M-40 -10C-42 -36 -20 -46 0 -46C20 -46 42 -36 40 -10Z" fill="#c22a3a" stroke-width="${sw(5)}"/><path d="M8 -45C30 -40 40 -28 40 -10H14Z" fill="#7e1626" stroke="none"/>
+ <path d="${PTS}" fill="${GOLD.base}" stroke-width="${sw(6)}"/><path d="${BAND}" fill="${GOLD.mid}" stroke-width="${sw(6)}"/>
+ <g clip-path="url(#${c})" stroke="none"><path d="M16 -70L70 -70V20H12Z" fill="${GOLD.shade}"/><path d="M-60 0Q0 6 60 0V20H-60Z" fill="${GOLD.shade}"/>
+  <path d="M16 -70L70 -70V20H12Z" fill="url(#${d})" opacity=".35"/>
+  <path d="M-49 -39L-44 -16M-24 -26L-4 -47" stroke="${GOLD.hi}" stroke-width="${sw(4)}"/><path d="M-44 -7H10" stroke="${GOLD.hi}" stroke-width="${sw(3.5)}"/>
+  <path d="M50 -35L46 -10L48 4" fill="none" stroke="#ff8a50" stroke-width="${sw(4)}"/></g>
+ <path d="${PTS}" fill="none" stroke-width="${sw(6)}"/><path d="${BAND}" fill="none" stroke-width="${sw(6)}"/>
+ <g stroke-width="${sw(3.5)}"><circle cx="-54" cy="-43" r="6.5" fill="${GOLD.base}"/><circle cx="54" cy="-43" r="6.5" fill="${GOLD.shade}"/><circle cx="0" cy="-56" r="7.5" fill="${GOLD.base}"/>
+  <path d="M0 -10L8 -2L0 6L-8 -2Z" fill="#e0392a"/><circle cx="-28" cy="-2" r="5" fill="#41a0e0"/><circle cx="28" cy="-2" r="5" fill="#41e08a"/></g>
+ <path d="M-2 -7L2 -4" stroke="#fff" stroke-width="${sw(2)}" opacity=".8"/>${sparkle(-33, -30, 7 * s)}`;
+  }
+  // Gully's hats, drawn about the top of his head: the origin at (250 34), turned -8 to lie along his crown, the brim
+  // pulled down to y 0 to 8 over his brow line. They hide his two feather tufts (left out when he wears one).
+  const HAT_AT = 'translate(250 34) rotate(-8)';
+  const HAT = {
+    crown: (c, d) => crownArt(c, d),
+    // a tweed flat cap, its peak over his shades
+    cap: (c, d) => {
+      const BODY = 'M-60 7C-64 -12 -46 -29 -14 -31C18 -33 44 -22 56 -3L58 7Q0 13 -60 7Z';
+      const r = rng(19); let fleck = '';
+      for (let i = 0; i < 46; i++) fleck += `<path d="M${f1(-60 + r() * 120)} ${f1(-32 + r() * 42)}l3 -2" stroke="${i % 3 ? '#4a3820' : '#d9bf8f'}" stroke-width="2"/>`;
+      return `<clipPath id="${c}"><path d="${BODY}"/></clipPath>
+ <path d="M40 -5C60 -8 78 -2 88 7C84 13 74 14 66 14L40 11Z" fill="#6b5333" stroke-width="6"/><path d="M44 10L66 11C74 11 82 10 86 8" fill="none" stroke="#2e2214" stroke-width="3"/>
+ <path d="${BODY}" fill="#8a6d45" stroke-width="7"/>
+ <g clip-path="url(#${c})" stroke="none">${fleck}
+  <path d="M12 -40C44 -30 66 -10 66 20H-70V0Q0 6 12 -40Z" fill="#5c4529" opacity=".85"/><path d="M12 -40C44 -30 66 -10 66 20H-70V0Q0 6 12 -40Z" fill="url(#${d})" opacity=".35"/>
+  <path d="M-54 -4C-52 -18 -38 -26 -18 -27" fill="none" stroke="#c2a173" stroke-width="4"/><path d="M50 -10L56 4" stroke="#ff8a50" stroke-width="4"/></g>
+ <path d="${BODY}" fill="none" stroke-width="7"/>
+ <path d="M-14 -30C10 -28 32 -18 44 -3" fill="none" stroke="#3e2f1c" stroke-width="3"/><circle cx="-14" cy="-30" r="5" fill="#8a6d45" stroke-width="3.5"/>`;
+    },
+    // a pirate hat: black, gold trim, a friendly skull over two crossed chips
+    pirate: (c, d) => {
+      const HAT = 'M-74 7C-64 -6 -52 -14 -44 -26C-32 -50 32 -50 44 -26C52 -14 64 -6 74 7C40 -3 -40 -3 -74 7Z';
+      return `<clipPath id="${c}"><path d="${HAT}"/></clipPath>
+ <path d="${HAT}" fill="#2b2540" stroke-width="7"/>
+ <g clip-path="url(#${c})" stroke="none"><path d="M14 -52C40 -40 58 -18 80 8H-80V4Q0 -10 14 -52Z" fill="#15111f"/><path d="M14 -52C40 -40 58 -18 80 8H-80V4Q0 -10 14 -52Z" fill="url(#${d})" opacity=".3"/>
+  <path d="M-66 2C-56 -10 -46 -16 -38 -27C-26 -45 26 -45 38 -27C46 -16 56 -10 66 2" fill="none" stroke="${OUT}" stroke-width="10"/>
+  <path d="M-66 2C-56 -10 -46 -16 -38 -27C-26 -45 26 -45 38 -27C46 -16 56 -10 66 2" fill="none" stroke="${GOLD.base}" stroke-width="4.5"/>
+  <path d="M-30 -36C-18 -44 -4 -45 8 -44" fill="none" stroke="#5a4f86" stroke-width="4"/><path d="M60 -8L70 2" stroke="#ff8a50" stroke-width="4"/></g>
+ <path d="${HAT}" fill="none" stroke-width="7"/>
+ <g transform="translate(0 -18)" stroke-width="3"><rect x="-3.5" y="-15" width="7" height="30" rx="2" fill="#ffd23f" transform="rotate(48)"/><rect x="-3.5" y="-15" width="7" height="30" rx="2" fill="#ffc21a" transform="rotate(-48)"/>
+  <path d="M-10 0C-12 -10 -6 -14 0 -14C6 -14 12 -10 10 0L6 3V7H-6V3Z" fill="#f1ead8"/><circle cx="-4" cy="-4" r="3" fill="${OUT}" stroke="none"/><circle cx="4" cy="-4" r="3" fill="${OUT}" stroke="none"/>
+  <path d="M-2 4V7M2 4V7" stroke-width="1.6"/></g>`;
+    },
+    // a knitted bobble hat: red and cream, a turned-up cuff and a fat bobble
+    bobble: (c, d) => {
+      const DOME = 'M-52 -2C-54 -30 -32 -44 -4 -44C26 -44 50 -30 50 -2Z', CUFF = 'M-58 -10C-20 -14 20 -14 56 -10L58 8C20 12 -20 12 -60 8Z';
+      let rib = ''; for (let x = -52; x <= 52; x += 8) rib += `M${x} ${x < -40 || x > 40 ? -7 : -9}V${x < -40 || x > 40 ? 6 : 8}`;
+      return `<clipPath id="${c}"><path d="${DOME}"/></clipPath><clipPath id="${c}k"><path d="${CUFF}"/></clipPath>
+ <path d="${DOME}" fill="#e0392a" stroke-width="7"/>
+ <g clip-path="url(#${c})" stroke="none"><path d="M-60 -26Q0 -34 60 -26V-17Q0 -25 -60 -17Z" fill="#f1ead8"/>
+  <path d="M10 -50C40 -40 56 -20 56 4H-60V-6Q0 -10 10 -50Z" fill="#a82418" opacity=".75"/><path d="M10 -50C40 -40 56 -20 56 4H-60V-6Q0 -10 10 -50Z" fill="url(#${d})" opacity=".35"/>
+  <path d="M-44 -16C-42 -28 -30 -38 -14 -40" fill="none" stroke="#ff8a6c" stroke-width="4"/><path d="M44 -20L48 -6" stroke="#ff8a50" stroke-width="4"/></g>
+ <path d="${DOME}" fill="none" stroke-width="7"/>
+ <path d="${CUFF}" fill="#f1ead8" stroke-width="7"/>
+ <g clip-path="url(#${c}k)" stroke="none"><path d="${rib}" stroke="#c9bfa8" stroke-width="2.5"/><path d="M20 -16H64V14H16Z" fill="#c9bfa8" opacity=".7"/><path d="M50 -10L52 6" stroke="#ff8a50" stroke-width="4"/></g>
+ <path d="${CUFF}" fill="none" stroke-width="7"/>
+ <path d="${burstPath(-8, -48, 15, 11, 11, .2, 4)}" fill="#f1ead8" stroke-width="5"/><path d="M-2 -59C7 -55 9 -46 4 -39C0 -46 -2 -52 -2 -59Z" fill="#c9bfa8" stroke="none"/>
+ <path d="M-16 -52C-15 -56 -12 -58 -9 -59" fill="none" stroke="#fff" stroke-width="3"/>`;
+    },
+    // a builder's hard hat: yellow, a ridge along the top, a peak at the front
+    hard: (c, d) => {
+      const DOME = 'M-50 -2C-50 -34 -26 -50 2 -50C32 -50 52 -32 52 -2Z', TOP = 'M-38 -24C-30 -36 -14 -41 2 -41C20 -41 36 -36 44 -22';
+      return `<clipPath id="${c}"><path d="${DOME}"/></clipPath>
+ <path d="M-62 -4H56C70 -4 82 2 86 8C84 13 76 13 70 13H-60C-66 13 -68 2 -62 -4Z" fill="#f2a81d" stroke-width="6"/><path d="M-58 9H72C78 9 82 9 84 8" fill="none" stroke="#a8700a" stroke-width="3"/>
+ <path d="${DOME}" fill="#ffc21a" stroke-width="7"/>
+ <g clip-path="url(#${c})" stroke="none"><path d="M-60 -60H60V-22L44 -22C36 -36 20 -41 2 -41C-14 -41 -30 -36 -38 -24H-60Z" fill="#ffd84a"/><path d="M14 -56C44 -42 58 -20 58 4H-60V-4Q0 -8 14 -56Z" fill="#d4910b" opacity=".8"/><path d="M14 -56C44 -42 58 -20 58 4H-60V-4Q0 -8 14 -56Z" fill="url(#${d})" opacity=".35"/>
+  <path d="M-42 -10C-42 -22 -38 -30 -32 -34M-30 -42C-20 -47 -8 -49 4 -49" fill="none" stroke="#fff3b8" stroke-width="4"/><path d="M46 -26L50 -6" stroke="#ff8a50" stroke-width="4"/>
+  <path d="M-60 -14H60" stroke="#ff8a50" stroke-width="7" opacity=".9"/><path d="M-60 -14H60" stroke="#fff3b8" stroke-width="2" opacity=".7"/></g>
+ <path d="${DOME}" fill="none" stroke-width="7"/>
+ <path d="${TOP}" fill="none" stroke-width="4"/>`;
+    },
+  };
+  const hatOn = (kind, id) => `<g transform="${HAT_AT}"><!--wear-->${HAT[kind](id + 'H', id + 'd')}<!--/wear--></g>`;
+
   /* ---------- Gully ---------- */
-  function gully(w = 420, vb = '0 0 400 440') {
-    const p = vb.split(' ').map(Number), h = Math.round(w * p[3] / p[2]), id = uid('g');
+  // o.hat: 'crown' | 'cap' | 'pirate' | 'bobble' | 'hard' (the chip shop's hats); left out, his bare head as before
+  function gully(w = 420, vb = '0 0 400 440', o = {}) {
+    const p = vb.split(' ').map(Number), h = Math.round(w * p[3] / p[2]), id = uid('g'), hat = o && HAT.hasOwnProperty(o.hat) ? o.hat : '';
+    // a hat needs headroom: when one is on and the crop's top edge would cut it, the crop reaches up to y -38 (and as
+    // much wider, about its middle), so the picture keeps its size in pixels and the hat is whole (any hat: same size)
+    const v = hat && p[1] > -38 ? (H => [p[0] - (p[2] * H / p[3] - p[2]) / 2, -38, p[2] * H / p[3], H].map(f1).join(' '))(p[1] + p[3] + 38) : vb;
     const BODY = 'M112 216C116 172 138 134 176 114C196 102 212 92 232 94C264 98 292 132 294 170C296 202 282 226 258 236L152 236C134 232 118 226 112 216Z';
     const HEAD = 'M190 98C184 72 188 48 206 34L270 24C286 28 298 42 304 58L306 74C302 90 292 100 280 106C254 116 216 114 190 98Z';
     const WING = 'M170 120C204 124 236 150 242 188C246 210 232 224 208 226L122 228L54 238L72 224L46 220L78 210L62 200L104 196C112 164 134 132 170 120Z';
     const BIN = 'M84 282H316L302 420H98Z';
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="${w}" height="${h}" aria-hidden="true"><defs>${HT(id + 'd')}
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${v}" width="${w}" height="${h}" aria-hidden="true"><defs>${HT(id + 'd')}
 <clipPath id="${id}b"><path d="${BODY}"/></clipPath><clipPath id="${id}h"><path d="${HEAD}"/></clipPath><clipPath id="${id}w"><path d="${WING}"/></clipPath><clipPath id="${id}k"><path d="${BIN}"/></clipPath></defs>
 <ellipse cx="200" cy="432" rx="176" ry="9" fill="${OUT}" opacity=".55"/>
 <g stroke="${OUT}" stroke-linejoin="round" stroke-linecap="round">
@@ -162,7 +249,7 @@
  <circle cx="347" cy="86" r="4.5" fill="#d8342a" stroke="none"/>
  ${shadesC(id)}
  <path d="M210 36Q262 32 308 46" fill="none" stroke-width="8"/>
- <path d="M246 18L254 36M256 16L264 34" fill="none" stroke-width="3.5"/>
+ ${hat ? hatOn(hat, id) : '<path d="M246 18L254 36M256 16L264 34" fill="none" stroke-width="3.5"/>'}
 </g></svg>`;
   }
 
@@ -185,8 +272,65 @@
  <path d="M0 -8C-14 -12 -28 -6 -42 -10C-34 -2 -38 4 -54 6C-36 8 -30 12 -36 18C-22 12 -12 16 0 8Z" fill="#ffd23f" stroke="none"/>
  <path d="M0 -3C-8 -4 -16 -2 -24 0C-16 2 -8 4 0 3Z" fill="#fff8e0" stroke="none"/></g>`;
   const puff = (x, y) => `<g fill="#7e74a0" stroke="${OUT}" stroke-width="3" opacity=".85"><circle cx="${x - 10}" cy="${y - 2}" r="7"/><circle cx="${x - 24}" cy="${y - 10}" r="9"/><circle cx="${x - 40}" cy="${y - 22}" r="6"/></g>`;
+  // Gold's wear from the chip shop, in his own units. The crown, shades and bow tie are drawn inside his head's group
+  // (a size up, with his head); the cape and scarf are not.
+  const CAPE = { base: '#7b2ea6', shade: '#4a1a6a', hi: '#b06ad8' }, SCARF = { base: '#1fa38f', shade: '#11695b', hi: '#7fe6cf', stripe: '#f1ead8' };
+  const WEAR = {
+    // the cape: tied at his throat, it streams back over the rocket and out behind him. Drawn early, so his body,
+    // the rocket, his tail and his near horn all sit in front of it.
+    cape: id => {
+      const C = 'M306 100C290 80 262 70 228 70C192 70 160 62 128 54C112 50 98 50 86 56C94 72 88 88 80 102C92 114 88 130 82 144C94 156 92 172 86 188C102 196 120 196 134 190L304 152Z';
+      return `<!--wear--><clipPath id="${id}wk"><path d="${C}"/></clipPath>
+ <path d="${C}" fill="${CAPE.base}" stroke-width="7"/>
+ <g clip-path="url(#${id}wk)" stroke="none"><path d="M60 124C110 116 200 106 320 104V230H60Z" fill="${CAPE.shade}"/><path d="M60 124C110 116 200 106 320 104V230H60Z" fill="url(#${id}d)" opacity=".35"/>
+  <path d="M294 90C270 78 230 78 190 76C160 72 130 62 104 58" fill="none" stroke="${CAPE.hi}" stroke-width="5"/>
+  <path d="M90 60C98 76 92 90 85 102C96 114 92 130 86 144C98 156 96 172 90 186" fill="none" stroke="${GOLD.base}" stroke-width="5"/></g>
+ <path d="M250 80C210 86 160 84 112 76M200 88C164 98 130 100 98 98M150 98C128 118 110 134 92 150" fill="none" stroke="${CAPE.shade}" stroke-width="4"/>
+ <path d="${C}" fill="none" stroke-width="7"/><!--/wear-->`;
+    },
+    // its tie: a purple collar under the rocket's nose, with a gold clasp
+    tie: id => `<!--wear--><path d="M296 143C312 139 330 145 345 153L343 163C329 155 312 151 295 153Z" fill="${CAPE.base}" stroke-width="5"/>
+ <circle cx="328" cy="152" r="9" fill="${GOLD.base}" stroke-width="4.5"/><circle cx="328" cy="152" r="3.5" fill="#e0392a" stroke-width="2"/><path d="M322 147Q325 145 328 145" fill="none" stroke="${GOLD.hi}" stroke-width="2.5"/><!--/wear-->`,
+    // a knitted scarf round his neck: one end hangs down his chest, the other flies back over the rocket
+    scarf: id => {
+      const BAND = 'M290 142C306 134 332 140 350 150L346 178C330 168 306 164 288 168Z';
+      const FLY = 'M298 148C276 138 254 144 232 136C237 146 235 156 226 164C250 168 274 162 296 166Z';
+      const HANG = 'M330 166C338 186 336 208 330 230L350 234C354 212 354 188 348 166Z';
+      return `<!--wear--><clipPath id="${id}wf"><path d="${FLY}"/><path d="${BAND}"/><path d="${HANG}"/></clipPath>
+ <path d="M233 137l-9 -3M231 150l-10 0M227 162l-8 3" fill="none" stroke="${SCARF.stripe}" stroke-width="7"/><path d="M233 137l-9 -3M231 150l-10 0M227 162l-8 3" fill="none" stroke-width="2.5"/>
+ <path d="${FLY}" fill="${SCARF.base}" stroke-width="6"/>
+ <path d="M331 230l-1 9M338 232l0 9M345 233l1 9" fill="none" stroke="${SCARF.stripe}" stroke-width="6"/><path d="M331 230l-1 9M338 232l0 9M345 233l1 9" fill="none" stroke-width="2.5"/>
+ <path d="${HANG}" fill="${SCARF.base}" stroke-width="6"/>
+ <path d="${BAND}" fill="${SCARF.base}" stroke-width="6"/>
+ <g clip-path="url(#${id}wf)" stroke="none">
+  <path d="M248 130V172M266 130V172M314 120L304 180M326 124L318 182M320 186H360M320 206H360" stroke="${SCARF.stripe}" stroke-width="7"/>
+  <path d="M220 158C250 160 280 158 300 162L290 172H220ZM280 160C306 158 330 164 352 176V190H280ZM342 170C346 200 344 220 340 240H360V170Z" fill="${SCARF.shade}" opacity=".8"/>
+  <path d="M220 158C250 160 280 158 300 162L290 172H220ZM280 160C306 158 330 164 352 176V190H280ZM342 170C346 200 344 220 340 240H360V170Z" fill="url(#${id}d)" opacity=".35"/>
+  <path d="M294 142C310 137 330 141 346 150M240 140C258 146 276 142 296 150" fill="none" stroke="${SCARF.hi}" stroke-width="4"/></g>
+ <path d="${FLY}" fill="none" stroke-width="6"/><path d="${HANG}" fill="none" stroke-width="6"/><path d="${BAND}" fill="none" stroke-width="6"/><!--/wear-->`;
+    },
+    // shades over his eye, the arm back to his ear (his brow still sits on top)
+    shades: id => {
+      const L = 'M318 68H362C362 86 352 97 340 97C328 97 318 86 318 68Z';
+      return `<!--wear--><path d="M300 80L320 72" stroke-width="5"/><clipPath id="${id}ws"><path d="${L}"/></clipPath>
+ <path d="${L}" fill="#17112a" stroke-width="5"/>
+ <g clip-path="url(#${id}ws)" stroke="none"><path d="M314 85Q340 93 366 85V100H314Z" fill="#4b2f7a"/><path d="M345 64H353L337 100H329Z" fill="#fff" opacity=".35"/></g>
+ <path d="M325 74H334" stroke="#fff" stroke-width="3" opacity=".8"/><path d="M311 68H369" stroke-width="7"/><!--/wear-->`;
+    },
+    // a red bow tie with white spots, at his throat (over his beard)
+    bow: id => `<g transform="translate(332 139) rotate(-14) scale(1.35)"><!--wear--><clipPath id="${id}wb"><path d="M-3 0L-21 -12C-27 -4 -27 4 -21 12ZM3 0L21 -12C27 -4 27 4 21 12Z"/></clipPath>
+ <path d="M-3 0L-21 -12C-27 -4 -27 4 -21 12ZM3 0L21 -12C27 -4 27 4 21 12Z" fill="#e0392a" stroke-width="5"/>
+ <g clip-path="url(#${id}wb)" stroke="none"><path d="M-30 3H30V16H-30Z" fill="#a82418"/><path d="M-30 3H30V16H-30Z" fill="url(#${id}d)" opacity=".35"/>
+  <g fill="#fff3e8"><circle cx="-16" cy="-4" r="2.6"/><circle cx="-11" cy="5" r="2.2"/><circle cx="12" cy="-5" r="2.6"/><circle cx="17" cy="4" r="2.2"/></g></g>
+ <path d="M-3 0L-21 -12C-27 -4 -27 4 -21 12ZM3 0L21 -12C27 -4 27 4 21 12Z" fill="none" stroke-width="5"/>
+ <rect x="-6" y="-7.5" width="12" height="15" rx="4" fill="#c22a1a" stroke-width="4.5"/><!--/wear--></g>`,
+    // the crown, perched on his head in front of his horns
+    crown: id => `<g transform="translate(336 52) rotate(6) scale(.62)"><!--wear-->${crownArt(id + 'wc', id + 'd', 1.45)}<!--/wear--></g>`,
+  };
+  // o.wear: any of 'crown', 'cape', 'shades', 'scarf', 'bow' (the chip shop's outfits)
   function gold(w = 420, vb = '0 -26 420 386', o = {}) {
-    const lit = o.lit !== false, id = uid('go');
+    const lit = o.lit !== false, id = uid('go'), wear = new Set(o.wear || []);
+    const on = k => wear.has(k) ? WEAR[k](id) : '';
     const BODY = 'M106 196C98 166 120 146 152 150C190 154 224 146 252 142C282 138 304 156 308 184C312 204 306 222 296 234L300 248L284 244L282 256L268 248L262 258L250 248L240 256L230 247L218 255L208 246L196 254L186 246L172 254L162 244L148 250L140 240L126 244L122 232L108 232C108 222 106 210 106 196Z';
     const NECK = 'M256 172C260 138 278 106 302 88L340 104C332 130 322 162 314 198C298 210 268 204 256 172Z';
     const HEAD = 'M298 86C298 64 314 50 334 52C350 54 360 66 364 82L382 114C386 124 380 132 370 132H350C336 132 326 124 320 114C306 108 298 98 298 86Z';
@@ -200,7 +344,7 @@
 ${o.shadow === false ? '' : `<ellipse cx="216" cy="342" rx="138" ry="8" fill="${OUT}" opacity=".55"/>`}
 <g stroke="${OUT}" stroke-linejoin="round" stroke-linecap="round">
  ${limb(FH, GOLD.shade, 16)}${limb(FF, GOLD.shade, 16)}${hoof(150, 334)}${hoof(270, 334)}
- <g ${big}><path d="M308 62C296 26 262 10 222 18C250 24 274 40 288 70Z" fill="${HORN.shade}" stroke-width="5"/></g>
+ <g ${big}><path d="M308 62C296 26 262 10 222 18C250 24 274 40 288 70Z" fill="${HORN.shade}" stroke-width="5"/></g>${on('cape')}
  <path d="M110 180C96 168 92 150 100 136C110 148 116 160 120 172Z" fill="${GOLD.base}" stroke-width="5"/>
  <path d="${NECK}" fill="${GOLD.base}" stroke-width="7"/>
  <g clip-path="url(#${id}n)" stroke="none"><path d="M318 96C306 134 306 172 318 206H350V96Z" fill="${GOLD.shade}"/><path d="M318 96C306 134 306 172 318 206H350V96Z" fill="url(#${id}d)" opacity=".35"/>
@@ -226,7 +370,7 @@ ${o.shadow === false ? '' : `<ellipse cx="216" cy="342" rx="138" ry="8" fill="${
  <path d="M226 104V144M240 104V144" stroke="#f1d9c8" stroke-width="5"/><path d="${ROCKET}" fill="none" stroke-width="6"/>
  <path d="M164 104L150 80H184L196 104ZM164 144L150 166H184L196 144Z" fill="#a22216" stroke-width="5"/>
  <path d="M152 108L132 100V148L152 140Z" fill="#5f6f86" stroke-width="5"/><ellipse cx="132" cy="124" rx="5" ry="22" fill="#ff8a50" stroke-width="4"/>
- ${lit ? jet(128, 124, 1.15) : puff(128, 118)}
+ ${lit ? jet(128, 124, 1.15) : puff(128, 118)}${wear.has('cape') ? WEAR.tie(id) : ''}${on('scarf')}
  <g ${big}>
  <path d="M304 80C290 72 270 76 256 90C272 98 292 96 306 90Z" fill="${GOLD.base}" stroke-width="5"/>
  <path d="M300 84C288 80 276 84 266 90C280 93 292 91 302 88Z" fill="${GOLD.deep}" stroke="none"/>
@@ -239,13 +383,13 @@ ${o.shadow === false ? '' : `<ellipse cx="216" cy="342" rx="138" ry="8" fill="${
  </g>
  <path d="${HEAD}" fill="none" stroke-width="7"/>
  <path d="M372 106q4 3 8 0" fill="none" stroke-width="3.5"/>
- <ellipse cx="338" cy="80" rx="10" ry="10" fill="#fff8e0" stroke-width="4"/><rect x="330" y="77" width="16" height="6" rx="3" fill="${OUT}" stroke="none"/>
+ <ellipse cx="338" cy="80" rx="10" ry="10" fill="#fff8e0" stroke-width="4"/><rect x="330" y="77" width="16" height="6" rx="3" fill="${OUT}" stroke="none"/>${on('shades')}
  <path d="M322 64L354 70" stroke-width="6"/>
  <path d="M352 118C362 126 376 128 384 120L380 112C372 118 362 118 354 114Z" fill="#2a0f22" stroke-width="4"/>
  <path d="M358 117L360 122L364 118L367 123L370 118L373 122L377 116" fill="#f4efe3" stroke-width="2"/>
- <path d="M346 128C338 150 342 176 356 194C358 182 362 186 368 176C368 160 370 144 366 130Z" fill="${GOLD.mid}" stroke-width="5"/>
+ <path d="M346 128C338 150 342 176 356 194C358 182 362 186 368 176C368 160 370 144 366 130Z" fill="${GOLD.mid}" stroke-width="5"/>${on('bow')}
  <path d="M318 58C308 16 270 -2 226 8C256 14 284 34 298 68Z" fill="${HORN.base}" stroke-width="6"/>
- <path d="M300 40l14-6M288 26l12-10M272 16l8-11M256 11l4-10M244 10l1-9" stroke="${HORN.hi}" stroke-width="3"/>
+ <path d="M300 40l14-6M288 26l12-10M272 16l8-11M256 11l4-10M244 10l1-9" stroke="${HORN.hi}" stroke-width="3"/>${on('crown')}
  </g>
  ${sparkle(184, 172, 9)}
 </g>`);

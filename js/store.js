@@ -3,11 +3,16 @@
    with Rory's other GitHub Pages sites).
    gully      settings and progress (the same key as Rory's first file, so chips and the school list carry over)
    gullyZoo   Brainrot Lab creatures (unchanged from Rory's file)
-   gullyLog   every answer: [date-time, game, word, right first go (1/0), tries]. Invisible for now; stages 3 and 5 read it. */
+   gullyLog   every answer: [date-time, game, word, right first go (1/0), tries]. Invisible for now; stages 3 and 5 read it.
+   gullyShop  the chip shop (brief 6): what he owns, what Gully and Gold are wearing, his monster, town and move.
+   gullyKeep  keeping progress (brief 8): when the last backup was saved, the Home Screen card, whether the iPad was
+              asked to keep the game's storage. It belongs to this iPad, so a backup never carries it.
+   S.chips is the chips in his pocket (spending lowers it); S.earned is every chip he has ever earned, and the rank
+   reads that, so spending never lowers his rank. */
 (function () {
   const LEVEL_IDS = ['blends', 'sh', 'vowel', 'magic', 'rvowel', 'big', 'tricky', 'mine'];
   const DEFAULTS = {
-    chips: 0, streak: 0, last: '', level: 'sh', mine: '',
+    chips: 0, earned: 0, streak: 0, last: '', level: 'sh', mine: '',
     size: 1, wide: false, speed: 1, voice: '', vVol: 1, fxVol: .8, motion: 'auto', showBlends: false,
   };
   const S = Object.assign({}, DEFAULTS);
@@ -18,8 +23,23 @@
   // Rory's file stored the level as a list position and the voice rate for the iPad voice
   if (typeof S.level === 'number') S.level = LEVEL_IDS[S.level] || 'sh';
   if ('rate' in S) { delete S.rate; }
+  // chips ever earned starts at what he has (the shop's first day), and never falls below it
+  if (!(S.earned >= S.chips)) S.earned = Math.max(S.earned || 0, S.chips || 0);
 
-  const save = () => write('gully', S);
+  // while a backup is being brought back (js/keep.js), nothing on this page may save over it before the reload
+  let frozen = false;
+  const save = () => (frozen ? false : write('gully', S));
+  // every chip won goes in his pocket AND on his all-time total (the rank). Every game adds chips through this.
+  function earn(n) { if (!(n > 0)) return; S.chips = (S.chips || 0) + n; S.earned = (S.earned || 0) + n; save(); }
+
+  // the chip shop: owned item ids, what's worn, his picks for Rampage, and whether he's been in yet
+  const SHOP0 = () => ({ owned: [], wear: { gully: '', gold: [] }, monster: '', town: 'monster', move: '', seen: false });
+  const shop = Object.assign(SHOP0(), read('gullyShop', {}));
+  if (!shop.wear || typeof shop.wear !== 'object') shop.wear = { gully: '', gold: [] };
+  if (!Array.isArray(shop.wear.gold)) shop.wear.gold = [];
+  if (!Array.isArray(shop.owned)) shop.owned = [];
+  const saveShop = () => (frozen ? false : write('gullyShop', shop));
+  function resetShop() { Object.assign(shop, SHOP0()); try { localStorage.removeItem('gullyShop'); } catch (e) { /* private mode */ } }
 
   let zoo = read('gullyZoo', []);
   const saveZoo = () => write('gullyZoo', zoo.slice(0, 40));
@@ -27,12 +47,25 @@
   const LOG_MAX = 20000;
   // extra: the word ladder adds the rung and the week
   function logAnswer(game, word, firstGo, tries, ...extra) {
+    if (frozen) return;
     const log = read('gullyLog', []);
     const d = new Date();
     const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     log.push([stamp, game, word, firstGo ? 1 : 0, tries, ...extra]);
     if (log.length > LOG_MAX) log.splice(0, log.length - LOG_MAX);
     write('gullyLog', log);
+    persistOnce();
+  }
+  // keeping progress: this iPad's own notes, and asking it once, quietly, after his first answer, to keep the game's
+  // storage (as Scurries does). Nothing on screen changes either way.
+  const keep = () => read('gullyKeep', {});
+  function keepSet(o) { const k = Object.assign(keep(), o); write('gullyKeep', k); return k; }
+  function persistOnce() {
+    if ('persisted' in keep()) return;
+    keepSet({ persisted: null });
+    try {
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(r => keepSet({ persisted: !!r }), () => keepSet({ persisted: false }));
+    } catch (e) { /* not offered: fine */ }
   }
 
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -53,7 +86,7 @@
   }
 
   const RANKS = [[0, 'Noob'], [25, 'Rookie'], [75, 'Pro'], [150, 'Legend'], [300, 'Chip Lord']];
-  function rank(chips = S.chips) {
+  function rank(chips = Math.max(S.earned || 0, S.chips || 0)) {
     let i = 0;
     RANKS.forEach((r, k) => { if (chips >= r[0]) i = k; });
     const next = RANKS[i + 1];
@@ -61,5 +94,6 @@
       pct: next ? (chips - RANKS[i][0]) / (next[0] - RANKS[i][0]) : 1 };
   }
 
-  window.STORE = { S, save, get zoo() { return zoo; }, set zoo(z) { zoo = z; }, saveZoo, logAnswer, readLog: () => read('gullyLog', []), stamp, liveStreak, rank, RANKS, DEFAULTS };
+  window.STORE = { S, save, get zoo() { return zoo; }, set zoo(z) { zoo = z; }, saveZoo, logAnswer, readLog: () => read('gullyLog', []), stamp, liveStreak, rank, RANKS, DEFAULTS, earn, shop, saveShop, resetShop,
+    keep, keepSet, freeze: () => { frozen = true; }, unfreeze: () => { frozen = false; } };
 })();

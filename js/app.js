@@ -40,7 +40,7 @@
   }
   const centre = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
   // chips are saved the moment they are won; the counter on screen catches up as each chip lands
-  function addChips(by = 1) { S.chips += by; save(); }
+  function addChips(by = 1) { STORE.earn(by); } // pocket and all-time total (the rank)
   function bumpChips(by = 1) {
     const n = $('#chipN'); if (n) n.textContent = Math.min(S.chips, (parseInt(n.textContent, 10) || 0) + by);
     const p = $('#chipPill'); if (p) { p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); }
@@ -86,10 +86,15 @@
     boss: ['The Boss is awake. Grumblor wants a rematch.', 'Boss of the week is open. Warm up your typing fingers.'],
     done: ['Week done. Free play. Smash responsibly.', 'You beat the week. Statues are being built. Small ones.'],
   };
-  const OTHERS = [['spell', 'Spell Strike'], ['boss', 'Monster Attack'], ['read', 'Snipe the Pic'], ['flip', 'Spot the Imposter'], ['story', 'Villain Files'], ['lab', 'Brainrot Lab']];
+  // Spot the Imposter (flip) is retired: the Imposter (brief 7) took its place as step 3 of the week
+  // Rory, 2 Dec 2026 ("tidy it"): the old games come off the home: Spell Strike (Spray It replaces it), Snipe the Pic,
+  // Monster Attack (Rampage and the Boss replace it) and Villain Files (being rescoped, back later with more villains).
+  // Their code stays in games.js, unlinked. Brainrot Lab stays, as a card beside the others.
   // Plan the heist (toy B, the slot for rung 5, Use it), kept on the home as Rory asked for the toys: its own page
   const PLAN_ICON = `<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#0b0710" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"><path d="M8 10L40 6L56 12V56L24 60L8 54Z" fill="#efe6d2"/><path d="M40 6V50L56 56V12Z" fill="#d9ccb0"/><path d="M8 10L40 6L56 12V56L24 60L8 54Z" fill="none"/><path d="M14 46Q20 30 30 34T46 20" fill="none" stroke="#e0392a" stroke-width="3.5" stroke-dasharray="5 5"/><path d="M42 14l8 8M50 14l-8 8" stroke="#e0392a" stroke-width="5"/><circle cx="14" cy="46" r="4" fill="#ffd23f"/></g></svg>`;
   // (toy-rampage's stage 1 home had both toys at the top; here Rampage is step 2 of the week and Plan the heist sits below)
+  // Spray It (brief 5): featured in place of Spell Strike, which it replaces (Rory's rulings; the build tab's tidy-up takes Spell Strike's tile off)
+  const SPRAY_ICON = '<svg viewBox="0 0 40 80" width="30" height="60" aria-hidden="true"><g stroke="#0b0710" stroke-width="3.5" stroke-linejoin="round"><rect x="8" y="22" width="24" height="54" rx="5" fill="#ff8ab0"/><rect x="8" y="34" width="24" height="16" fill="#f1ead8"/><path d="M12 22Q20 12 28 22Z" fill="#b8b0a0"/><rect x="16" y="8" width="8" height="8" rx="2" fill="#1a1424"/><path d="M24 11H32" stroke-width="3"/></g></svg>';
   function rankChip() {
     const r = STORE.rank();
     const shieldCol = ['#6f5f9a', '#3f7a35', '#7b4fa6', '#ffd23f', '#ff4f3a'][r.i];
@@ -108,7 +113,8 @@
     <div class="path">
       <button class="step${!story ? ' next' : ' done'}" id="stStory"><span class="num">1</span><span class="st"><b>Read the story</b><small>${esc(wk.story ? wk.story.title : '')}</small></span><span class="go">${story ? `${tick}<span>Read again</span>` : 'Read'}</span></button>
       <button class="step${story && next === 'play' ? ' next' : ''}${!story ? ' locked' : ''}" id="stPlay"><span class="num">2</span><span class="st"><b>Rampage</b><small>${story ? 'Smash the town. Catch the words.' : 'Read the story first.'}</small></span><span class="go">${story ? 'Play' : I.lock}</span></button>
-      <button class="step${open && !beaten ? ' next' : ''}${!open ? ' locked' : ''}${beaten ? ' done' : ''}" id="stBoss"><span class="num">3</span><span class="st"><b>Boss of the week</b><small>${beaten ? 'Beaten. Week complete.' : open ? 'Grumblor is awake. Every word, spelled whole.' : `Get ${need} words to wake Grumblor. ${got} got.`}</small></span><span class="go">${beaten ? `${tick}<span>Fight again</span>` : open ? 'Fight' : I.lock}</span></button>
+      <button class="step imp-step${!story ? ' locked' : ''}" id="stImp"><span class="num">3</span><span class="st"><b>The Imposter</b><small>${story ? 'Find the pigeon’s swaps. 6 cases.' : 'Read the story first.'}</small></span><span class="go">${story ? 'Play' : I.lock}</span></button>
+      <button class="step${open && !beaten ? ' next' : ''}${!open ? ' locked' : ''}${beaten ? ' done' : ''}" id="stBoss"><span class="num">4</span><span class="st"><b>Boss of the week</b><small>${beaten ? 'Beaten. Week complete.' : open ? 'Grumblor is awake. Every word, spelled whole.' : `Get ${need} words to wake Grumblor. ${got} got.`}</small></span><span class="go">${beaten ? `${tick}<span>Fight again</span>` : open ? 'Fight' : I.lock}</span></button>
     </div>` : '';
     show('home', `<div class="home wkhome">
   <div class="bgnight"></div>
@@ -117,26 +123,33 @@
   <div class="left">
     <div class="logo">${ART.logo()}</div>
     <div class="bubble" id="bubble">${esc(bubble)}<svg class="tail" width="44" height="40" viewBox="0 0 44 40" aria-hidden="true"><path d="M2 0L40 0L30 38Z" fill="#efe6d2" stroke="#0b0710" stroke-width="4" stroke-linejoin="round"/><path d="M0 0H44" stroke="#efe6d2" stroke-width="8"/></svg></div>
-    <div class="gully" id="homeGully"><div class="sprite">${ART.gully(430)}</div></div>
+    <div class="gully" id="homeGully"><div class="sprite">${ART.gully(430, undefined, { hat: STORE.shop.wear.gully })}</div></div>
   </div>
   <div class="right">
     <div class="hud">
       ${pill()}
       ${rankChip()}
       <span class="pill" aria-label="${st} day${st === 1 ? '' : 's'} in a row">${I.flame}<b>${st}</b></span>
-      <button class="btn small hold" id="grown" aria-label="Grown-ups: press and hold">${I.lock}<span class="txt">Grown-ups</span><span class="fill"></span></button>
+      <button class="btn small hold" id="grown" aria-label="Settings: press and hold">${I.lock}<span class="txt">Settings</span><span class="fill"></span></button>
     </div>
     ${steps}
-    <a class="toycard t-plan wkplan" href="./toys/plan.html"><span class="ic">${PLAN_ICON}</span><b>Use it: Plan the heist</b><span class="tag">Put the words in a plan. Watch it happen.</span><span class="flag">New</span></a>
-    <div class="others"><span class="lbl">Other games</span>${OTHERS.map(o => `<button class="lv" data-g="${o[0]}">${esc(o[1])}</button>`).join('')}</div>
+    <div class="wkcards four"><button class="toycard t-spray wkplan" id="sprayCard"><span class="ic">${SPRAY_ICON}</span><b>Spray It</b><span class="tag">${story ? 'Spray the week’s words.' : 'Read the story first.'}</span><span class="flag">New</span></button>
+    <a class="toycard t-plan wkplan" href="./toys/plan.html"><span class="ic">${PLAN_ICON}</span><b>Plan the heist</b><span class="tag">Use the words in a plan.</span></a>
+    <button class="toycard t-lab wkplan" id="labCard"><span class="ic">${ART.CARD.lab}</span><b>Brainrot Lab</b><span class="tag">Read cursed creature names.</span></button>
+    <button class="toycard t-shop wkplan" id="shopCard"><span class="ic">${I.chip}</span><b>Chip Shop</b><span class="tag">Spend your chips.</span>${STORE.shop.seen ? '' : '<span class="flag">New</span>'}</button></div>
   </div>
 </div>`);
     if (wk) {
       $('#stStory').onclick = () => { AUDIO.play('whoosh'); STORY.open(); };
       $('#stPlay').onclick = () => { if (!story) { AUDIO.play('back'); toast('Read the story first. It’s short.'); return; } AUDIO.play('whoosh'); location.href = 'rampage.html'; };
       $('#stBoss').onclick = () => { if (!open) { AUDIO.play('back'); toast(`Get ${need} words to wake Grumblor. You have ${got}.`); return; } AUDIO.play('whoosh'); location.href = 'rampage.html?boss'; };
+      $('#stImp').onclick = () => { if (!story) { AUDIO.play('back'); toast('Read the story first. It’s short.'); return; } AUDIO.play('whoosh'); IMPOSTER.start(); };
+      $('#sprayCard').onclick = () => { if (!story) { AUDIO.play('back'); toast('Read the story first. It’s short.'); return; } AUDIO.play('whoosh'); SPRAY.open(); };
     }
-    $$('.others .lv').forEach(b => b.onclick = () => { AUDIO.play('whoosh'); GAMES.start(b.dataset.g); });
+    $('#labCard').onclick = () => { AUDIO.play('whoosh'); GAMES.start('lab'); };
+    $('#shopCard').onclick = () => { AUDIO.play('whoosh'); SHOP.open(); };
+    // keeping progress (brief 8): once, in Safari on an iPad, after his first round, how to put it on the Home Screen
+    if (window.KEEP) setTimeout(() => { if (current === 'home') KEEP.maybeCard(); }, 900);
     $('#homeGully').onclick = () => AUDIO.squawk();
     holdToOpen($('#grown'), () => GROWN.open());
   }
@@ -153,7 +166,7 @@
     };
     btn.addEventListener('pointerdown', e => { e.preventDefault(); t0 = performance.now(); raf = requestAnimationFrame(step); });
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, () => {
-      if (t0 && performance.now() - t0 < 1000) toast('Grown-ups: press and hold to open.');
+      if (t0 && performance.now() - t0 < 1000) toast('Settings: press and hold to open.');
       stop();
     }));
     btn.addEventListener('contextmenu', e => e.preventDefault());

@@ -10,7 +10,11 @@
    rampage with every power earned.
    Boss of the week (?boss): his monster against Grumblor. Every word of the week, heard and typed whole; each one
    right is a beam at Grumblor. Beat him and the week is complete.
-   Reduce Motion (the iPad's, or the Grown-ups' "Always calm"): no shaking, no swaying (his crab legs still step, slower), fewer bits flying. */
+   Reduce Motion (the iPad's, or the Grown-ups' "Always calm"): no shaking, no swaying (his crab legs still step, slower), fewer bits flying.
+   The chip shop (brief 6): the monsters, towns and moves he has bought come in here. A picker before the round
+   chooses the monster, the town and the move a word sets off after a slip (right first time is always FIRE). Each
+   new town has its own sky, colours and one landmark built from blocks; each new monster smashes its own way.
+   Beating the Boss wins a prize: his pick of a monster or a town. */
 (function () {
   const S = STORE.S, W = window.GCH_W, I = ART.I, OUT = 0x0b0710;
   const $ = s => document.querySelector(s);
@@ -64,28 +68,64 @@
   const toWorld = e => { const r = rp.getBoundingClientRect(); return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale + VIEW }; };
   const elAt = el => { const r = el.getBoundingClientRect(), b = rp.getBoundingClientRect(); return { x: (r.left - b.left) / scale, y: (r.top - b.top) / scale, w: r.width / scale, h: r.height / scale }; };
 
-  // the sky: dusk, a low sun and the far-off town (the near town is all physics)
-  (function sky() {
+  // the sky: dusk, a low sun and the far-off town (the near town is all physics). A bought town brings its own.
+  function setSky(art) {
+    if (art && art !== 'monster' && window.SHOPART && SHOPART.townSky) {
+      try {
+        $('#sky').innerHTML = SHOPART.townSky(art).replace(/^<svg[^>]*>/, m => m.replace(/\s(width|height|preserveAspectRatio)="[^"]*"/g, '').replace('<svg', '<svg preserveAspectRatio="none" aria-hidden="true"'));
+        return;
+      } catch (e) { /* fall back to Monster Town's sky */ }
+    }
     const r = ART.rng(7);
     let far = '';
     for (let x = -20; x < DW + 40;) { const w = 50 + r() * 70, h = 120 + r() * 230; far += `<rect x="${x.toFixed(0)}" y="${(GROUND - h).toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}" fill="#4a2350"/>`; for (let k = 0; k < 4; k++) if (r() < .5) far += `<rect x="${(x + 10 + r() * (w - 24)).toFixed(0)}" y="${(GROUND - h + 16 + r() * (h - 40)).toFixed(0)}" width="8" height="10" fill="#ffb36b" opacity=".5"/>`; x += w + 6; }
     $('#sky').innerHTML = `<svg viewBox="0 0 ${DW} ${DH}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="rpsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1440"/><stop offset=".55" stop-color="#9e3150"/><stop offset=".9" stop-color="#f07a45"/></linearGradient></defs>
       <rect width="${DW}" height="${DH}" fill="url(#rpsky)"/><circle cx="930" cy="470" r="120" fill="#ffcf7a" opacity=".5"/><g opacity=".75">${far}</g></svg>`;
-  })();
+  }
+  setSky('monster');
+  // the town's colours, block pictures, rubble and sky (Monster Town unless he picked a bought one)
+  const SKY_ART = { street: 'granite' };
+  function useTown(id) {
+    id = TOWNS[id] ? id : 'monster';
+    if (id === townNow && sc.textures.exists('b0')) return;
+    townNow = id;
+    const t = TOWNS[id];
+    PAL = t.pal.concat(t.lm || []);
+    PAL.forEach((p, i) => { ['b' + i, 'b' + i + 'c'].forEach(k => { if (sc.textures.exists(k)) sc.textures.remove(k); }); blockTex('b' + i, p, false); blockTex('b' + i + 'c', p, true); });
+    (emit.debris || []).forEach(e => e.destroy());
+    emit.debris = PAL.map(p => emit.bits('shard', { tint: [p.fill, p.side], scale: { min: .6, max: 1.3 } }));
+    setSky(SKY_ART[id] || id);
+  }
 
   /* ---------- the round ---------- */
   const R = { burn: new Map(), on: false, item: null, word: null, rung: 2, filled: 0, wrong: 0, queue: [], done: [], powers: [], smashed: 0, chips: 0, end: 0, busy: false, typing: false, needAt: 0, sinceNeed: 0, monster: null };
-  function addChips(n) { if (n <= 0) return; S.chips += n; R.chips += n; STORE.save(); const c = $('#rchips'); if (c) c.textContent = S.chips; }
+  function addChips(n) { if (n <= 0) return; STORE.earn(n); R.chips += n; const c = $('#rchips'); if (c) c.textContent = S.chips; }
 
   /* ---------- Phaser and Matter ---------- */
   let game = null, sc = null, M = null, q = 1, mon = null, foe = null;
   const blocks = new Set(), tiles = new Set();
   const CAT = { world: 1, block: 2, mon: 4, tile: 8 };
   const BW = 58, BH = 46, MW = 130, MH = 220;
-  const PAL = [
-    { fill: 0x9aa3b2, side: 0x5f6878, win: 0xffe9a3 }, { fill: 0xc9734a, side: 0x8f4a2e, win: 0xffe9a3 },
-    { fill: 0x6fa3a0, side: 0x3f6f6c, win: 0xfff3c4 }, { fill: 0xd8b25a, side: 0x9c7a2c, win: 0xfff3c4 },
-  ];
+  /* ---------- the towns (brief 6): Monster Town, and the towns from the chip shop ----------
+     Each has four building colours (pal) and extra colours for its landmark (lm). A landmark is built from blocks that
+     hold their shape (pinned) until something hits it; then the whole thing comes loose and falls, and smashes like
+     the rest. Made-up towns, with made-up names. */
+  const P = (fill, side, win = 0xffe9a3) => ({ fill, side, win });
+  const TOWNS = {
+    monster: { pal: [P(0x9aa3b2, 0x5f6878), P(0xc9734a, 0x8f4a2e), P(0x6fa3a0, 0x3f6f6c, 0xfff3c4), P(0xd8b25a, 0x9c7a2c, 0xfff3c4)] },
+    harbour: { pal: [P(0x9aa0a8, 0x6b7280), P(0x4f7fa0, 0x2f5570, 0xfff3c4), P(0xc0503a, 0x8a3424), P(0xd8c49a, 0xa8946a, 0xfff3c4)],
+      lm: [P(0xd8362a, 0xa22216, 0xfff3c4), P(0xf1ead8, 0xc4bca8, 0x8fd3e6), P(0xffd23f, 0xd9a21a, 0xfff8e0), P(0x4a5066, 0x2c3245, 0xffd23f)], landmark: 'lighthouse' },
+    prom: { pal: [P(0xf29bb5, 0xc06a86, 0xfff3c4), P(0x8fd6b8, 0x5aa88a, 0xfff3c4), P(0x8fc6f0, 0x5a94c0, 0xfff3c4), P(0xf1e3b0, 0xc4b07a)],
+      lm: [P(0xff6e8a, 0xc23a5a, 0xfff3c4), P(0x41a0e0, 0x2a6fa8, 0xfff3c4), P(0xf1ead8, 0xc4bca8, 0xffd23f), P(0xffd23f, 0xd9a21a, 0xfff8e0)], landmark: 'wheel' },
+    street: { pal: [P(0xa8aeb8, 0x737a86), P(0x8d939c, 0x5c626c), P(0xb8bcc4, 0x868c96), P(0x6b7280, 0x474c58)],
+      lm: [P(0xc9ced8, 0x9aa1ad, 0xffe9a3), P(0x9aa1ad, 0x6b7280, 0xffd23f)], landmark: 'spire' },
+    ground: { pal: [P(0x7b5ea6, 0x52407a, 0xfff3c4), P(0x3f8f8a, 0x2a6460, 0xfff3c4), P(0x9aa3b2, 0x5f6878), P(0xd88a3a, 0x9c5e22)],
+      lm: [P(0x5f6878, 0x3d4452, 0x9aa3b2), P(0xfff3c4, 0xffd23f, 0xfff8e0), P(0x41a04a, 0x2a6a30, 0xf1ead8), P(0x6a5a7a, 0x4a3e58, 0xb3a9c6)], landmark: 'floodlights' },
+    castle: { pal: [P(0xc9b898, 0x988a6a), P(0xb8a888, 0x857858), P(0x9e4a3a, 0x6e2e22, 0xfff3c4), P(0x6f8f5a, 0x4a6a3a, 0xfff3c4)],
+      lm: [P(0xd9c9a8, 0xa89878, 0x2a1a12), P(0xc9b898, 0x988a6a, 0x2a1a12), P(0xe0392a, 0xa22216, 0xffd23f)], landmark: 'keep' },
+  };
+  const NPAL = 4; // ordinary buildings use the first four colours; the rest are the landmark's
+  let PAL = TOWNS.monster.pal.slice(), townNow = '';
   const SLOTS = (BOSS ? [{ x: 110 }, { x: 560 }, { x: 735 }] : [{ x: 120 }, { x: 290 }, { x: 700 }, { x: 890 }, { x: 1070 }]).map(s => Object.assign(s, { emptyAt: 0 }));
   const START_X = BOSS ? 320 : 470;
   const emit = {};
@@ -167,9 +207,10 @@
   async function build() {
     M = Phaser.Physics.Matter.Matter;
     sc.cameras.main.setZoom(q).centerOn(DW / 2, DH / 2 + VIEW);
-    PAL.forEach((p, i) => { blockTex('b' + i, p, false); blockTex('b' + i + 'c', p, true); });
     ARM.forEach((p, i) => { armourTex('a' + i, p, false); armourTex('a' + i + 'c', p, true); });
     dotTex('dot', 8, 0xffffff); dotTex('spark', 5, 0xfff3b0); shardTex(); flameTex();
+    // the chip shop's moves: a diving gull and a chip (our own little drawings)
+    await Promise.all([svgTex('gullbird', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80"><g stroke="#0b0710" stroke-width="5" stroke-linejoin="round"><path d="M10 40Q40 20 70 34L104 30L76 48Q50 58 18 50Z" fill="#e9ebf2"/><path d="M34 38Q54 4 86 8Q68 24 62 42Z" fill="#8a91ad"/><path d="M98 26L118 33L98 40Z" fill="#f2c230"/><circle cx="90" cy="31" r="3.5" fill="#0b0710" stroke="none"/></g></svg>', 120 * q, 80 * q), svgTex('chipbit', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 50"><rect x="3" y="3" width="14" height="44" rx="3" fill="#ffd23f" stroke="#0b0710" stroke-width="3"/><path d="M8 9V41" stroke="#fff3b8" stroke-width="3"/></svg>', 20 * q, 50 * q)]);
     // the street (deep, so it still fills the screen when the camera moves down for the keyboard)
     const g = sc.add.graphics().setDepth(5);
     g.fillStyle(0x2b2238, 1).fillRect(-50, GROUND, DW + 100, DH - GROUND + TYPE_VIEW + 100);
@@ -181,7 +222,12 @@
     sc.matter.add.rectangle(DW + 30, DH / 2 - 400, 60, DH + 1200, { isStatic: true, label: 'wall', collisionFilter: { category: CAT.world } });
     const bits = (tex, cfg) => sc.add.particles(0, 0, tex, Object.assign({ emitting: false, gravityY: 900, lifespan: { min: 500, max: 1100 }, speed: { min: 120, max: 420 }, angle: { min: 200, max: 340 }, rotate: { min: 0, max: 360 } }, cfg)).setDepth(30);
     emit.dust = bits('dot', { tint: [0xcfc6dc, 0xa89cbf, 0x8a7da6], gravityY: -40, speed: { min: 30, max: 140 }, angle: { min: 180, max: 360 }, scale: { start: 1.4, end: 0 }, alpha: { start: .8, end: 0 }, lifespan: { min: 400, max: 800 } });
-    emit.debris = PAL.map(p => bits('shard', { tint: [p.fill, p.side], scale: { min: .6, max: 1.3 } }));
+    emit.bits = bits;
+    useTown(R.town || 'monster');
+    // each new monster's own smash: fog puffs for the Haar, grit for Granite, feathers for the Gull
+    emit.fog = bits('dot', { tint: [0xeef3f8, 0xcfd8e2, 0xb8c4d0], gravityY: -30, speed: { min: 40, max: 200 }, angle: { min: 0, max: 360 }, scale: { start: 2.6, end: 0 }, alpha: { start: .85, end: 0 }, lifespan: { min: 500, max: 1000 } });
+    emit.grit = bits('shard', { tint: [0x6b7280, 0x9aa1ad, 0xc9ced8, 0x474c58], scale: { min: .4, max: .9 }, speed: { min: 160, max: 480 } });
+    emit.feather = bits('dot', { tint: [0xe9ebf2, 0xa3a8c4, 0xffffff], gravityY: 120, speed: { min: 60, max: 260 }, angle: { min: 200, max: 340 }, scale: { start: .9, end: .2 }, lifespan: { min: 600, max: 1200 } });
     emit.steel = bits('shard', { tint: [0x7d8a9c, 0xc9d3e0, 0xffd23f], scale: { min: .7, max: 1.5 }, speed: { min: 200, max: 560 } });
     // FIRE: the breath (one emitter each way), things burning, and the embers that drift up
     const flame = (a0, a1) => sc.add.particles(0, 0, 'flame', { emitting: false, speed: { min: 480, max: 900 }, angle: { min: a0, max: a1 }, lifespan: { min: 380, max: 720 },
@@ -195,6 +241,7 @@
       for (const pr of ev.pairs) {
         const a = pr.bodyA.gch, b = pr.bodyB.gch;
         if (mon && mon.air && (a === mon || b === mon) && mon.body.velocity.y >= -1 && now() - mon.airAt > 150) land();
+        if (a && a.lm && !a.lm.loose && b === mon) loosen(a.lm); else if (b && b.lm && !b.lm.loose && a === mon) loosen(b.lm);
         if (!(a && a.kind === 'blk') && !(b && b.kind === 'blk')) continue;
         const va = pr.bodyA.velocity, vb = pr.bodyB.velocity;
         const imp = Math.hypot(va.x - vb.x, va.y - vb.y);
@@ -217,21 +264,69 @@
   ];
   // per armoured block; one per 8 blocks a power move breaks; one per 25 his paws break (so ranks don't race away)
   const CHIPS = { armour: 1, powerEvery: 8, pawEvery: 25 };
-  function addBlock(x, y, pal, slot, safeMs = 0, armour = false) {
+  function addBlock(x, y, pal, slot, safeMs = 0, armour = false, lm = null, angle = 0) {
     const body = sc.matter.add.rectangle(x, y, BW, BH, { friction: .9, frictionStatic: 1.2, restitution: .02, density: armour ? .006 : .0012, slop: .02,
       collisionFilter: { category: CAT.block, mask: CAT.world | CAT.block | CAT.mon }, label: 'blk' });
-    const img = sc.add.image(x, y, (armour ? 'a' : 'b') + pal).setDisplaySize(BW, BH).setDepth(10);
-    const o = { kind: 'blk', body, img, pal, slot, hp: armour ? 3 : 2, armour, safe: now() + safeMs, hurtAt: 0 };
+    if (angle) M.Body.setAngle(body, angle);
+    const img = sc.add.image(x, y, (armour ? 'a' : 'b') + pal).setDisplaySize(BW, BH).setDepth(10).setRotation(angle);
+    const o = { kind: 'blk', body, img, pal, slot, hp: armour ? 3 : 2, armour, safe: now() + safeMs, hurtAt: 0, lm };
     body.gch = o;
     blocks.add(o);
+    if (lm) { lm.blocks.push(o); M.Body.setStatic(body, true); }
     return o;
+  }
+  // a landmark holds its shape until anything touches it, then all of it comes loose at once
+  function loosen(lm) {
+    if (!lm || lm.loose) return;
+    lm.loose = true;
+    for (const o of lm.blocks) if (blocks.has(o)) M.Body.setStatic(o.body, false);
+    if (R.on && !R.toldLandmark) { R.toldLandmark = true; setTimeout(() => { if (R.on && !R.typing) say(`Down comes ${lm.name}.`); }, 300); }
+  }
+  /* each town's landmark, built from blocks round x (a plot about 260 wide), standing on the street.
+     c: column offset in blocks, r: row from the street, pal: colour (4 and up are the town's landmark colours) */
+  const LANDMARKS = {
+    lighthouse(add) { // the Harbour: a striped tower on a quay, the lamp and a cap on top
+      for (let c = -1; c <= 1; c++) add(c, 0, 4 + 3);
+      for (let r = 1; r <= 8; r++) for (const c of [-.5, .5]) add(c, r, 4 + (r % 2 ? 0 : 1));
+      add(-.5, 9, 4 + 2); add(.5, 9, 4 + 2); add(0, 10, 4 + 3);
+    },
+    wheel(add) { // the Prom: the big wheel on its stand, with its hub (nine cars round, none overlapping)
+      [-1, 0, 1].forEach(c => add(c, 0, 4 + 2)); add(0, 1, 4 + 2);
+      const cy = 4.85, rad = 106, n = 9;
+      for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2 + Math.PI / 18; add(Math.cos(a) * rad / BW, cy + Math.sin(a) * rad / BH, 4 + (k % 2), a + Math.PI / 2); }
+      add(0, cy, 4 + 3);
+    },
+    spire(add) { // Granite Street: a grey tower and its very spiky spire (the spikes clear of each other)
+      for (let r = 0; r <= 6; r++) for (const c of [-.5, .5]) add(c, r, r % 3 === 2 ? 4 + 1 : r % 2 ? 1 : 0);
+      for (let r = 7; r <= 9; r++) add(0, r, 4);
+      add(-1.35, 7.8, 4 + 1, -.8); add(1.35, 7.8, 4 + 1, .8); add(-1.4, 9.6, 4, -.8); add(1.4, 9.6, 4, .8);
+      add(0, 10.35, 4 + 1, Math.PI / 4);
+    },
+    floodlights(add) { // the Ground: two floodlight pylons with a stand between them
+      for (const c of [-1.5, 1.5]) { for (let r = 0; r <= 8; r++) add(c, r, 4); add(c - .5, 9, 4 + 1); add(c + .5, 9, 4 + 1); add(c, 10, 4 + 1); }
+      [[-.5, 0], [.5, 0], [0, 1]].forEach(([c, r]) => add(c, r, 4 + (r ? 2 : 3)));
+    },
+    keep(add) { // the Castle: a square stone keep, battlements, and its flag
+      for (let r = 0; r <= 4; r++) for (let c = -1.5; c <= 1.5; c++) add(c, r, 4 + ((r + Math.floor(c + 2)) % 2));
+      for (const c of [-1.5, 0, 1.5]) add(c, 5, 4 + 1);
+      add(-1.5, 6, 4 + 1); add(-1.5, 7, 4 + 2);
+    },
+  };
+  function addLandmark(i, fromSky) {
+    const t = TOWNS[townNow], kind = t && t.landmark;
+    if (!kind) return false;
+    const s = SLOTS[i], lift = fromSky ? 700 : 0;
+    const lm = { blocks: [], loose: false, name: (SHOPDATA.ITEMS.find(x => x.id === townNow) || {}).landmark || 'the landmark' };
+    LANDMARKS[kind]((c, r, pal, angle = 0) => addBlock(s.x + c * BW, GROUND - BH / 2 - r * BH - lift, pal, i, fromSky ? 2600 : 900, false, lm, angle));
+    if (fromSky) { lm.loose = true; lm.blocks.forEach(o => M.Body.setStatic(o.body, false)); }
+    return true;
   }
   // armour: 0 = no, 1 = the steel tower (tall and thin), 2 = the town hall (wide and low)
   function addBuilding(i, fromSky, armour = 0) {
     const s = SLOTS[i];
     const cols = armour === 1 ? 2 : armour === 2 ? 3 : 2 + (Math.random() < .45 ? 1 : 0);
     const rows = armour === 1 ? 7 : armour === 2 ? 4 : 4 + (Math.random() * 5 | 0);
-    const pal = armour ? armour - 1 : Math.random() * PAL.length | 0;
+    const pal = armour ? armour - 1 : Math.random() * NPAL | 0;
     const lift = fromSky ? 520 + rows * BH : 0;
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       addBlock(s.x + (c - (cols - 1) / 2) * BW, GROUND - BH / 2 - r * BH - lift, pal, i, fromSky ? 2600 : 900, !!armour);
@@ -248,6 +343,7 @@
   let clangAt = 0;
   function hurt(o, n, src = 'impact') {
     const t = now();
+    if (o.lm && !o.lm.loose && blocks.has(o)) loosen(o.lm);
     if (!blocks.has(o) || t < o.safe || t - o.hurtAt < 120) return;
     if (o.armour && src !== 'power') {
       if (src === 'paw' && t - clangAt > 250) {
@@ -282,20 +378,47 @@
     maybeDrop(p);
   }
 
-  /* ---------- the monsters ---------- */
+  /* ---------- the monsters ----------
+     The three he started with are the kaiju, on crab legs. The chip shop's four (brief 6) each play the same, with
+     their own look, smash and sound: Gold headbutts, the Haar swipes with fog, Granite slams stone, the Gull pecks. */
+  const NEW_MON = {
+    gold: { parts: [['Gold']], glow: '#ffd23f', w: 262, style: 'gold', bob: 6 },
+    haar: { parts: [['The'], ['Haar']], glow: '#8ff7ff', w: 290, style: 'haar', float: true, poses: true },
+    granite: { parts: [['Gran', 'ite']], glow: '#ffd23f', w: 206, style: 'granite', bob: 3 },
+    gull: { parts: [['Co', 'los', 'sal'], ['Gull']], glow: '#ffd23f', w: 268, style: 'gull', poses: true },
+  };
+  // every monster he can pick (the Boss takes Grumblor out: he's the one you fight)
+  function monsterList() {
+    const kaiju = BOSS ? W.monsters.filter(m => m.id !== 'grumblor') : W.monsters.slice();
+    const bought = window.SHOPDATA ? SHOPDATA.ITEMS.filter(i => i.kind === 'monster' && STORE.shop.owned.includes(i.id) && NEW_MON[i.id]) : [];
+    return kaiju.concat(bought.map(i => Object.assign({ id: i.id, shop: true, name: i.name }, NEW_MON[i.id])));
+  }
+  // a monster's picture in a pose, with its viewBox size and where its feet are (in its own units, from the top)
+  function monArt(m, pose = 'stand') {
+    if (!m.shop) return { svg: ART.kaijuSVG(m, 'all', ART.KJ.w, pose), w: ART.KJ.w, h: ART.KJ.h, foot: .96 * ART.KJ.h };
+    if (m.id === 'gold') return { svg: ART.gold(420, '0 -26 420 386', { lit: true, wear: STORE.shop.wear.gold }), w: 420, h: 386, foot: 346 + 26 };
+    if (m.id === 'granite') return { svg: ART.granite(360), w: 360, h: 480, foot: 470 };
+    const sp = SHOPART.MON[m.id], vb = sp.vb.trim().split(/\s+/).map(Number);
+    return { svg: SHOPART[m.id](vb[2], pose), w: vb[2], h: vb[3], foot: sp.ground - vb[1] };
+  }
+  const monPic = (m, w) => { try { if (!m.shop) return ART.kaijuSVG(m, 'all', w, 'stand'); return window.SHOPART && SHOPART.monIcon ? SHOPART.monIcon(m.id, w) : monArt(m).svg; } catch (e) { return ''; } };
   async function makeMonster(m) {
-    // on crab legs (Rory, 2 Dec 2026): standing, each half of the scuttle, and tucked up for a leap
-    const kw = 270 * q, kh = 270 * q * ART.KJ.h / ART.KJ.w;
-    await Promise.all([['kj', 'stand'], ['kjA', 'a'], ['kjB', 'b'], ['kjT', 'tuck']].map(([key, pose]) => svgTex(key, ART.kaijuSVG(m, 'all', ART.KJ.w, pose), kw, kh)));
+    // the kaiju on crab legs (Rory, 2 Dec 2026): standing, each half of the scuttle, and tucked up for a leap.
+    // A bought monster has its own walk: frames for the Haar and the Gull, a trot or a heavy plod for Gold and Granite.
+    const a0 = monArt(m), dw = m.w || 270, dh = dw * a0.h / a0.w;
+    const poses = !m.shop ? [['kj', 'stand'], ['kjA', 'a'], ['kjB', 'b'], ['kjT', 'tuck']] : m.poses ? [['kj', 'stand'], ['kjA', 'a'], ['kjB', 'b']] : [['kj', 'stand']];
+    await Promise.all(poses.map(([key, pose]) => svgTex(key, pose === 'stand' ? a0.svg : monArt(m, pose).svg, dw * q, dh * q)));
+    const has = k => poses.some(p => p[0] === k);
+    const keys = { S: 'kj', A: has('kjA') ? 'kjA' : 'kj', B: has('kjB') ? 'kjB' : 'kj', T: has('kjT') ? 'kjT' : 'kj' };
     const body = sc.matter.add.rectangle(START_X, GROUND - MH / 2 - 2, MW, MH, { inertia: Infinity, friction: .05, frictionAir: .02, density: .02,
       collisionFilter: { category: CAT.mon, mask: CAT.world | CAT.block }, label: 'mon' });
-    const img = sc.add.image(START_X, GROUND, 'kj').setDisplaySize(270, 270 * ART.KJ.h / ART.KJ.w).setOrigin(.5, .96).setDepth(20);
-    mon = { kind: 'mon', body, img, face: 1, tx: null, air: false, airAt: 0, land: null, walkT: 0, m };
+    const img = sc.add.image(START_X, GROUND, 'kj').setDisplaySize(dw, dh).setOrigin(.5, a0.foot / a0.h).setDepth(20);
+    mon = { kind: 'mon', body, img, face: 1, tx: null, air: false, airAt: 0, land: null, walkT: 0, m, keys, style: m.style || 'kaiju' };
     body.gch = mon;
   }
   // the Boss: Grumblor (the week's villain), standing on the street, facing the player
   async function makeFoe() {
-    const g = W.monsters.find(x => x.id === 'grumblor') || W.monsters[0];
+    const g = W.monsters.find(x => x.id === 'grumblor') || W.monsters[0]; // (always the kaiju: he's the week's villain)
     await svgTex('foe', ART.kaijuSVG(g, 'all', ART.KJ.w, 'stand'), 330 * q, 330 * q * ART.KJ.h / ART.KJ.w);
     const img = sc.add.image(985, GROUND + 4, 'foe').setDisplaySize(330, 330 * ART.KJ.h / ART.KJ.w).setOrigin(.5, .96).setDepth(18).setFlipX(true);
     foe = { img, m: g, hp: 0, x: 985 };
@@ -314,7 +437,8 @@
     const l = mon.land; mon.land = null;
     AUDIO.play('stomp');
     if (l && l.big) {
-      shockwave(mx(), GROUND - 20, l.r || 470, 17, 2, 'power');
+      shockwave(mx(), GROUND - 20, l.r || 470, l.belly ? 21 : 17, l.belly ? 3 : 2, 'power');
+      if (l.belly) { AUDIO.play('boom'); if (!calm()) sc.tweens.add({ targets: mon.img, scaleY: mon.img.scaleY * .7, scaleX: mon.img.scaleX * 1.2, duration: 160, yoyo: true, hold: 220, ease: 'Quad.Out' }); }
       emit.dust.explode(calm() ? 6 : 26, mx(), GROUND - 6);
       if (!calm()) sc.cameras.main.shake(380, .014);
       return;
@@ -345,6 +469,7 @@
 
   /* ---------- hitting things ---------- */
   function push(o, vx, vy, spin = .15) {
+    if (o.lm && !o.lm.loose) loosen(o.lm);
     const v = o.body.velocity;
     M.Body.setVelocity(o.body, { x: v.x + vx, y: v.y + vy });
     M.Body.setAngularVelocity(o.body, o.body.angularVelocity + rand(-spin, spin));
@@ -371,10 +496,50 @@
       push(o, Math.sign(dx || mon.face) * 17 * (.6 + k) * s, -9 * k * s, .4);
       hurt(o, d < 70 ? (s >= 1 ? 3 : 2) : 1, 'paw');
     }
-    claw(p);
-    emit.sparks.explode(calm() ? 4 : 12, p.x, p.y);
-    if (!quiet) AUDIO.play(hit ? 'hit' : 'whoosh', { vol: hit ? .9 : .5, rate: rand(.95, 1.1) });
-    if (hit && !calm()) sc.cameras.main.shake(120, .004);
+    styleHit(p, hit, quiet);
+    if (hit && !calm()) sc.cameras.main.shake(mon.style === 'granite' ? 180 : 120, mon.style === 'granite' ? .007 : .004);
+  }
+  // each monster's own smash: the look and the sound (the kaiju's claws, Gold's horns, the Haar's fog, Granite's stone, the Gull's beak)
+  function styleHit(p, hit, quiet) {
+    const st = mon.style, few = calm();
+    if (st === 'gold') {
+      horns(p);
+      emit.sparks.explode(few ? 4 : 12, p.x, p.y);
+      if (!quiet) { AUDIO.play(hit ? 'hit' : 'whoosh', { vol: hit ? 1 : .5, rate: hit ? .8 : 1 }); if (hit) AUDIO.play('boom', { vol: .35, rate: 1.4 }); }
+      if (!few) sc.tweens.add({ targets: mon.img, x: mon.img.x + mon.face * 34, angle: mon.face * 12, duration: 110, yoyo: true, ease: 'Quad.Out' });
+    } else if (st === 'haar') {
+      emit.fog.explode(few ? 5 : 16, p.x, p.y);
+      if (!quiet) AUDIO.play('whoosh', { vol: .9, rate: .65 });
+      if (hit && !quiet) AUDIO.play('hit', { vol: .5, rate: .7 });
+    } else if (st === 'granite') {
+      emit.grit.explode(few ? 5 : 16, p.x, p.y);
+      emit.dust.explode(few ? 2 : 8, p.x, p.y);
+      if (!quiet) { AUDIO.play('stomp', { vol: .9, rate: 1.25 }); if (hit) AUDIO.play('crumble', { vol: .6, rate: .8 }); }
+    } else if (st === 'gull') {
+      beak(p);
+      emit.feather.explode(few ? 3 : 9, p.x, p.y);
+      if (!quiet) { AUDIO.play(hit ? 'hit' : 'whoosh', { vol: hit ? .9 : .5, rate: 1.3 }); AUDIO.play(pick(['squawk1', 'squawk2']), { vol: .5, rate: .8 }); }
+    } else {
+      claw(p);
+      emit.sparks.explode(few ? 4 : 12, p.x, p.y);
+      if (!quiet) AUDIO.play(hit ? 'hit' : 'whoosh', { vol: hit ? .9 : .5, rate: rand(.95, 1.1) });
+    }
+  }
+  // Gold's horns: two curved strokes where his head hit; the Gull's peck: a beak-shaped jab
+  function horns(p) {
+    if (calm()) return;
+    const g = sc.add.graphics().setDepth(31);
+    for (const k of [-1, 1]) { g.lineStyle(10, OUT, 1).beginPath().arc(p.x - mon.face * 20, p.y + k * 18, 40, -1.2, 1.2, false).strokePath(); g.lineStyle(5, 0xffd23f, 1).beginPath().arc(p.x - mon.face * 20, p.y + k * 18, 40, -1.2, 1.2, false).strokePath(); }
+    if (mon.face < 0) g.setScale(-1, 1).setX(2 * p.x);
+    sc.tweens.add({ targets: g, alpha: 0, duration: 280, onComplete: () => g.destroy() });
+  }
+  function beak(p) {
+    if (calm()) return;
+    const g = sc.add.graphics().setDepth(31), d = mon.face;
+    g.fillStyle(OUT, 1).fillTriangle(p.x - d * 70, p.y - 18, p.x - d * 70, p.y + 18, p.x + d * 22, p.y + 2);
+    g.fillStyle(0xf2c230, 1).fillTriangle(p.x - d * 62, p.y - 11, p.x - d * 62, p.y + 11, p.x + d * 10, p.y + 2);
+    g.fillStyle(0xd8342a, 1).fillCircle(p.x - d * 20, p.y + 6, 5);
+    sc.tweens.add({ targets: g, alpha: 0, x: d * 16, duration: 220, onComplete: () => g.destroy() });
   }
   function swipe(dx, dy, s = 1) {
     face(mx() + dx * 100); lunge(mx() + dx * 100);
@@ -387,10 +552,13 @@
       hurt(o, 1, 'paw');
     }
     clawArc(cx, cy, dx, dy);
-    AUDIO.play(hit ? 'hit' : 'whoosh', { rate: 1.15, vol: .8 });
+    if (mon.style === 'haar') emit.fog.explode(calm() ? 6 : 20, cx, cy);
+    if (mon.style === 'granite') emit.grit.explode(calm() ? 4 : 12, cx, cy);
+    if (mon.style === 'gull') emit.feather.explode(calm() ? 3 : 10, cx, cy);
+    AUDIO.play(hit ? 'hit' : 'whoosh', { rate: mon.style === 'haar' ? .7 : mon.style === 'granite' ? .85 : 1.15, vol: .8 });
   }
   function roar() {
-    AUDIO.play('roar');
+    if (mon.style === 'gull') AUDIO.play('squawk3', { rate: .7 }); else if (mon.style === 'haar') AUDIO.play('roar', { rate: .6, vol: .8 }); else AUDIO.play('roar', { rate: mon.style === 'granite' ? .8 : mon.style === 'gold' ? 1.2 : 1 });
     shockwave(mx(), my() - 60, 260, 8, 0);
     hitWord('ROAR!', mx(), my() - 190);
     if (!calm()) { sc.cameras.main.shake(300, .008); sc.tweens.add({ targets: mon.img, scaleX: mon.img.scaleX * 1.08, scaleY: mon.img.scaleY * 1.08, duration: 140, yoyo: true, repeat: 1 }); }
@@ -404,8 +572,9 @@
   function clawArc(cx, cy, dx, dy) {
     if (calm()) return;
     const g = sc.add.graphics().setDepth(31), a = Math.atan2(dy, dx);
+    const col = { haar: 0xdfe6ee, granite: 0xb8bcc4, gold: 0xffd23f, gull: 0xf2c230 }[mon.style] || 0xfff3c4;
     g.lineStyle(14, OUT, 1).beginPath().arc(cx, cy, 120, a - .9, a + .9).strokePath();
-    g.lineStyle(7, 0xfff3c4, 1).beginPath().arc(cx, cy, 120, a - .9, a + .9).strokePath();
+    g.lineStyle(7, col, 1).beginPath().arc(cx, cy, 120, a - .9, a + .9).strokePath();
     sc.tweens.add({ targets: g, alpha: 0, duration: 300, onComplete: () => g.destroy() });
   }
   // a one-word hit, in a burst (world coordinates, shown where the camera is)
@@ -420,7 +589,10 @@
 
   /* ---------- power moves: bigger for longer words, and the biggest for a word typed whole ---------- */
   const POWER = n => n <= 2 ? 'stomp' : n === 3 ? 'sweep' : n === 4 ? 'beam' : 'mega';
-  const POWER_NAME = { stomp: 'Stomp', sweep: 'Tail sweep', beam: 'Roar beam', mega: 'Mega', fire: 'FIRE', inferno: 'INFERNO' };
+  const POWER_NAME = { stomp: 'Stomp', sweep: 'Tail sweep', beam: 'Roar beam', mega: 'Mega', fire: 'FIRE', inferno: 'INFERNO', belly: 'Belly flop', dive: 'Gull dive-bomb', storm: 'Chip storm', charge: 'Goat charge' };
+  // the moves bought in the chip shop; his pick is what a word sets off after a slip ('' = the usual, by word size)
+  const BOUGHT_MOVES = ['belly', 'dive', 'storm', 'charge'];
+  const ownMoves = () => BOUGHT_MOVES.filter(k => STORE.shop.owned.includes(k));
 
   /* ---------- FIRE: right first time (Rory: "fire would be awesome, or something definitely noticeable") ----------
      The monster breathes flame across the street. Everything in the flame catches, burns for a moment and breaks,
@@ -502,11 +674,79 @@
     // whatever breaks in the next few seconds was broken by the word: it pays
     R.powerUntil = Math.max(R.powerUntil || 0, now() + (kind === 'mega' ? 3400 : 2800));
     if (kind === 'stomp') { hitWord('STOMP!', mx(), my() - 200); AUDIO.play('roar', { rate: 1.1, vol: .7 }); return hop(-12, { big: true, r: 480 }); }
+    if (kind === 'belly') return bellyFlop();
+    if (kind === 'dive') return diveBomb();
+    if (kind === 'storm') return chipStorm();
+    if (kind === 'charge') return goatCharge();
     if (kind === 'sweep') return sweep();
     if (kind === 'beam') return beam(sideWithMore());
     hitWord('MEGA!', mx(), my() - 210);
     beam(-1, true); beam(1, true);
     setTimeout(() => hop(-13, { big: true, r: 600 }), 700);
+  }
+  /* ---------- the chip shop's moves (brief 6) ---------- */
+  // Belly flop: up, and down flat on his belly: a big ground slam
+  function bellyFlop() {
+    hitWord('FLOP!', mx(), my() - 210);
+    AUDIO.play('roar', { rate: .9, vol: .7 });
+    hop(-14, { big: true, r: 640, belly: true });
+  }
+  // Gull dive-bomb: Gully calls in the gulls, and they strike one side of the street
+  function diveBomb() {
+    const dir = sideWithMore();
+    hitWord('DIVE!', mx() + dir * 200, my() - 210);
+    AUDIO.play('squawk3'); setTimeout(() => AUDIO.play('squawk1', { rate: 1.2 }), 180);
+    const targets = [...blocks].filter(o => (o.body.position.x - mx()) * dir > 40).sort(() => Math.random() - .5).slice(0, calm() ? 4 : 7);
+    if (!targets.length) for (let k = 0; k < 4; k++) targets.push({ body: { position: { x: mx() + dir * rand(200, 600), y: GROUND - 20 } } });
+    targets.forEach((o, k) => setTimeout(() => {
+      if (!sc) return;
+      const tx = o.body.position.x, ty = o.body.position.y;
+      const gl = sc.add.image(tx - dir * 260, ty - 520, 'gullbird').setDisplaySize(84, 56).setDepth(33).setFlipX(dir < 0).setAngle(dir * 35);
+      sc.tweens.add({ targets: gl, x: tx, y: ty, duration: calm() ? 520 : 360, ease: 'Quad.In', onComplete: () => {
+        shockwave(tx, ty, 120, 13, 3, 'power');
+        emit.feather.explode(calm() ? 3 : 10, tx, ty);
+        AUDIO.play('hit', { rate: 1.3, vol: .7 });
+        sc.tweens.add({ targets: gl, x: tx + dir * 300, y: ty - 420, angle: -dir * 30, duration: 500, ease: 'Quad.Out', onComplete: () => gl.destroy() });
+      } });
+    }, k * (calm() ? 260 : 160)));
+  }
+  // Chip storm: it rains chips across the whole street, hard
+  function chipStorm() {
+    hitWord('CHIPS!', DW / 2, 300);
+    AUDIO.play('whoosh', { rate: .7 });
+    const n = calm() ? 16 : 34;
+    for (let k = 0; k < n; k++) setTimeout(() => {
+      if (!sc) return;
+      const x = rand(60, DW - 60);
+      let top = GROUND - 12;
+      for (const o of blocks) if (Math.abs(o.body.position.x - x) < 34) top = Math.min(top, o.body.position.y - BH / 2);
+      const c = sc.add.image(x, -40 + VIEW, 'chipbit').setDisplaySize(20, 50).setDepth(33).setAngle(rand(-40, 40));
+      sc.tweens.add({ targets: c, y: top, duration: calm() ? 700 : 480, ease: 'Quad.In', onComplete: () => {
+        shockwave(x, top + 10, 78, 8, 2, 'power');
+        emit.sparks.explode(calm() ? 1 : 4, x, top);
+        if (k % 3 === 0) AUDIO.chip();
+        c.destroy();
+      } });
+    }, k * (1700 / n));
+  }
+  // Goat charge: Gold runs the length of the street, through everything in his way
+  function goatCharge() {
+    const dir = sideWithMore(), x0 = dir > 0 ? -160 : DW + 160, x1 = dir > 0 ? DW + 160 : -160;
+    hitWord('CHARGE!', DW / 2, 300);
+    AUDIO.play('whoosh', { rate: .8 }); AUDIO.play('stomp', { vol: .6 });
+    const g = sc.add.image(x0, GROUND + 4, 'goatrun').setDisplaySize(200, 184).setOrigin(.5, .96).setDepth(21).setFlipX(dir < 0);
+    const st = { x: x0 }, hitSet = new Set();
+    sc.tweens.add({ targets: st, x: x1, duration: calm() ? 1700 : 1150, ease: 'Linear', onUpdate: () => {
+      g.x = st.x; if (!calm()) g.y = GROUND + 4 - Math.abs(Math.sin(st.x / 40)) * 10;
+      for (const o of [...blocks]) {
+        // he hits the bottom of everything (about five storeys); what's above comes down on its own
+        if (hitSet.has(o) || Math.abs(o.body.position.x - st.x) > 70 || o.body.position.y < GROUND - 240) continue;
+        hitSet.add(o);
+        push(o, dir * rand(12, 17), -rand(5, 10), .5);
+        hurt(o, 2, 'power');
+      }
+    }, onComplete: () => g.destroy() });
+    if (!calm()) sc.cameras.main.shake(1000, .008);
   }
   function sideWithMore() { let l = 0, r = 0; for (const o of blocks) (o.body.position.x < mx() ? l++ : r++); return r >= l ? 1 : -1; }
   function sweep() {
@@ -752,7 +992,7 @@
     let kind = null, combo = false;
     if (right) {
       if (first) { kind = 'fire'; R.combo++; R.firsts++; if (R.combo >= 3) { combo = true; R.combo = 0; } }
-      else { kind = rung >= 3 ? 'beam' : POWER(Math.min(4, w.syl.length)); R.combo = 0; }
+      else { kind = R.move && STORE.shop.owned.includes(R.move) ? R.move : rung >= 3 ? 'beam' : POWER(Math.min(4, w.syl.length)); R.combo = 0; }
       R.powers.push(kind); drawTray();
     } else R.combo = 0;
     drawCombo(combo ? 3 : undefined);
@@ -765,6 +1005,14 @@
     if (combo) setTimeout(() => { if (R.on) { drawCombo(0); inferno(); } }, 2700);
     // (an INFERNO gets a few seconds to itself before the next word)
     setTimeout(() => { $('#flash').innerHTML = ''; if (R.on) nextWord(); }, !right ? 2000 : combo ? 6400 : 3000);
+  }
+  // his bought moves, during the round: tap one and the next word after a slip sets it off
+  function drawMoves() {
+    const el = $('#mvtray'); if (!el) return;
+    const mv = ownMoves();
+    if (BOSS || !mv.length) { el.innerHTML = ''; return; }
+    el.innerHTML = `<span class="lbl">Move</span>${['', ...mv].map(k => `<button class="mvb" data-mv="${k}" aria-pressed="${(R.move || '') === k}">${k ? POWER_NAME[k] : 'Usual'}</button>`).join('')}`;
+    $$('#mvtray .mvb').forEach(b => b.onclick = e => { e.stopPropagation(); AUDIO.play('tap'); R.move = b.dataset.mv; STORE.shop.move = R.move; STORE.saveShop(); drawMoves(); });
   }
   function drawTray() {
     $('#tray').innerHTML = R.powers.length ? `<span class="lbl">Powers</span>${R.powers.slice(-8).map(k => `<span class="pw">${POWER_NAME[k]}</span>`).join('')}` : '';
@@ -855,11 +1103,14 @@
     // Calm still steps the legs (slower) so he doesn't glide, with no sway.
     const walking = Math.abs(b.velocity.x) > .6 && !mon.air;
     if (walking) mon.walkT += d;
-    const legs = mon.air ? 'kjT' : walking ? ['kjA', 'kj', 'kjB', 'kj'][Math.floor(mon.walkT / (calm() ? 150 : 75)) % 4] : 'kj';
+    const K = mon.keys;
+    const legs = mon.air ? K.T : walking ? [K.A, K.S, K.B, K.S][Math.floor(mon.walkT / (calm() ? 150 : mon.m.shop ? 110 : 75)) % 4] : K.S;
     if (mon.img.texture.key !== legs) mon.img.setTexture(legs);
     const sway = walking && !calm() ? Math.sin(mon.walkT / 150) * 2 : 0;
+    // Gold trots, Granite plods, the Haar drifts up and down (still in calm mode: a slower drift)
+    const lift = mon.m.float ? 6 + Math.sin(t / (calm() ? 900 : 420)) * (calm() ? 3 : 6) : walking && mon.m.bob && !calm() ? Math.abs(Math.sin(mon.walkT / 90)) * mon.m.bob : 0;
     if (!sc.tweens.isTweening(mon.img)) {
-      mon.img.setPosition(b.position.x, b.position.y + MH / 2 + 4);
+      mon.img.setPosition(b.position.x, b.position.y + MH / 2 + 4 - lift);
       mon.img.angle = sway;
       mon.img.setFlipX(mon.face < 0);
     } else mon.img.y = b.position.y + MH / 2 + 4;
@@ -910,15 +1161,26 @@
   <div class="rright"><span class="pill">${I.chip}<b id="rchips">${S.chips}</b></span>${BOSS ? '' : '<div class="ebox" id="renbox"><span class="elbl">Energy</span><div class="emeter"><i id="ren"></i></div></div><div class="ebox cbox" id="rcombo"><span class="elbl">Combo</span><span class="cpips"><i></i><i></i><i></i></span></div><div class="timer" aria-hidden="true"><i id="rtime"></i></div>'}</div>
 </div>
 <div class="rsay" id="rsay" hidden></div>
+<div class="mvtray" id="mvtray"></div>
 <div class="tray" id="tray"></div>`;
     const h = $('#rhear'); if (h) h.onclick = () => { if (R.word) AUDIO.word(R.word.plain); };
   }
   const toyRead = () => { try { return JSON.parse(localStorage.getItem('gullyToys') || '{}'); } catch (e) { return {}; } };
   const toyWrite = v => { try { localStorage.setItem('gullyToys', JSON.stringify(v)); } catch (e) { /* private mode */ } };
   function monsterCard() {
-    const ms = BOSS ? W.monsters.filter(m => m.id !== 'grumblor') : W.monsters;
-    const saved = ms.find(m => m.id === toyRead().monster);
-    const cur = R.monster && ms.includes(R.monster) ? R.monster : saved || ms[0];
+    const sh = STORE.shop;
+    const ms = monsterList();
+    const saved = ms.find(m => m.id === (sh.monster || toyRead().monster));
+    const cur = (R.monster && ms.find(m => m.id === R.monster.id)) || saved || ms[0];
+    // the towns and moves he owns (from the chip shop); the Boss keeps his town's look but has no picker for it
+    const towns = ['monster', ...(window.SHOPDATA ? SHOPDATA.ITEMS.filter(i => i.kind === 'town' && sh.owned.includes(i.id)).map(i => i.id) : [])];
+    if (!towns.includes(R.town)) R.town = towns.includes(sh.town) ? sh.town : 'monster';
+    const moves = ownMoves();
+    if (R.move === undefined || (R.move && !moves.includes(R.move))) R.move = moves.includes(sh.move) ? sh.move : '';
+    const townName = id => id === 'monster' ? 'Monster Town' : (SHOPDATA.byId(id) || {}).name;
+    const townPic = id => { try { return window.SHOPART && SHOPART.town ? SHOPART.town(id === 'street' ? 'granite' : id, 96) : ''; } catch (e) { return ''; } };
+    const picks = BOSS ? '' : `${towns.length > 1 ? `<div class="picks"><span class="plbl">Town</span>${towns.map(id => `<button class="pk tw" data-t="${id}" aria-pressed="${id === R.town}">${townPic(id)}<b>${esc(townName(id))}</b></button>`).join('')}</div>` : ''}
+  ${moves.length ? `<div class="picks"><span class="plbl">Move</span>${['', ...moves].map(k => `<button class="pk mv" data-mv="${k}" aria-pressed="${R.move === k}"><b>${k ? POWER_NAME[k] : 'Usual moves'}</b></button>`).join('')}</div>` : ''}`;
     $('#hud').hidden = true;
     const head = BOSS
       ? `<h1>Boss of the week</h1><p>Grumblor wants a rematch. Every word of the week, spelled whole. Hear it, type it, Fire!</p>`
@@ -926,12 +1188,16 @@
   <div class="how"><span>Drag: walk</span><span>Tap: smash</span><span>Flick: swipe</span><span>Tap a chunk: catch it</span></div>`;
     // Rampage is a sideways game: held upright, it asks for the iPad to be turned (the story asks the other way)
     const turn = innerHeight > innerWidth ? '<p class="turnme">Best sideways. Turn the iPad round.</p>' : '';
-    $('#over').innerHTML = `<div class="card2">${head}${turn}
-  <div class="mons">${ms.map(m => `<button class="mon" data-m="${m.id}" aria-pressed="${m.id === cur.id}">${ART.kaijuSVG(m, 'all', 200, 'stand')}<b>${m.parts.map(p => `<span class="word">${p.map(c => `<span class="c">${esc(c)}</span>`).join('')}</span>`).join(' ')}</b></button>`).join('')}</div>
+    const many = ms.length > 3 || picks.trim();
+    $('#over').innerHTML = `<div class="card2${many ? ' many' : ''}${ms.length > 4 ? ' lots' : ''}">${head}${turn}
+  <div class="mons">${ms.map(m => `<button class="mon" data-m="${m.id}" aria-pressed="${m.id === cur.id}">${monPic(m, 200)}<b>${m.parts.map(p => `<span class="word">${p.map(c => `<span class="c">${esc(c)}</span>`).join('')}</span>`).join(' ')}</b></button>`).join('')}</div>
+  ${picks}
   <div class="row"><button class="btn hot big" id="go">${BOSS ? 'Fight' : 'Rampage'}</button><a class="btn big" href="./">Home</a></div>
 </div>`;
     R.monster = cur;
-    $$('.mon').forEach(b => b.onclick = () => { R.monster = ms.find(m => m.id === b.dataset.m); AUDIO.play('tap'); $$('.mon').forEach(x => x.setAttribute('aria-pressed', x === b)); const t = toyRead(); t.monster = R.monster.id; toyWrite(t); });
+    $$('.mon').forEach(b => b.onclick = () => { R.monster = ms.find(m => m.id === b.dataset.m); AUDIO.play('tap'); $$('.mon').forEach(x => x.setAttribute('aria-pressed', x === b)); const t = toyRead(); t.monster = R.monster.id; toyWrite(t); sh.monster = R.monster.id; STORE.saveShop(); });
+    $$('.pk.tw').forEach(b => b.onclick = () => { R.town = b.dataset.t; AUDIO.play('tap'); $$('.pk.tw').forEach(x => x.setAttribute('aria-pressed', x === b)); sh.town = R.town; STORE.saveShop(); });
+    $$('.pk.mv').forEach(b => b.onclick = () => { R.move = b.dataset.mv; AUDIO.play('tap'); $$('.pk.mv').forEach(x => x.setAttribute('aria-pressed', x === b)); sh.move = R.move; STORE.saveShop(); });
     $('#go').onclick = () => { AUDIO.play('whoosh'); startRound(); };
   }
   function lockedCard() {
@@ -948,14 +1214,19 @@
     [...blocks].forEach(removeBlock); clearTiles();
     if (mon) { sc.matter.world.remove(mon.body); mon.img.destroy(); mon = null; }
     if (foe) { foe.img.destroy(); foe = null; }
-    // the first street: in Rampage, the steel tower and the town hall stand among the ordinary buildings
-    SLOTS.forEach((s, i) => { s.emptyAt = 0; addBuilding(i, false, BOSS ? 0 : i === 1 ? 1 : i === 4 ? 2 : 0); });
+    if (BOSS && R.town === undefined) R.town = STORE.shop.town || 'monster';
+    if (R.town && R.town !== 'monster' && !STORE.shop.owned.includes(R.town)) R.town = 'monster';
+    useTown(R.town || 'monster');
+    if (ownMoves().includes('charge')) await svgTex('goatrun', ART.gold(420, '0 -26 420 386', { lit: true, wear: STORE.shop.wear.gold }), 200 * q, 184 * q);
+    // the first street: in Rampage, the steel tower and the town hall stand among the ordinary buildings, and a bought
+    // town's landmark stands in the middle plot
+    SLOTS.forEach((s, i) => { s.emptyAt = 0; if (!BOSS && i === 2 && addLandmark(i, false)) return; addBuilding(i, false, BOSS ? 0 : i === 1 ? 1 : i === 4 ? 2 : 0); });
     await makeMonster(R.monster);
     if (BOSS) await makeFoe();
     Object.assign(R, { on: true, finale: false, queue: [], done: [], powers: [], smashed: 0, chips: 0, end: now() + ROUND_MS, word: null, item: null, typing: false,
       energy: EN.max, powerUntil: 0, armourBroken: 0, powerBroken: 0, pawBroken: 0, armourSwap: 0, toldArmour: false,
-      burn: new Map(), combo: 0, firsts: 0, fireUntil: 0, infernos: 0 });
-    hud(); drawTray(); drawEnergy(); $('#hud').hidden = false;
+      burn: new Map(), combo: 0, firsts: 0, fireUntil: 0, infernos: 0, toldLandmark: false });
+    hud(); drawTray(); drawMoves(); drawEnergy(); $('#hud').hidden = false;
     AUDIO.play('roar');
     if (BOSS) return bossStart();
     say('Drag to walk. Tap to smash.');
@@ -1072,17 +1343,37 @@
     const firstTry = new Map();
     R.done.forEach(d => { if (!firstTry.has(d.w.plain)) firstTry.set(d.w.plain, d.first); });
     const firsts = [...firstTry.values()].filter(Boolean).length;
-    $('#over').innerHTML = `<div class="card2">
+    const winCard = prizeLine => `<div class="card2">
   <h1>Week complete.</h1>
   <p>Grumblor is beaten. The puffins are thrilled. Every word of the week, spelled whole.</p>
   <div class="stats"><div><b>${WEEK.cur.words.length}</b><span>words spelled whole</span></div><div><b>${firsts}</b><span>right first go</span></div><div><b>+${R.chips}</b><span>chips</span></div></div>
-  <p>The rest of the week is free play.</p>
+  ${prizeLine ? `<p class="prized">${esc(prizeLine)}</p>` : ''}<p>The rest of the week is free play.</p>
   <div class="row"><a class="btn hot big" href="./">Home</a></div>
 </div>`;
+    // the prize (brief 6): his pick of a new monster or a new town, free, once a week. Owns everything? Chips.
+    const sh = STORE.shop, wk = WEEK.cur.id;
+    sh.prizes = Array.isArray(sh.prizes) ? sh.prizes : [];
+    const choices = window.SHOP && !sh.prizes.includes(wk) ? SHOP.prizeChoices() : undefined;
+    if (choices === undefined) { $('#over').innerHTML = winCard(''); return; }
+    if (choices === null) {
+      sh.prizes.push(wk); STORE.saveShop(); addChips(SHOPDATA.PRIZE_CHIPS);
+      $('#over').innerHTML = winCard(`Your prize: ${SHOPDATA.PRIZE_CHIPS} chips. You own the whole shop already.`);
+      return;
+    }
+    $('#over').innerHTML = `<div class="card2 prize"><h1>Week complete.</h1><p>Grumblor is having a lie-down. Pick your prize.</p>
+  <div class="prizes">${choices.map((it, k) => `${k ? '<span class="or">or</span>' : ''}<button class="pz" data-id="${it.id}">${SHOP.pic(it, it.kind === 'town' ? 260 : 190)}<b>${esc(it.name)}</b><span class="ln">${esc(it.line)}</span><span class="pzgo">Pick this</span></button>`).join('')}</div>
+  <p class="soft">The one you don't pick stays in the shop.</p></div>`;
+    $$('.pz').forEach(b => b.onclick = () => {
+      const it = choices.find(c => c.id === b.dataset.id);
+      if (!SHOP.givePrize(it.id)) return;
+      sh.prizes.push(wk); STORE.saveShop();
+      AUDIO.play('rankup');
+      $('#over').innerHTML = winCard(`${it.name} is yours. Pick it before your next Rampage. The other one stays in the shop.`);
+    });
   }
 
   // for testing: the round, and quick ways in
-  window.RP = { R, blocks, tiles, EN, spend, next() { clearTiles(); $('#flash').innerHTML = ''; nextWord(); }, word: n => WEEK.cur.words.find(w => w.plain === n), get mon() { return mon; }, get foe() { return foe; }, startRound, finale, catchNeeded() { const need = needText(); const t = [...tiles].find(o => !o.caught && o.text === need); if (t) catchTile(t); return !!t; }, dropNeed() { popFromTown(needText(), true); }, setLeft(ms) { R.end = now() + ms; }, unleash, tap, swipe, type(s) { for (const ch of s) { T.typed += ch; } drawTyper(); }, fire: checkTyped, get T() { return T; } };
+  window.RP = { R, blocks, tiles, EN, spend, next() { clearTiles(); $('#flash').innerHTML = ''; nextWord(); }, word: n => WEEK.cur.words.find(w => w.plain === n), get mon() { return mon; }, get foe() { return foe; }, startRound, finale, catchNeeded() { const need = needText(); const t = [...tiles].find(o => !o.caught && o.text === need); if (t) catchTile(t); return !!t; }, dropNeed() { popFromTown(needText(), true); }, setLeft(ms) { R.end = now() + ms; }, unleash, tap, swipe, type(s) { for (const ch of s) { T.typed += ch; } drawTyper(); }, fire: checkTyped, get T() { return T; }, useTown, loosen, get townNow() { return townNow; }, monsterList, bossWin, monsterCard };
 
   WEEK.ready.then(() => {
     AUDIO.loadVoices();
