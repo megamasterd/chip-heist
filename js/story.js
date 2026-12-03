@@ -1,9 +1,12 @@
 /* Gully's Chip Heist: the week's story (rung 1, Meet it). Brief 4.
    The story comes from weeks/<id>/story.js: chapters of lines (paragraphs) and pictures. It is laid out in pages that
    fit the screen, landscape or portrait (a picture beside the text, or above it), with no scrolling.
-   - Read it to me (Rory, 2 Dec 2026: "paragraph to paragraph ... I want it interactive"): voice E reads ONE paragraph,
-     with a yellow bar on it, then waits; Next (or Enter, or the right arrow on a keyboard) reads the next, turning the
-     page when it needs to. Hear it again re-reads that paragraph; Stop goes back to turning pages.
+   - He reads it himself (Rory, 3 Dec 2026, on 10-1: "Only when he asks"; "gully only ever reads one paragraph at most
+     when selected or asked"). Every paragraph has Gully's face beside it: "Struggling? I'll do this bit." A tap and
+     voice E reads that ONE paragraph, with a yellow bar on it while he reads, then stops. Tap him again (or any word,
+     or turn the page) and he stops. There's no read-aloud of the whole story. Next and Back (Enter and the arrows on a
+     keyboard) turn the pages. Discreet (Rory, 3 Dec): the face is small and grey at rest and lights up only while
+     Gully reads; the hint under the page number is small, soft, and shown on his first visit only.
    - Tap any word to hear it. The week's words are in colour; tapping one also shows its chunks, its tricky bit and
      what it means.
    - The jar (brief 10, Rory: "Yes, into the jar"): a tap on one of the week's words also catches it. It flies into the
@@ -16,7 +19,8 @@
   const { $, $$, esc, toast } = G;
   const S = STORE.S, I = ART.I;
   let pages = [], at = 0, tok = 0, reading = false, story = null, week = null;
-  let follow = false, cur = -1; // read-along: on, and the paragraph read last (it waits on that one for Next)
+  let helping = -1, face = '', hintOn = false; // the paragraph Gully is reading because he asked (-1: none); Gully's face, drawn once; the first-visit hint
+  const HELP = "Struggling? I'll do this bit.", HINT = "Struggling? Tap me beside a bit, and I'll do it.";
   let got = new Set(), inStory = []; // the jar: the week's words caught, and the week's words the story has in it
 
   // a week's word in the story: the word itself, or its plural (country -> countries)
@@ -25,10 +29,10 @@
     return week.words.find(w => t === w.plain || t === w.plain + 's' || t === w.plain + 'es' || t === w.plain.replace(/y$/, 'ies'));
   }
   function lineHTML(it) {
-    return `<p class="ln" data-line="${it.line}">${it.text.split(' ').map(tk => {
+    return `<p class="ln" data-line="${it.line}"><span class="lt">${it.text.split(' ').map(tk => {
       const ww = weekWord(tk);
       return `<span class="w${ww ? ' ww' + (got.has(ww.plain) ? ' got' : '') : ''}"${ww ? ` data-ww="${esc(ww.plain)}"` : ''}>${esc(tk)}</span>`;
-    }).join(' ')}</p>`;
+    }).join(' ')}</span><button class="help" type="button" data-help="${it.line}" aria-label="${esc(HELP)}" title="${esc(HELP)}">${face}</button></p>`;
   }
   function chunksHTML(w) {
     let i = 0;
@@ -41,28 +45,29 @@
     if (!story) { toast('No story this week.'); return G.home(); }
     got = new Set(WEEK.caught());
     inStory = week.words.filter(w => story.chapters.some(ch => ch.items.some(it => it.text && it.text.split(' ').some(tk => weekWord(tk) === w))));
+    face = ART.gully(46, '172 16 180 116'); // his head, shades and beak
+    helping = -1;
+    // the hint is for his first visit only (Rory: keep the help discreet); kept on this iPad, like the rest
+    try { hintOn = !localStorage.getItem('gullyHelpHint'); if (hintOn) localStorage.setItem('gullyHelpHint', '1'); } catch (e) { hintOn = false; }
     G.show('story', `<div class="rd">
   <div class="rdtop"><button class="btn sq" id="rdHome" aria-label="Home">${I.back}</button><span class="title">${esc(story.title)}</span>
-    <span class="rdbtns"><span class="rdjar" id="rdJar" role="status"><span class="jarpic" id="rdJarPic"></span><span class="jartxt"><b id="rdJarN"></b><small>words caught</small></span></span><button class="btn yel" id="rdRead">${I.speaker} Read it to me</button><button class="btn" id="rdStop" hidden>Stop</button></span></div>
+    <span class="rdbtns"><span class="rdjar" id="rdJar" role="status"><span class="jarpic" id="rdJarPic"></span><span class="jartxt"><b id="rdJarN"></b><small>words caught</small></span></span></span></div>
   <div class="rdturn" id="rdTurn" hidden><span>Easier to read? Turn the iPad round.</span><button class="btn small" id="rdTurnX">OK</button></div>
   <div class="rdpage" id="rdPage"></div>
-  <div class="rdnav"><button class="btn big" id="rdPrev">${I.back} Back</button><span class="rdmid"><span class="rdpn" id="rdPn"></span><span class="rdtip" id="rdTip">Tap the glowing words to catch them.</span></span><button class="btn hot big" id="rdNext">Next</button></div>
+  <div class="rdnav"><button class="btn big" id="rdPrev">${I.back} Back</button><span class="rdmid"><span class="rdpn" id="rdPn"></span><span class="rdtips"><span class="rdtip soft" id="rdHint"><span class="tipface" aria-hidden="true">${face}</span><span>${esc(HINT)}</span></span><span class="rdtip" id="rdTip">Tap the glowing words to catch them.</span></span></span><button class="btn hot big" id="rdNext">Next</button></div>
   <div class="rdpop" id="rdPop" hidden></div>
 </div>`);
     tok = G.tok;
     $('#rdHome').onclick = () => { AUDIO.stop(); AUDIO.play('tap'); G.home(); };
-    $('#rdRead').onclick = () => readPara(follow ? cur : firstLine());
-    $('#rdStop').onclick = stopReading;
-    $('#rdPrev').onclick = () => { stopReading(); AUDIO.play('tap'); go(at - 1); };
-    $('#rdNext').onclick = () => {
-      AUDIO.play('tap');
-      if (follow) { // read-along: the next paragraph (over the page if need be), or the end after the last
-        const n = nextAfter(cur);
-        if (n) return readPara(n.line);
-        stopReading(); return finish();
-      }
-      stopReading(); if (at >= pages.length - 1) finish(); else go(at + 1);
-    };
+    $('#rdPrev').onclick = () => { hush(); AUDIO.play('tap'); go(at - 1); };
+    $('#rdNext').onclick = () => { hush(); AUDIO.play('tap'); if (at >= pages.length - 1) finish(); else go(at + 1); };
+    // Gully's face beside a paragraph: he reads that one bit (a tap while he's reading it stops him)
+    $('#rdPage').addEventListener('click', e => {
+      const b = e.target.closest('.help');
+      if (!b) return;
+      if (e.detail > 0) b.blur(); // tapped, not keyed: Enter stays Next
+      help(+b.dataset.help);
+    });
     let turnSeen = false;
     try { turnSeen = !!sessionStorage.getItem('gullyTurnSeen'); } catch (e) { /* none */ }
     const turn = () => { $('#rdTurn').hidden = turnSeen || innerHeight >= innerWidth; };
@@ -79,7 +84,7 @@
       const w = target.closest('.w');
       $('#rdPop').hidden = true;
       if (!w) return;
-      hush(); // a tapped word is said; read-along stays on, waiting on its paragraph
+      hush(); // a tapped word is said (and stops Gully, if he was reading a bit)
       w.classList.add('tap'); setTimeout(() => w.classList.remove('tap'), 600);
       const ww = w.dataset.ww && week.words.find(x => x.plain === w.dataset.ww);
       if (ww) { showPop(ww, w); AUDIO.word(ww.plain); catchIt(ww, w); }
@@ -89,7 +94,7 @@
     paginate();
     go(0);
     // re-lay the pages when the iPad turns (the same line stays on screen)
-    onResize = () => { if (G.screen !== 'story' || G.tok !== tok) return removeEventListener('resize', onResize); const line = follow ? cur : firstLine(); turn(); paginate(); go(Math.max(0, pages.findIndex(p => p.lines.some(l => l.line === line)))); if (follow) { hl(cur); if (!reading) glow(cur); } };
+    onResize = () => { if (G.screen !== 'story' || G.tok !== tok) return removeEventListener('resize', onResize); const h = helping, line = h >= 0 ? h : firstLine(); turn(); paginate(); go(Math.max(0, pages.findIndex(p => p.lines.some(l => l.line === line)))); if (h >= 0) { helping = h; hl(h); mark(); } };
     addEventListener('resize', onResize);
   }
   let onResize = null;
@@ -153,53 +158,48 @@
     $('#rdPop').hidden = true;
     $('#rdPn').textContent = `Page ${at + 1} of ${pages.length}`;
     $('#rdPrev').disabled = at === 0;
-    $('#rdNext').textContent = at === pages.length - 1 && (!follow || !nextAfter(cur)) ? 'The end' : 'Next';
+    $('#rdNext').textContent = at === pages.length - 1 ? 'The end' : 'Next';
     $('#rdNext').classList.toggle('done', at === pages.length - 1);
     glow(-1);
-    buttons();
   }
   const firstLine = () => { const p = pages[at]; return p && p.lines.length ? p.lines[0].line : 0; };
   function hl(line) { $$('#rdPage .ln').forEach(l => l.classList.toggle('hl', +l.dataset.line === line)); }
 
-  /* ---------- Read it to me: a paragraph at a time ---------- */
-  // every paragraph in reading order, with the page it's on
-  const order = () => pages.flatMap((p, pi) => p.lines.map(l => ({ pi, line: l.line, text: l.text })));
-  const nextAfter = line => { const a = order(), i = a.findIndex(x => x.line === line); return i >= 0 ? a[i + 1] || null : null; };
-  // read one paragraph with the bar on it, then wait for Next
-  async function readPara(line) {
-    const p = order().find(x => x.line === line);
+  /* ---------- Gully helps: one paragraph, only when he asks ---------- */
+  // read that one paragraph with the bar on it, then stop (the bar goes; its week's words still to catch glow)
+  async function help(line) {
+    if (helping === line) return hush(); // a second tap on him while he reads stops him
+    const p = (pages[at] || { lines: [] }).lines.find(l => l.line === line);
     if (!p) return;
     hush();
     const mine = readGen;
-    follow = true; cur = line; reading = true;
-    if (p.pi !== at) { go(p.pi); await AUDIO.wait(400); if (mine !== readGen || G.tok !== tok) return; }
-    glow(-1); hl(line); buttons();
+    helping = line; reading = true;
+    glow(-1); hl(line); mark();
     await AUDIO.line(`st-${week.id}-${line}`, p.text);
     if (mine !== readGen || G.tok !== tok) return;
-    reading = false; buttons();
-    if (at === pages.length - 1 && !nextAfter(cur)) $('#rdNext').textContent = 'The end';
-    glow(line);
+    helping = -1; reading = false;
+    hl(-1); mark(); glow(line);
   }
   let readGen = 0;
-  // stop the voice, but stay in read-along (a tapped word, or another paragraph starting)
-  function hush() { readGen++; reading = false; AUDIO.stop(); buttons(); }
-  // leave read-along: Next turns pages again
-  function stopReading() {
-    follow = false; cur = -1; hush();
-    hl(-1); glow(-1);
-    if ($('#rdNext')) $('#rdNext').textContent = at === pages.length - 1 ? 'The end' : 'Next';
+  // stop the voice (a tapped word, a page turned, or a second tap on Gully): the bar goes with him
+  function hush() {
+    readGen++; reading = false; AUDIO.stop();
+    if (helping >= 0) { helping = -1; hl(-1); mark(); }
   }
-  // the buttons for where it's up to: Read it to me, or (waiting) Hear it again and Stop; Next glows while it waits
-  function buttons() {
-    const rd = $('#rdRead'); if (!rd) return;
-    rd.hidden = reading;
-    rd.innerHTML = `${I.speaker} ${follow ? 'Hear it again' : 'Read it to me'}`;
-    $('#rdStop').hidden = !follow;
-    $('#rdNext').classList.toggle('wait', follow && !reading);
+  // the face Gully is reading beside is lit, and says Stop
+  function mark() {
+    $$('#rdPage .help').forEach(b => {
+      const on = +b.dataset.help === helping;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-label', on ? 'Stop' : HELP);
+      b.title = on ? 'Stop' : HELP;
+    });
   }
-  // a keyboard: Enter or the right arrow is Next, the left arrow is Back (unless something else already took the key)
+  // a keyboard: Enter or the right arrow is Next, the left arrow is Back (unless something else already took the key;
+  // Enter on Gully's face, reached with Tab, asks him for that bit)
   addEventListener('keydown', e => {
     if (G.screen !== 'story' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('#rdPage .help')) return;
     const b = e.key === 'Enter' || e.key === 'ArrowRight' ? $('#rdNext') : e.key === 'ArrowLeft' ? $('#rdPrev') : null;
     if (!b || b.disabled) return;
     e.preventDefault(); b.click();
@@ -211,7 +211,13 @@
     $$('#rdPage .ww.glow').forEach(e => e.classList.remove('glow'));
     let n = 0;
     if (line >= 0) $$(`#rdPage .ln[data-line="${line}"] .ww:not(.got)`).forEach(e => { e.classList.add('glow'); n++; });
-    const tip = $('#rdTip'); if (tip) tip.classList.toggle('on', n > 0);
+    tips(n > 0);
+  }
+  // under the page number: how to ask Gully (his first visit only), or (while words glow) how to catch them; both keep
+  // their room
+  function tips(catching) {
+    const t = $('#rdTip'), h = $('#rdHint'); if (!t || !h) return;
+    t.classList.toggle('on', catching); h.classList.toggle('on', !catching && hintOn);
   }
   // a tap on a week's word catches it (once): it flies into the jar and is met on the ladder; a full jar pays
   function catchIt(w, el) {
@@ -219,7 +225,7 @@
     WEEK.catchWord(w.plain);
     got.add(w.plain);
     $$('#rdPage .ww').forEach(e => { if (e.dataset.ww === w.plain) { e.classList.remove('glow'); e.classList.add('got'); } });
-    if (!$$('#rdPage .ww.glow').length) $('#rdTip').classList.remove('on');
+    if (!$$('#rdPage .ww.glow').length) tips(false);
     fly(el, () => jar(true));
     if (inStory.every(x => got.has(x.plain)) && WEEK.payJar()) {
       G.addChips(10);
@@ -280,5 +286,5 @@
     G.home();
   }
 
-  window.STORY = { open, get pages() { return pages; }, get follow() { return follow; }, get cur() { return cur; }, get reading() { return reading; }, get caught() { return [...got]; }, get total() { return inStory.length; } };
+  window.STORY = { open, get pages() { return pages; }, get helping() { return helping; }, get reading() { return reading; }, get caught() { return [...got]; }, get total() { return inStory.length; } };
 })();

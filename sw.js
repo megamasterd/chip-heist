@@ -2,10 +2,11 @@
    Once the game has been opened online, everything it needs is kept on the device, so it plays with no Wi-Fi.
    It only ever looks after the game's own files (its folder). It sends nothing anywhere.
    BUILD changes on every publish (tools/publish.py), which swaps in the new files and clears the old. */
-const BUILD = '2026-12-03T04:41';
+const BUILD = '2026-12-03T05:58';
 const CACHE = 'gully-' + BUILD;
 const CORE = [
   './', 'index.html', 'fit.html', 'rampage.html', 'manifest.webmanifest', 'css/game.css', 'css/rampage.css',
+  'js/atmos.js',
   'lib/phaser.min.js', 'js/words.js', 'js/store.js', 'js/art.js', 'js/audio.js', 'js/fx.js', 'js/app.js', 'js/games.js', 'js/grownups.js',
   'css/imposter.css', 'imposter/bank.js', 'js/imposter-art.js', 'js/imposter.js', 'imposter/voice/E/index.json',
   'css/spray.css', 'js/spray.js',

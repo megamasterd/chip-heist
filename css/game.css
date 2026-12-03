@@ -405,13 +405,8 @@ body.bigtext .side .gullyart, body.bigtext .side .bubble .tail { display: none; 
 .rd { position: absolute; inset: 0; display: flex; flex-direction: column; background: radial-gradient(ellipse at 26% 16%, #2c1f4c 0%, #1a1428 48%, #100c16 86%); }
 .rdtop { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: max(14px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) 8px max(22px, env(safe-area-inset-left)); }
 .rdtop .title { flex: 1 1 240px; min-width: 0; font-size: calc(28px * var(--tb)); font-weight: 700; line-height: 1.15; }
-/* the jar and the reading buttons never squash: where they don't fit beside the title (an iPad held upright), they
-   go to a row of their own under it */
+/* the jar never squashes: where it doesn't fit beside the title, it goes under it (the bar never changes once open) */
 .rdbtns { flex: none; margin-left: auto; display: flex; gap: 12px; }
-@media (max-aspect-ratio: 1/1), (max-width: 1000px) {
-  .rdbtns { flex: 1 0 100%; justify-content: flex-end; } /* always its own row here, so the bar keeps one height */
-  .rdbtns .rdjar { margin-right: auto; }
-}
 .rdbtns .btn { min-height: 60px; font-size: 22px; padding: 6px 16px; gap: 10px; }
 .rdbtns .btn svg { width: 28px; height: 28px; }
 .rdturn { display: flex; align-items: center; gap: 14px; margin: 0 22px 6px; padding: 6px 14px; border: 3px solid var(--out); border-radius: 8px; background: var(--panel2); font-size: 18px; font-weight: 600; color: var(--soft); align-self: flex-start; }
@@ -423,7 +418,8 @@ body.bigtext .side .gullyart, body.bigtext .side .bubble .tail { display: none; 
 .rdpic svg { display: block; width: 100%; height: auto; }
 .rdtext { flex: 1; min-height: 0; height: 100%; overflow: hidden; max-width: 34em; font-size: calc(30px * var(--ts)); line-height: 1.7; font-weight: 400; }
 .rdh { font-size: 1em; font-weight: 700; color: var(--loot); margin-bottom: .4em; line-height: 1.3; }
-.ln { margin: 0 0 .55em; padding: 0 .2em; border-radius: 6px; }
+.ln { display: flex; align-items: flex-start; gap: .35em; margin: 0 0 .55em; padding: 0 0 0 .2em; border-radius: 6px; }
+.ln .lt { flex: 1; min-width: 0; }
 .ln.hl { background: #3b3020; box-shadow: inset 6px 0 0 var(--loot); } /* solid: words never sit on a see-through colour */
 .rdtext .w { border-radius: .15em; }
 .rdtext .w.tap { background: #5a4820; } /* solid: a tapped word never sits on a see-through colour */
@@ -444,17 +440,28 @@ body.bigtext .side .gullyart, body.bigtext .side .bubble .tail { display: none; 
 @media (prefers-reduced-motion: no-preference) { body:not(.calm) .rdjar.bump { animation: jarbump .45s ease-out; } }
 @keyframes jarbump { 30% { transform: scale(1.12) rotate(-4deg); } 65% { transform: scale(.97) rotate(2deg); } }
 .rdfly { position: absolute; z-index: 6; pointer-events: none; padding: 0 .15em; border-radius: .2em; background: var(--loot); color: #1a1424; font-weight: 700; line-height: 1.3; }
+/* Gully helps (brief 10, 10-1), discreetly (Rory: "lets keep them discreet please"): a small grey face in the margin
+   beside every paragraph, on the right, clear of where each line starts. No fill and no glow at rest; it lights up only
+   while Gully reads that bit. The drawing is small but the target is a full 44 px for a finger. */
+.ln .help { flex: none; width: 44px; height: 44px; margin-top: max(0px, calc((1.7em - 44px) / 2)); padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.ln .help svg { display: block; width: 26px; height: auto; overflow: hidden; filter: grayscale(1) brightness(.6); } /* his head only (the game's drawings may spill out of their box) */
+.ln .help.on { background: var(--panel2); box-shadow: 0 0 0 3px var(--loot); }
+.ln .help.on svg { width: 34px; filter: none; }
+.ln .help:focus-visible { outline: 3px solid var(--loot); outline-offset: 2px; }
+@media (hover: hover) { .ln .help:not(.on):hover svg { filter: grayscale(.3) brightness(.9); } }
 .rdnav { display: flex; align-items: center; gap: 16px; padding: 8px max(22px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left)); }
 .rdnav .rdmid { margin: 0 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .rdnav .rdpn { font-size: 20px; color: var(--soft); font-weight: 600; }
-.rdnav .rdtip { font-size: 18px; font-weight: 600; color: var(--loot); line-height: 1.3; visibility: hidden; } /* keeps its room, so the pages never move */
+/* under the page number: how to ask Gully, or how to catch glowing words. Both sit in the same spot and keep their
+   room, so the pages never move. */
+.rdnav .rdtips { display: grid; }
+.rdnav .rdtip { grid-area: 1 / 1; display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 600; color: var(--loot); line-height: 1.3; visibility: hidden; }
 .rdnav .rdtip.on { visibility: visible; }
+.rdnav .rdtip.soft { font-size: 16px; font-weight: 400; color: var(--soft); } /* the hint: small and soft, the first visit only */
+.rdnav .rdtip .tipface { flex: none; display: block; width: 22px; }
+.rdnav .rdtip .tipface svg { display: block; width: 100%; height: auto; overflow: hidden; filter: grayscale(1) brightness(.7); }
 .rdnav .btn.big { min-height: 72px; }
 .rdnav .btn.done { background: linear-gradient(#41e08a 0 50%, #2fbf6f 50%); color: #10261a; }
-/* read-along waits on a paragraph: Next glows until he presses it */
-.rdnav .btn.wait { box-shadow: 4px 6px 0 var(--out), 0 0 0 6px rgba(255, 210, 63, .55); }
-@media (prefers-reduced-motion: no-preference) { body:not(.calm) .rdnav .btn.wait { animation: rdwait 1.4s ease-in-out infinite; } }
-@keyframes rdwait { 50% { box-shadow: 4px 6px 0 var(--out), 0 0 0 12px rgba(255, 210, 63, .2); } }
 .rdpop { position: absolute; z-index: 5; max-width: 520px; display: flex; flex-direction: column; gap: 6px; padding: 14px 20px; border: 4px solid var(--out); border-radius: 10px; background: var(--paper); color: var(--dark); box-shadow: 6px 8px 0 var(--out); }
 .rdpop[hidden] { display: none; }
 .rdpop .pw { font-size: 46px; font-weight: 700; line-height: 1.15; }
@@ -509,3 +516,92 @@ body.bigtext .side .gullyart, body.bigtext .side .bubble .tail { display: none; 
   body.bigtext .wkhome .path { gap: 6px; }
   body.bigtext .wkhome .path .step { min-height: 58px; padding-top: 3px; padding-bottom: 3px; }
 }
+
+/* ---------- the home in the noir look (brief 15, Rory 3 Dec 2026) and its atmosphere (brief 11, Rory 2 Dec 2026) ----------
+   The tokens are the noir study's (mocks/noir-art.js on main), under the names Villain Files' css/files.css uses, so the
+   whole-game pass lifts both into :root. Words stay on flat, solid panels; pink and teal are light in the pictures and
+   along a panel's edge, never a text colour and never behind words. The drawings are lit by ART.LOOK (js/art.js).
+   Moving layers: transform and opacity only, no canvas, no per-frame code. Calm mode and Reduce Motion: nothing travels
+   (no gull, no peeks, no rain falling, no flicker, the rays still); the twinkle and the moon's glow go at half speed and the
+   windows still change, as brief 11 ruled. */
+.home.noir { --night: #0c1124; --panel: #18203f; --panel2: #1f2a52; --dusk: #2b2160; --band: #070a16; --pink: #ff3d9a; --pink-hi: #ff9ccf;
+  --teal: #2fe3d3; --teal-hi: #c4fff8; --sodium: #ffb347; --shade: #3b3a7a; --drop: #05070f; --line: #2c3566; }
+.home.noir .bgnight { background: linear-gradient(to top, rgba(122, 36, 132, .4), rgba(43, 33, 96, .22) 34%, rgba(12, 17, 36, 0) 58%), radial-gradient(ellipse at 26% 40%, #1f2a5c 0%, var(--night) 55%, var(--band) 100%); }
+.home.noir .logo { position: relative; align-self: flex-start; }
+.home.noir .logo::after { content: ""; position: absolute; left: 8px; width: min(300px, 88%); bottom: -9px; height: 4px; border-radius: 4px; background: var(--pink); box-shadow: 0 0 10px 2px rgba(255, 61, 154, .65); }
+.home.noir .wkhead { background: var(--band); }
+.home.noir .step { background: linear-gradient(160deg, #1f2a52, #131a36); }
+.home.noir .step .num, .home.noir .gotpips i { background: #2a3566; }
+.home.noir .gotpips i.on { background: var(--ok); }
+.home.noir .step .go, .home.noir .hud .btn { background: linear-gradient(#24306a 0 50%, #18203f 50%); }
+.home.noir .step.locked { background: #121831; }
+.home.noir .step.locked .num { background: #1d2547; }
+.home.noir .step.locked .go { background: #1a2140; }
+.home.noir .step.next .go { background: linear-gradient(#ff6e50 0 50%, #e5371e 50%); }
+.home.noir .step.done .num { background: var(--ok); }
+.home.noir .step.next .num { background: var(--hot); }
+.home.noir .pill, .home.noir .rank, .home.noir .step, .home.noir .wkhead, .home.noir .toycard, .home.noir .hud .btn { box-shadow: 5px 6px 0 var(--drop); }
+.home.noir .step.next { box-shadow: 5px 6px 0 var(--drop), 0 0 30px rgba(255, 79, 58, .45); }
+
+.home .atmos, .home .rain, .home .props, .home .peeks { pointer-events: none; }
+.home .sky.atmos > svg, .home .city.atmos svg { overflow: hidden; }
+.home .tw { transform-box: fill-box; transform-origin: center; animation: atTw var(--t, 5s) ease-in-out var(--d, 0s) infinite; }
+@keyframes atTw { 0%, 100% { opacity: .15; transform: scale(.55); } 50% { opacity: .95; transform: scale(1); } }
+.home .halo { animation: atBreathe 8s ease-in-out infinite; }
+@keyframes atBreathe { 0%, 100% { opacity: .35; } 50% { opacity: .85; } }
+body.calm .home .tw { animation-duration: calc(var(--t, 5s) * 2); }
+body.calm .home .halo { animation-duration: 16s; }
+@media (prefers-reduced-motion: reduce) { .home .tw { animation-duration: calc(var(--t, 5s) * 2); } .home .halo { animation-duration: 16s; } }
+.home .rays { transform-origin: 300px 372px; }
+.home .gull { visibility: hidden; transform: translate(640px, 316px); }
+.home .gull .w1, .home .gull .w2 { transform-box: fill-box; transform-origin: 50% 100%; }
+.home .win { opacity: 0; transition: opacity 1.4s; }
+.home .win.on { opacity: 1; }
+body.calm .home .win { transition-duration: 2.8s; }
+.home .peeks, .home .props { position: absolute; left: 0; top: 0; width: 100%; height: auto; overflow: visible; }
+.home .gully .still { position: relative; } /* the bin, and what peeks round it, stay still (bin-still) */
+.home .gully .still > svg:not(.peeks) { position: relative; } /* the bin is drawn over the crew peeking from behind it */
+.home .gully .still > svg.peeks.front { z-index: 1; } /* ...and Gold, when he pops up in front of it, over the bin */
+.home .peek { transform: translate(var(--hx), var(--hy)); transition: transform 1.2s cubic-bezier(.3, .8, .3, 1); }
+.home .peek.on { transform: translate(var(--sx), var(--sy)); }
+.home .eyes { opacity: 0; transition: opacity 3s; }
+.home.boss .eyes { opacity: 1; }
+.home .eyes .lid { transform-box: fill-box; transform-origin: center; }
+body.calm .home .L-gull, body.calm .home .L-crew { display: none; }
+@media (prefers-reduced-motion: reduce) { .home .L-gull, .home .L-crew { display: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.calm) .home .rays { animation: atSpin 260s linear infinite; }
+  body:not(.calm) .home .gull.go { visibility: visible; animation: atFly 11s linear forwards; }
+  body:not(.calm) .home .gull .w1, body:not(.calm) .home .gull .w2 { animation: atFlap .55s ease-in-out infinite alternate; }
+  body:not(.calm) .home .eyes .lid { animation: atBlink 7s infinite; }
+  body:not(.calm) .home .flick { animation: atFlick 9s steps(1) infinite; }
+  body:not(.calm) .home .rain-t { animation: atRain var(--d) linear infinite; }
+}
+@keyframes atSpin { to { transform: rotate(360deg); } }
+@keyframes atFly { from { transform: translate(640px, 316px); } to { transform: translate(-80px, 286px); } }
+@keyframes atFlap { to { transform: scaleY(-.6); } }
+@keyframes atBlink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes atFlick { 0%, 100% { opacity: 1; } 71% { opacity: .15; } 72% { opacity: 1; } 74% { opacity: .2; } 76% { opacity: 1; } 90% { opacity: .25; } 91% { opacity: 1; } }
+@keyframes atRain { to { transform: translate3d(0, var(--h), 0); } }
+/* rain C: falls only in windows over the lights (js/atmos.js places them clear of the logo and the bubble) */
+.home .rain { position: absolute; inset: 0; overflow: hidden; }
+.home .rain-w { position: absolute; overflow: hidden; }
+.home .rain-w.round { -webkit-mask-image: radial-gradient(closest-side, #000 35%, transparent); mask-image: radial-gradient(closest-side, #000 35%, transparent); }
+.home .rain-l { position: absolute; left: -16%; top: -16%; width: 132%; height: 132%; transform: rotate(16deg); }
+.home .rain-t { position: absolute; left: 0; right: 0; top: calc(var(--h) * -1); bottom: 0; background-repeat: repeat; will-change: transform; }
+body.calm .home .rain { opacity: .6; }
+@media (prefers-reduced-motion: reduce) { .home .rain { opacity: .6; } }
+/* for the checks only (ATMOS.force): every layer out at once, still */
+.home.atmos-force .gull { visibility: visible; transform: translate(240px, 300px); animation: none !important; }
+/* the music pill: ♪, beside Settings; a slash when it's off */
+.home .hud .music { position: relative; width: 64px; padding: 0; justify-content: center; color: var(--loot); cursor: pointer; }
+.home .hud .music svg { width: 30px; height: 30px; }
+.home .hud .music:not(.on) { color: var(--soft); }
+.home .hud .music:not(.on) svg { opacity: .55; }
+.home .hud .music:not(.on)::after { content: ""; position: absolute; width: 36px; height: 4px; background: var(--soft); transform: rotate(-40deg); border-radius: 2px; }
+
+/* the noir home adds the music button to the top row: keep the row on one line (Settings was wrapping onto a second line
+   and pushing the cards off the bottom in landscape) by letting the rank chip's small line wrap inside it */
+.home .hud { gap: 8px; }
+.home .hud .rank { max-width: 205px; }
+.home .hud .rank small { white-space: normal; line-height: 1.2; }

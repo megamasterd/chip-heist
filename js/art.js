@@ -10,7 +10,69 @@
   const word = (parts, cls = '') => `<span class="word ${cls}">${parts.map(p => `<span class="c">${esc(p)}</span>`).join('')}</span>`;
   function rng(seed) { let s = seed; return () => { s = (s * 9301 + 49297) % 233280; return s / 233280; }; }
   // halftone dot pattern
-  const HT = (id, r = 1.4, s = 6, c = OUT, rot = 25) => `<pattern id="${id}" width="${s}" height="${s}" patternUnits="userSpaceOnUse" patternTransform="rotate(${rot})"><circle cx="${s / 2}" cy="${s / 2}" r="${r}" fill="${c}"/></pattern>`;
+  const HT = (id, r = 1.4, s = 6, c = OUT, rot = 25) => LOOK.hatch && c === OUT ? HATCH(id) : `<pattern id="${id}" width="${s}" height="${s}" patternUnits="userSpaceOnUse" patternTransform="rotate(${rot})"><circle cx="${s / 2}" cy="${s / 2}" r="${r}" fill="${c}"/></pattern>`;
+
+  /* ---------- the light: ART.LOOK (brief 15, the noir look; first worn by the home, 3 Dec 2026) ----------
+     Every drawing is lit by one LOOK: 'comic' (today's, the default) or 'noir'. Nothing is redrawn for a look:
+     - each drawing is made as it always was, then relight(kind, svg) swaps its own colours BY THEIR JOB (a shade, a rim,
+       a key-light edge, a sky) for the look's tokens, from one map per kind of drawing (LOOKS.noir.maps);
+     - ink dots become ink hatching (HT, above); silhouette ink goes from 7 to 8 (LOOK.ink);
+     - a few noir-only shapes come in through away(key, ...) (the side turned from the light, a cloud over the moon),
+       and give '' in comic.
+     In 'comic' all of it hands back exactly what it was given, so today's drawings are byte for byte the same
+     (tools/look_check.cjs compares every drawing with weekly's). A hat Gully wears keeps its own colours (<!--wear-->).
+     The tokens are the noir study's (mocks/noir-art.js and briefs/pending/noir-art-study.md on main), the same values
+     Villain Files' css/files.css carries as CSS tokens, so the whole-game pass lifts both into one place. */
+  const TOK = { night: '#0c1124', panel: '#18203f', dusk: '#2b2160', band: '#070a16', pink: '#ff3d9a', pinkHi: '#ff9ccf', teal: '#2fe3d3', tealHi: '#c4fff8',
+    sodium: '#ffb347', window: '#ffcf6b', shade: '#3b3a7a', shade2: '#201f50', lit: '#efe6f6', drop: '#05070f' };
+  const KEEP = new Set(['#ffd23f', '#ffc21a', '#ffc93a', '#fff3b8', '#f2a81d', '#c9850e', '#7a4a00', '#f2c230', '#ffe9a3']);   // loot and gold stay gold
+  const LOOKS = {
+    comic: { name: 'comic' },
+    noir: {
+      name: 'noir', tok: TOK, hatch: true, ink: 8, inkKinds: ['gully'], stars: 22,
+      maps: {
+        // Gully and his bin: today's colour -> its job in the noir light
+        gully: {
+          '#e9ebf2': TOK.lit, '#a3a8c4': '#9790c8', '#ff8a50': TOK.teal, '#c9c2f0': TOK.pinkHi, '#8a91ad': TOK.pinkHi, '#8c91ad': '#5d5aa0',
+          '#4a5066': '#3f4472', '#15121d': OUT, '#2c3245': TOK.shade2, '#6b7290': '#5753a3', '#3d3a4c': '#24224a', '#e6e8ef': '#8f86c4',
+          '#d98a92': '#c25a86', '#b8656f': '#6e2c58', '#d39a17': '#7a4a10', '#fff0b0': TOK.pinkHi, '#4b2f7a': '#1d5d74',
+          '#2b4a40': '#2a5a66', '#172a23': '#163e49', '#41705f': TOK.pink, '#20382f': '#1d4955', '#122019': '#0f2f39', '#3a6253': '#3a7584',
+          '#5f907d': TOK.pinkHi, '#22382f': '#163e49', '#1a1424': '#0b0f1c', '#d8362a': '#c8264a', '#a22216': '#5e0f2c', '#f1d9c8': '#e9c9d8',
+        },
+        // the gull that crosses the moon
+        gull: { '#e9ebf2': TOK.lit, '#c9cde0': '#cfc8ec', '#8a91ad': '#9790c8', '#2c3245': '#5d5aa0' },
+        // the home's sky: the moon cooler, its shadow indigo, the rays lavender, the dots navy
+        sky: { '#3a2c5e': '#1b2350', '#ffb36b': '#9c8cff', '#fff4d0': '#f4f0e2', '#e8cf8f': '#cdc6ad', '#c9ae6e': '#7d7aa6', '#d9c288': '#bfb79c', '#ffcf8a': '#cfc6ff', '#ffe9b0': '#e8e4ff' },
+        // the night town: buildings in night blue, roof edges a dim teal, windows sodium
+        city: { '#1d1630': '#111840', '#ff8a50': '#1f6f86', '#140f22': '#0a0f2a', '#ffd977': TOK.window, '#2c2348': '#1b2350', '#100c1a': '#0a0f2c', '#241c3a': '#1b2350' },
+      },
+      // the crew (Gold, Quill, Granite) only peek round the bin on the home: their rim goes teal and every other colour
+      // takes a tenth of the dusk, no more, so they read at a glance; their own hand-lit noir comes in their own stage
+      tint: { crew: h => h === '#ff8a50' || h === '#ff7a45' ? TOK.teal : KEEP.has(h) ? h : mixc(h, TOK.dusk, .1) },
+      away: {
+        // Gully's belly, turned from the sign, in hard shadow with hatching in the deepest part; a pink key along his back
+        'gully.body': id => `<path d="M100 256C180 246 250 232 320 196V262H100Z" fill="${TOK.shade}"/><path d="M200 262C240 246 280 230 320 214V262Z" fill="url(#${id}d)" opacity=".5"/><path d="M178 116C196 104 212 96 232 96" fill="none" stroke="${TOK.pinkHi}" stroke-width="5"/>`,
+        // teal under his beak, from the street behind
+        'gully.beak': () => `<path d="M310 89L350 90" stroke="${TOK.teal}" stroke-width="2.5"/>`,
+        // (a bank of cloud across the moon was tried and taken out: Rory, 3 Dec, "that clouds behind his head not too
+        // great either". The moon stays clean behind Gully's head.)
+      },
+    },
+  };
+  let LOOK = LOOKS.comic;
+  const HATCH = id => `<pattern id="${id}" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-38)"><path d="M0 4.5H9" stroke="${OUT}" stroke-width="2.6"/></pattern>`;
+  function relight(kind, svg) {
+    if (!LOOK.maps) return svg;
+    const m = LOOK.maps[kind] || {}, f = LOOK.tint && LOOK.tint[kind];
+    const swap = t => t.replace(/#[0-9a-fA-F]{6}\b/g, h => { const k = h.toLowerCase(); return m[k] || (f ? f(k) : h); });
+    let out = svg.split(/(<!--wear-->[\s\S]*?<!--\/wear-->)/).map(t => t.startsWith('<!--wear-->') ? t : swap(t)).join('');
+    if (LOOK.ink && LOOK.inkKinds.includes(kind)) out = out.split(/(<!--wear-->[\s\S]*?<!--\/wear-->)/).map(t => t.startsWith('<!--wear-->') ? t : t.replace(/stroke-width="7"/g, `stroke-width="${LOOK.ink}"`)).join('');
+    return out;
+  }
+  const away = (k, ...a) => (LOOK.away && LOOK.away[k] ? LOOK.away[k](...a) : '');
+  // ART.look('noir') sets the light; ART.look() says which; ART.withLook('noir', () => ...) lights one piece of work
+  function look(name) { if (name) LOOK = LOOKS[name] || LOOKS.comic; return LOOK.name; }
+  function withLook(name, fn) { const was = LOOK; LOOK = LOOKS[name] || LOOKS.comic; try { return fn(); } finally { LOOK = was; } }
   // comic starburst path
   function burstPath(cx, cy, ro, ri, n, jitter = 0, seed = 1) {
     const r = rng(seed); let d = '';
@@ -193,7 +255,7 @@
     const HEAD = 'M190 98C184 72 188 48 206 34L270 24C286 28 298 42 304 58L306 74C302 90 292 100 280 106C254 116 216 114 190 98Z';
     const WING = 'M170 120C204 124 236 150 242 188C246 210 232 224 208 226L122 228L54 238L72 224L46 220L78 210L62 200L104 196C112 164 134 132 170 120Z';
     const BIN = 'M84 282H316L302 420H98Z';
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${v}" width="${w}" height="${h}" aria-hidden="true"><defs>${HT(id + 'd')}
+    return relight('gully', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${v}" width="${w}" height="${h}" aria-hidden="true"><defs>${HT(id + 'd')}
 <clipPath id="${id}b"><path d="${BODY}"/></clipPath><clipPath id="${id}h"><path d="${HEAD}"/></clipPath><clipPath id="${id}w"><path d="${WING}"/></clipPath><clipPath id="${id}k"><path d="${BIN}"/></clipPath></defs>
 ${part === 'bird' ? '' : `<ellipse cx="200" cy="432" rx="176" ry="9" fill="${OUT}" opacity=".55"/>`}
 <g stroke="${OUT}" stroke-linejoin="round" stroke-linecap="round">
@@ -222,7 +284,7 @@ ${part === 'bird' ? '' : ` <path d="${BIN}" fill="#2b4a40" stroke-width="7"/>
  <g clip-path="url(#${id}b)" stroke="none">
   <path d="M250 104C298 132 304 206 260 240H186C236 216 256 166 250 104Z" fill="#a3a8c4"/>
   <path d="M250 104C298 132 304 206 260 240H186C236 216 256 166 250 104Z" fill="url(#${id}d)" opacity=".35"/>
-  <path d="M290 140C298 168 294 202 270 226" fill="none" stroke="#ff8a50" stroke-width="5"/>
+  <path d="M290 140C298 168 294 202 270 226" fill="none" stroke="#ff8a50" stroke-width="5"/>${away('gully.body', id)}
  </g>
  <path d="${BODY}" fill="none" stroke-width="7"/>
  <path d="M226 170q8 6 16 0M212 192q8 6 16 0M238 206q8 6 16 0" fill="none" stroke="#8c91ad" stroke-width="2.5"/>
@@ -248,11 +310,11 @@ ${part === 'bird' ? '' : ` <path d="${BIN}" fill="#2b4a40" stroke-width="7"/>
  <path d="M300 80L350 80C358 82 358 90 352 92L306 90Z" fill="#d39a17" stroke-width="5"/>
  <path d="M298 58L352 66C366 68 374 76 370 90C364 82 358 80 352 80L300 80Z" fill="#f2c230" stroke-width="5"/>
  <path d="M306 66L348 71" stroke="#fff0b0" stroke-width="3"/>
- <circle cx="347" cy="86" r="4.5" fill="#d8342a" stroke="none"/>
+ <circle cx="347" cy="86" r="4.5" fill="#d8342a" stroke="none"/>${away('gully.beak')}
  ${shadesC(id)}
  <path d="M210 36Q262 32 308 46" fill="none" stroke-width="8"/>
  ${hat ? hatOn(hat, id) : '<path d="M246 18L254 36M256 16L264 34" fill="none" stroke-width="3.5"/>'}`}
-</g></svg>`;
+</g></svg>`);
   }
 
   /* ---------- Gully's crew: Gold, Granite and Quill (art pass, Rory's picks, 2 Dec 2026) ----------
@@ -674,26 +736,26 @@ ${o.shadow === false ? '' : `<ellipse cx="216" cy="342" rx="138" ry="8" fill="${
   function stars(seed, n, w, h) { const r = rng(seed); let s = ''; for (let i = 0; i < n; i++) s += `<circle cx="${Math.round(r() * w)}" cy="${Math.round(r() * h)}" r="${(r() * 1.6 + .5).toFixed(1)}" fill="#e9e0ff" opacity="${(r() * .55 + .2).toFixed(2)}"/>`; return s; }
   function homeSky() {
     const id = uid('hs');
-    return `<svg xmlns="http://www.w3.org/2000/svg" class="abs" style="left:0;top:0" width="1180" height="820" viewBox="0 0 1180 820" aria-hidden="true"><defs>${HT(id + 'd', 2.2, 9, '#3a2c5e', 20)}
+    return relight('sky', `<svg xmlns="http://www.w3.org/2000/svg" class="abs" style="left:0;top:0" width="1180" height="820" viewBox="0 0 1180 820" aria-hidden="true"><defs>${HT(id + 'd', 2.2, 9, '#3a2c5e', 20)}
  <radialGradient id="${id}m" cx=".35" cy=".35"><stop offset="0" stop-color="#fff4d0"/><stop offset="1" stop-color="#e8cf8f"/></radialGradient>
  <linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="1"/></linearGradient>
  <mask id="${id}k"><rect width="1180" height="820" fill="url(#${id}f)"/></mask></defs>
- ${stars(5, 70, 1180, 520)}
+ ${stars(5, LOOK.stars || 70, 1180, 520)}
  <rect width="1180" height="820" fill="url(#${id}d)" mask="url(#${id}k)" opacity=".8"/>
  <g transform="translate(300 372)">${rays(0, 0, 440, 22, '#ffb36b', .07, 9)}</g>
  <circle cx="300" cy="372" r="96" fill="url(#${id}m)" stroke="${OUT}" stroke-width="5"/>
  <path d="M340 285A96 96 0 0 1 320 466A106 106 0 0 0 340 285Z" fill="#c9ae6e"/>
- <circle cx="262" cy="330" r="13" fill="#d9c288"/><circle cx="318" cy="414" r="9" fill="#d9c288"/><circle cx="246" cy="392" r="7" fill="#d9c288"/><circle cx="330" cy="330" r="6" fill="#d9c288"/>
-</svg>`;
+ <circle cx="262" cy="330" r="13" fill="#d9c288"/><circle cx="318" cy="414" r="9" fill="#d9c288"/><circle cx="246" cy="392" r="7" fill="#d9c288"/><circle cx="330" cy="330" r="6" fill="#d9c288"/>${away('sky.moon')}
+</svg>`);
   }
   function nightCity() {
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 300" width="1180" height="300" aria-hidden="true">
+    return relight('city', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 300" width="1180" height="300" aria-hidden="true">
  ${blocks({ x0: -10, x1: 1190, base: 240, minH: 70, maxH: 170, minW: 60, maxW: 110, fill: '#1d1630', top: '#ff8a50', side: '#140f22', win: '#ffd977', lit: .2, seed: 7 })}
  <path d="M840 240V70L860 36L880 70V240Z" fill="#1d1630" stroke="#ff8a50" stroke-width="2"/>
  <path d="M1010 240V120H1090V100H1100V240" fill="#1d1630"/><path d="M1020 120L1060 56H1120" fill="none" stroke="#2c2348" stroke-width="7"/><path d="M1100 56V96" stroke="#2c2348" stroke-width="3"/>
  <rect y="236" width="1180" height="64" fill="#100c1a"/>
  <path d="M0 258H1180M0 280H1180" stroke="#241c3a" stroke-width="3" stroke-dasharray="44 26"/>
-</svg>`;
+</svg>`);
   }
 
   /* ---------- lettering (Russo One: logo and one-word hits only) ---------- */
@@ -791,5 +853,104 @@ ${o.shadow === false ? '' : `<ellipse cx="216" cy="342" rx="138" ry="8" fill="${
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="${size}" height="${size}"><defs><radialGradient id="ai" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#4b2f7a"/><stop offset="1" stop-color="#140f1f"/></radialGradient></defs><rect width="512" height="512" fill="url(#ai)"/><g transform="translate(-330 64) scale(2.1)">${g}</g></svg>`;
   }
 
-  window.ART = { OUT, I, gully, gold, granite, quill, kaijuSVG, KJ, palette, building, TOWN, arenaBack, homeSky, nightCity, logo, bigW, bigL, shield, CARD, burstPath, appIcon, rng };
+  /* ---------- the home's atmosphere (brief 11, ruled 2 Dec; built with brief 15's noir home, 3 Dec 2026) ----------
+     Lifted from mocks/atmos-make.cjs on main (the layers, CSS and timings Rory saw on the mock), leaving out the
+     searchlight, the chip van and the haar, as ruled. Each piece is lit by the LOOK like everything else.
+     homeAtmos(vb) -> { sky, city, peeks, props }:
+     - sky (the same 1180 x 820 frame as homeSky()): the twinkles, the moon's halo and slow rays, and the gull;
+     - city (the same 1180 x 300 frame as nightCity()): window overlays on nightCity()'s own windows (same blocks, seed 7);
+     - peeks (Gully's own box, vb): the crew round the bin and Grumblor's eyes, behind the bin; front: Gold in front of it;
+     - props (Gully's own box, noir only): our chip-shop sign (a picture, no letters). The home's lights are the moon and it. */
+  const sparkle4 = (x, y, r) => `<path d="M${f1(x)} ${f1(y - r)}L${f1(x + r * .25)} ${f1(y - r * .25)}L${f1(x + r)} ${f1(y)}L${f1(x + r * .25)} ${f1(y + r * .25)}L${f1(x)} ${f1(y + r)}L${f1(x - r * .25)} ${f1(y + r * .25)}L${f1(x - r)} ${f1(y)}L${f1(x - r * .25)} ${f1(y - r * .25)}Z"/>`;
+  // twinkles only in open sky: never in the logo's or the bubble's box (landscape, and portrait's shifted sky too)
+  const ATMOS_KEEPOUT = [[14, 8, 400, 126], [30, 140, 376, 160], [196, 268, 208, 208], [200, 220, 270, 100], [450, 400, 420, 170]];
+  function twinkles(n) {
+    const r = rng(11); let s = '', k = 0, tries = 0;
+    while (k < n && tries++ < 4000) {
+      const x = r() * 600, y = r() * 560, q = r();
+      if (ATMOS_KEEPOUT.some(([x0, y0, w, h]) => x > x0 - 6 && x < x0 + w + 6 && y > y0 - 6 && y < y0 + h + 6)) continue;
+      s += `<g class="tw" style="--d:${f1(-r() * 6)}s;--t:${f1(3.5 + r() * 4)}s">${sparkle4(x, y, 2.6 + q * 3.4)}</g>`; k++;
+    }
+    return s;
+  }
+  function moonGlow() {
+    let r = '';
+    for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, w = .045; r += `<path d="M300 372L${f1(300 + Math.cos(a - w) * 420)} ${f1(372 + Math.sin(a - w) * 420)}L${f1(300 + Math.cos(a + w) * 420)} ${f1(372 + Math.sin(a + w) * 420)}Z"/>`; }
+    return `<g class="rays" fill="#ffcf8a" opacity=".05">${r}</g><circle class="halo" cx="300" cy="372" r="150" fill="url(#atHalo)"/>`;
+  }
+  const gullFly = () => relight('gull', `<g class="gull"><g transform="scale(1.5)" stroke="${OUT}" stroke-linejoin="round" stroke-linecap="round">
+ <path class="w2" d="M-2 0Q-8 -14 -2 -24Q6 -16 8 -2Z" fill="#8a91ad" stroke-width="2.5"/>
+ <path d="M16 0L28 -5L26 1L29 6Z" fill="#c9cde0" stroke-width="2.5"/>
+ <ellipse cx="2" cy="1" rx="17" ry="6.5" fill="#e9ebf2" stroke-width="3"/>
+ <circle cx="-15" cy="-2" r="6" fill="#e9ebf2" stroke-width="3"/><path d="M-20 -2L-30 0L-20 2Z" fill="#f2c230" stroke-width="2"/><circle cx="-16" cy="-3.5" r="1.3" fill="${OUT}" stroke="none"/>
+ <path class="w1" d="M-4 0Q-2 -18 14 -26Q12 -14 26 -16Q16 -6 10 2Z" fill="#c9cde0" stroke-width="3"/><path d="M14 -26Q12 -14 26 -16L22 -12Q14 -14 15 -22Z" fill="#2c3245" stroke="none"/></g></g>`);
+  // nightCity()'s own windows: the same blocks and seed, so a light that changes is a real window of a real building
+  function windowSlots() {
+    const r = rng(7); let x = -10; const out = [];
+    while (x < 1190) {
+      const w = Math.round(60 + r() * 50), h = Math.round(70 + r() * 100), y = 240 - h;
+      for (let wy = y + 20; wy < 240 - 18; wy += 26) for (let wx = x + 9; wx < x + w - 26; wx += 20) out.push({ x: wx, y: wy, lit: r() < .2 });
+      x += w + Math.round(r() * 10);
+    }
+    return out;
+  }
+  function winOverlays() {
+    const r = rng(19); let s = '';
+    windowSlots().forEach(o => { if (o.lit || r() < .25) s += `<rect class="win${o.lit ? ' off' : ''}" x="${o.x}" y="${o.y}" width="9" height="13" fill="${o.lit ? '#1d1630' : '#ffd977'}"/>`; });
+    return s;
+  }
+  const inner = svg => { const open = svg.match(/^<svg[^>]*>/)[0]; return svg.slice(open.length, svg.lastIndexOf('</svg>')); };
+  // the crew pop their heads round the bin, ALL AT ONE SCALE (Rory, 3 Dec: "Scales off": the crew were the wrong size next
+  // to Gully and the bin). At their true size (the art pass's units) the goat and the golem are bigger than the bin they
+  // hide behind, so every head is drawn at CREW_K of it: each comes out about the size of Gully's own head.
+  // crop: the head in the drawing's own units; (X, Y): where the crop's top-left sits when shown, in Gully's box;
+  // (dx, dy): how far it is moved to hide; flip: he faces left; clipY: a line he hides below (the lid, the street)
+  const CREW_K = .62;
+  // the crew are off the home for now (Rory, 3 Dec: "Let's just keep gully only for now"): true brings them back
+  const CREW_ON_HOME = false;
+  const crewHead = (cls, art, [cx, cy, cw, ch], X, Y, dx, dy, flip = false, clipY = 0) => {
+    const k = CREW_K, sx = flip ? X + (cx + cw) * k : X - cx * k, sy = Y - cy * k;
+    const g = `<g class="peek ${cls}" style="--hx:${f1(sx + dx)}px;--hy:${f1(sy + dy)}px;--sx:${f1(sx)}px;--sy:${f1(sy)}px"><g transform="scale(${flip ? -k : k} ${k})"><clipPath id="c-${cls}"><rect x="${cx}" y="${cy}" width="${cw}" height="${ch}"/></clipPath><g clip-path="url(#c-${cls})">${inner(art)}</g></g></g>`;
+    return clipY ? `<clipPath id="cl-${cls}"><rect x="-300" y="-300" width="1000" height="${clipY + 300}"/></clipPath><g clip-path="url(#cl-${cls})">${g}</g>` : g;
+  };
+  const crewArt = () => ({ gold: relight('crew', gold(420, undefined, { lit: false, shadow: false })), quill: relight('crew', quill(300, undefined, { perch: false, pot: false })), granite: relight('crew', granite(360)) });
+  const GOLD_HEAD = [230, -24, 180, 230], QUILL_HEAD = [140, 60, 160, 120], GRANITE_HEAD = [100, 96, 160, 110];
+  // our sign: a poke of chips and a fish in neon tube (one chip's tube flickers now and then), on a bracket left of the bin
+  function propSign() {
+    const tube = (d, c, core, cls = '') => `<path class="${cls}" d="${d}" fill="none" stroke="${c}" stroke-width="5"/><path class="${cls}" d="${d}" fill="none" stroke="${core}" stroke-width="1.8"/>`;
+    const glow = (d, c) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="11" opacity=".75" filter="url(#atGlow)"/>`;
+    const poke = 'M-6 334H34L28 352H0Z', chips = ['M4 334L0 318', 'M14 334V314'], dead = 'M24 334L28 318', fish = 'M40 336C48 326 64 326 72 336C64 346 48 346 40 336Z', tail = 'M72 336L82 328V344Z';
+    return `<g class="light-sign" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M-40 292H66M-8 292V304M58 292V304" fill="none" stroke="${OUT}" stroke-width="5"/>
+ <rect x="-18" y="302" width="104" height="56" rx="5" fill="#0d0a1f" stroke="${OUT}" stroke-width="4"/>
+ ${[poke, ...chips].map(d => glow(d, TOK.pink)).join('')}${[fish, tail].map(d => glow(d, TOK.teal)).join('')}
+ ${tube(poke, TOK.pink, TOK.pinkHi)}${chips.map(d => tube(d, TOK.pink, TOK.pinkHi)).join('')}
+ <g class="flick">${glow(dead, TOK.pink)}${tube(dead, TOK.pink, TOK.pinkHi)}</g>
+ ${tube(fish, TOK.teal, TOK.tealHi)}${tube(tail, TOK.teal, TOK.tealHi)}<circle cx="47" cy="335" r="2" fill="${TOK.tealHi}"/></g>`;
+  }
+  function homeAtmos(vb = '0 0 400 440') {
+    const noirOn = LOOK.name === 'noir';
+    const sky = relight('sky', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 820" width="1180" height="820" aria-hidden="true"><defs>
+ <radialGradient id="atHalo"><stop offset=".6" stop-color="#ffe9b0" stop-opacity="0"/><stop offset=".66" stop-color="#ffe9b0" stop-opacity=".55"/><stop offset="1" stop-color="#ffb36b" stop-opacity="0"/></radialGradient>
+ <clipPath id="atKeep"><path class="keep" clip-rule="evenodd" d="M-4000 -4000H6000V6000H-4000Z"/></clipPath></defs>
+ <g clip-path="url(#atKeep)"><g class="L-stars">${moonGlow()}</g><g class="L-stars" fill="#fff6d8">${twinkles(noirOn ? 14 : 34)}</g><g class="L-gull">${gullFly()}</g></g></svg>`);
+    const city = relight('city', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 300" width="1180" height="300" aria-hidden="true"><g class="L-windows">${winOverlays()}</g></svg>`);
+    const C = CREW_ON_HOME ? crewArt() : null;
+    const peeks = `<svg class="peeks" xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" aria-hidden="true"><defs><clipPath id="pk"><path d="M-200 -200H700V432H-200Z"/></clipPath></defs>
+ <g class="L-eyes eyes" transform="translate(356 214)"><ellipse cx="0" cy="0" rx="40" ry="16" fill="#d8ff6b" opacity=".18"/><g class="lid"><path d="M-22 -3L-6 -6L-8 3L-20 3Z" fill="#d8ff6b"/><path d="M22 -3L6 -6L8 3L20 3Z" fill="#d8ff6b"/></g></g>
+ ${CREW_ON_HOME ? `<g class="L-crew" clip-path="url(#pk)">
+ ${crewHead('p-gold', C.gold, GOLD_HEAD, 300, 262, -105, 0)}
+ ${crewHead('p-quill', C.quill, QUILL_HEAD, 296, 186, 0, 90, false, 262)}
+ ${crewHead('p-granite', C.granite, GRANITE_HEAD, 4, 360, 95, 0, true)}
+ </g>` : ''}</svg>`;
+    const front = !CREW_ON_HOME ? '' : `<svg class="peeks front" xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" aria-hidden="true"><defs><clipPath id="pkF"><path d="M-200 -200H700V436H-200Z"/></clipPath></defs>
+ <g class="L-crew" clip-path="url(#pkF)">${crewHead('p-gold-front', C.gold, GOLD_HEAD, 118, 300, 0, 150)}</g></svg>`;
+    const props = noirOn ? `<svg class="props" xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" aria-hidden="true"><defs>
+ <filter id="atGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter></defs>
+ ${propSign()}
+ <g stroke-linecap="round" opacity=".8"><path d="M-4 436h14M20 438h8M44 436h12" stroke="${TOK.pinkHi}" stroke-width="3"/></g></svg>` : '';
+    return { sky, city, peeks, front, props };
+  }
+
+  window.ART = { OUT, I, look, withLook, LOOKS, TOK, relight, homeAtmos, gully, gold, granite, quill, kaijuSVG, KJ, palette, building, TOWN, arenaBack, homeSky, nightCity, logo, bigW, bigL, shield, CARD, burstPath, appIcon, rng };
 })();

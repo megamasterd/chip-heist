@@ -13,7 +13,7 @@
   const LEVEL_IDS = ['blends', 'sh', 'vowel', 'magic', 'rvowel', 'big', 'tricky', 'mine'];
   const DEFAULTS = {
     chips: 0, earned: 0, streak: 0, last: '', level: 'sh', mine: '',
-    size: 1, wide: false, speed: 1, voice: '', vVol: 1, fxVol: .8, motion: 'auto', showBlends: false,
+    size: 1, wide: false, speed: 1, voice: '', vVol: 1, fxVol: .8, music: true, mVol: .35, motion: 'auto', showBlends: false,
   };
   const S = Object.assign({}, DEFAULTS);
   const read = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };

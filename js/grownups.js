@@ -109,6 +109,8 @@
   <label>Voice volume <input type="range" id="vvol" min="0.2" max="1.5" step="0.05" value="${S.vVol}"></label>
   <label>Effects volume <input type="range" id="fxvol" min="0" max="1.2" step="0.05" value="${S.fxVol}"></label>
   <div class="row"><button class="btn small" id="testFx">Hear an effect</button></div>
+  <label>Music volume <input type="range" id="mvol" min="0" max="1" step="0.05" value="${S.mVol == null ? .35 : S.mVol}"></label>
+  <p class="hint">The music plays on the home only, after a tap there. The ♪ button on the home turns it off and on.</p>
   <p>Gully never talks: he squawks, and his lines are on screen. Right and wrong answers are sound effects. The voice only says the words to hear.</p>`;
       const sn = () => { $('#speedN').textContent = S.speed === 1 ? 'As recorded' : S.speed < 1 ? 'Slower' : 'Quicker'; };
       sn();
@@ -118,6 +120,7 @@
       $('#test').onclick = () => AUDIO.seq([() => AUDIO.word('ship'), 300, () => AUDIO.sentence('ship')]);
       $('#vvol').oninput = e => { S.vVol = +e.target.value; save(); AUDIO.applyVolumes(); };
       $('#fxvol').oninput = e => { S.fxVol = +e.target.value; save(); AUDIO.applyVolumes(); };
+      $('#mvol').oninput = e => { S.mVol = +e.target.value; save(); AUDIO.applyVolumes(); };
       $('#testFx').onclick = () => { AUDIO.play('hit'); setTimeout(() => AUDIO.squawk(), 500); };
     }
     if (tab === 'credits') {
@@ -129,6 +132,7 @@
   <p><b>Lexend</b> font by The Lexend Project Authors. SIL Open Font Licence 1.1.</p>
   <p><b>Russo One</b> font by Jovanny Lemonad. SIL Open Font Licence 1.1.</p>
   <p><b>Phaser</b> game engine by Phaser Studio (Photon Storm). MIT Licence.</p>
+  <p><b>Home music.</b> Night heist: our own, made in code.</p>
   <p>The licence texts travel with the game, in its fonts and lib folders.</p>
   </div>
   <h3>Privacy</h3>

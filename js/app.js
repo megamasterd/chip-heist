@@ -67,6 +67,10 @@
   let current = '', tok = 0;
   function show(name, html, top = '') {
     AUDIO.stop();
+    // the home's moving layers and its music belong to the home only (brief 11): another screen stops the timers and fades
+    // the tune (0.6 s), so it never plays under the story's voice or a game
+    if (window.ATMOS) ATMOS.stop();
+    if (name !== 'home' && AUDIO.music) AUDIO.music.stop(.6);
     FX.arena && FX.arena.unmount();
     FX.clear && FX.clear();
     current = name; tok++;
@@ -100,6 +104,9 @@
     const shieldCol = ['#6f5f9a', '#3f7a35', '#7b4fa6', '#ffd23f', '#ff4f3a'][r.i];
     return `<span class="rank">${ART.shield(40, shieldCol, r.i >= 3 ? '#ff4f3a' : '#ffd23f')}<span><b>${esc(r.name)}</b><span class="bar"><i style="width:${Math.round(r.pct * 100)}%"></i></span><small>${r.next ? `${r.need} to ${esc(r.next)}` : 'Top rank'}</small></span></span>`;
   }
+  // the home's look (brief 15): noir, as Rory ruled for the whole game; ?look=comic shows today's comic look to compare
+  const HOME_LOOK = () => (/[?&]look=comic/.test(location.search) ? 'comic' : 'noir');
+  const NOTE = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 30V9L33 5V26" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><ellipse cx="10.5" cy="30" rx="6" ry="4.6" fill="currentColor" stroke="#0b0710" stroke-width="2"/><ellipse cx="28.5" cy="26" rx="6" ry="4.6" fill="currentColor" stroke="#0b0710" stroke-width="2"/></svg>`;
   function home(line) {
     const st = STORE.liveStreak();
     const wk = WEEK.cur;
@@ -117,20 +124,32 @@
       ${wk.imposter === false ? '' : `<button class="step imp-step${!story ? ' locked' : ''}" id="stImp"><span class="num">3</span><span class="st"><b>The Imposter</b><small>${story ? 'Find the pigeon’s swaps. 6 cases.' : 'Read the story first.'}</small></span><span class="go">${story ? 'Play' : I.lock}</span></button>`}
       <button class="step${open && !beaten ? ' next' : ''}${!open ? ' locked' : ''}${beaten ? ' done' : ''}" id="stBoss"><span class="num">4</span><span class="st"><b>Boss of the week</b><small>${beaten ? 'Beaten. Week complete.' : open ? 'Grumblor is awake. Every word, spelled whole.' : `Get ${need} words to wake Grumblor. ${got} got.`}</small></span><span class="go">${beaten ? `${tick}<span>Fight again</span>` : open ? 'Fight' : I.lock}</span></button>
     </div>` : '';
-    show('home', `<div class="home wkhome${past ? ' past' : ''}">
+    // every drawing on the home is lit by the home's look (ART.LOOK), and the atmosphere (brief 11) comes with them.
+    // Gully's bin is drawn on its own and stays still; only Gully, on top of it, idles (Rory, 3 Dec 2026)
+    const lookName = HOME_LOOK();
+    const D = ART.withLook(lookName, () => {
+      const hat = STORE.shop.wear.gully;
+      const gs = ART.gully(430, undefined, { hat, part: 'bird' }), vb = (gs.match(/viewBox="([^"]+)"/) || [])[1];
+      return { sky: ART.homeSky(), city: ART.nightCity(), gully: gs, bin: ART.gully(430, undefined, { hat, part: 'bin' }), at: ART.homeAtmos(vb) };
+    });
+    show('home', `<div class="home wkhome${past ? ' past' : ''}${lookName === 'noir' ? ' noir' : ''}">
   <div class="bgnight"></div>
-  <div class="sky">${ART.homeSky()}</div>
-  <div class="city">${ART.nightCity()}</div>
+  <div class="sky">${D.sky}</div>
+  <div class="city">${D.city}</div>
+  <div class="sky atmos">${D.at.sky}</div>
+  <div class="city atmos">${D.at.city}</div>
+  <div class="rain" aria-hidden="true"></div>
   <div class="left">
     <div class="logo">${ART.logo()}</div>
     <div class="bubble" id="bubble">${esc(bubble)}<svg class="tail" width="44" height="40" viewBox="0 0 44 40" aria-hidden="true"><path d="M2 0L40 0L30 38Z" fill="#efe6d2" stroke="#0b0710" stroke-width="4" stroke-linejoin="round"/><path d="M0 0H44" stroke="#efe6d2" stroke-width="8"/></svg></div>
-    <div class="gully" id="homeGully"><div class="still">${ART.gully(430, undefined, { hat: STORE.shop.wear.gully, part: 'bin' })}</div><div class="sprite">${ART.gully(430, undefined, { hat: STORE.shop.wear.gully, part: 'bird' })}</div></div>
+    <div class="gully" id="homeGully">${D.at.props}<div class="still">${D.at.peeks}${D.bin}${D.at.front}</div><div class="sprite">${D.gully}</div></div>
   </div>
   <div class="right">
     <div class="hud">
       ${pill()}
       ${rankChip()}
       <span class="pill" aria-label="${st} day${st === 1 ? '' : 's'} in a row">${I.flame}<b>${st}</b></span>
+      <button class="pill music${S.music !== false ? ' on' : ''}" id="musicBtn" aria-label="Music" aria-pressed="${S.music !== false}">${NOTE}</button>
       <button class="btn small hold" id="grown" aria-label="Settings: press and hold">${I.lock}<span class="txt">Settings</span><span class="fill"></span></button>
     </div>
     ${steps}
@@ -156,6 +175,17 @@
     // keeping progress (brief 8): once, in Safari on an iPad, after his first round, how to put it on the Home Screen
     if (window.KEEP) setTimeout(() => { if (current === 'home') KEEP.maybeCard(); }, 900);
     $('#homeGully').onclick = () => AUDIO.squawk();
+    // the atmosphere runs while the home shows; the music starts from a tap on the home (never by itself), and comes back
+    // when he returns to the home if it was playing; the ♪ pill turns it off and on (S.music, saved)
+    const hm = $('.home');
+    ATMOS.start(hm);
+    hm.addEventListener('pointerdown', () => AUDIO.music.start());
+    AUDIO.music.home();
+    $('#musicBtn').onclick = () => {
+      S.music = S.music === false; STORE.save();
+      $('#musicBtn').classList.toggle('on', S.music); $('#musicBtn').setAttribute('aria-pressed', String(S.music));
+      if (S.music) AUDIO.music.start(); else AUDIO.music.stop(.4, true);
+    };
     holdToOpen($('#grown'), () => GROWN.open());
   }
 
