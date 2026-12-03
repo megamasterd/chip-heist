@@ -263,6 +263,9 @@
   }
   const jarPaid = () => !!wk().w.jar;
   function payJar() { const { all, w } = wk(); if (w.jar) return false; w.jar = today(); write(all); return true; }
+  // the story's chapter questions (brief 10): five chips for a right answer, the first time each week
+  // (quiz: { <chapter>: the day })
+  function payQuiz(c) { const { all, w } = wk(); const qz = w.quiz || (w.quiz = {}); if (qz[c]) return false; qz[c] = today(); write(all); return true; }
 
   // the words for a Rampage round, each at its own rung: the lowest rungs first, a got word now and then,
   // and, in this week's Rampage, comeback slots for old words (brief 9: comebackPicks below)
@@ -282,7 +285,7 @@
     return shuf(out).map(o => ({ w: o.w, rung: o.back && isGot(o.st) ? TOP : Math.min(TOP, Math.max(2, o.st.rung)), week: o.week, back: !!o.back }));
   }
 
-  window.WEEK = { ready, get cur() { return cur; }, weeks, today, RUNGS, TOP, state, answer, storyRead, storyDone, caught, catchWord, jarPaid, payJar, gotCount, need, bossOpen, bossBeaten, beatBoss, pickRound, isGot, parseW };
+  window.WEEK = { ready, get cur() { return cur; }, weeks, today, RUNGS, TOP, state, answer, storyRead, storyDone, caught, catchWord, jarPaid, payJar, payQuiz, gotCount, need, bossOpen, bossBeaten, beatBoss, pickRound, isGot, parseW };
 })();
 // brief 9's part of WEEK, added here so the export line above stays as other briefs extend it
 Object.defineProperties(window.WEEK, Object.getOwnPropertyDescriptors(window.GCH_WEEK_MORE));

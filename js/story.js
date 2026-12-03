@@ -12,13 +12,17 @@
    - The jar (brief 10, Rory: "Yes, into the jar"): a tap on one of the week's words also catches it. It flies into the
      jar in the top bar and is met on the word ladder (WEEK.catchWord). After Gully reads a paragraph, its words not yet
      caught glow, with a hint under the page number. A full jar (every week's word in the story) pays ten chips, once a
-     week.
+     week. On each page, Next glows once that page's yellow words are all in the jar (a nudge, not a lock).
+   - A question at the end of each chapter (Rory, 3 Dec: "yes questions", and no timer): pick the answer, then tap the
+     line that proves it, Villain Files' way. Next opens into the next chapter once it's done. See "the chapter
+     questions" below.
    - In landscape a small note says it may be easier with the iPad turned round (a tall page of text).
    - Finishing it meets every word (they move on to Build it), opens the week's play, and pays chips. */
 (function () {
   const { $, $$, esc, toast } = G;
   const S = STORE.S, I = ART.I;
   let pages = [], at = 0, tok = 0, reading = false, story = null, week = null;
+  let quiz = {}, looking = -1, textOf = {}; // each chapter's question as it goes; the chapter he's looking back in; line texts
   let helping = -1, face = '', hintOn = false; // the paragraph Gully is reading because he asked (-1: none); Gully's face, drawn once; the first-visit hint
   const HELP = "Struggling? I'll do this bit.", HINT = "Struggling? Tap me beside a bit, and I'll do it.";
   let got = new Set(), inStory = []; // the jar: the week's words caught, and the week's words the story has in it
@@ -47,6 +51,8 @@
     inStory = week.words.filter(w => story.chapters.some(ch => ch.items.some(it => it.text && it.text.split(' ').some(tk => weekWord(tk) === w))));
     face = ART.gully(46, '172 16 180 116'); // his head, shades and beak
     helping = -1;
+    quiz = {}; looking = -1; textOf = {};
+    story.chapters.forEach(ch => ch.items.forEach(it => { if (it.text !== undefined) textOf[it.line] = it.text; }));
     // the hint is for his first visit only (Rory: keep the help discreet); kept on this iPad, like the rest
     try { hintOn = !localStorage.getItem('gullyHelpHint'); if (hintOn) localStorage.setItem('gullyHelpHint', '1'); } catch (e) { hintOn = false; }
     G.show('story', `<div class="rd">
@@ -54,19 +60,29 @@
     <span class="rdbtns"><span class="rdjar" id="rdJar" role="status"><span class="jarpic" id="rdJarPic"></span><span class="jartxt"><b id="rdJarN"></b><small>words caught</small></span></span></span></div>
   <div class="rdturn" id="rdTurn" hidden><span>Easier to read? Turn the iPad round.</span><button class="btn small" id="rdTurnX">OK</button></div>
   <div class="rdpage" id="rdPage"></div>
-  <div class="rdnav"><button class="btn big" id="rdPrev">${I.back} Back</button><span class="rdmid"><span class="rdpn" id="rdPn"></span><span class="rdtips"><span class="rdtip soft" id="rdHint"><span class="tipface" aria-hidden="true">${face}</span><span>${esc(HINT)}</span></span><span class="rdtip" id="rdTip">Tap the glowing words to catch them.</span></span></span><button class="btn hot big" id="rdNext">Next</button></div>
+  <div class="rdnav"><button class="btn big" id="rdPrev">${I.back} Back</button><span class="rdmid"><span class="rdpn" id="rdPn"></span><span class="rdtips"><span class="rdtip soft" id="rdHint"><span class="tipface" aria-hidden="true">${face}</span><span>${esc(HINT)}</span></span><span class="rdtip" id="rdTip">Tap the glowing words to catch them.</span><span class="rdtip soft" id="rdLook">${esc(QL('look'))}</span></span></span><button class="btn hot big" id="rdNext">Next</button></div>
   <div class="rdpop" id="rdPop" hidden></div>
 </div>`);
     tok = G.tok;
     $('#rdHome').onclick = () => { AUDIO.stop(); AUDIO.play('tap'); G.home(); };
     $('#rdPrev').onclick = () => { hush(); AUDIO.play('tap'); go(at - 1); };
-    $('#rdNext').onclick = () => { hush(); AUDIO.play('tap'); if (at >= pages.length - 1) finish(); else go(at + 1); };
-    // Gully's face beside a paragraph: he reads that one bit (a tap while he's reading it stops him)
+    $('#rdNext').onclick = () => {
+      hush(); AUDIO.play('tap');
+      if (looking >= 0) return go(quizPage(looking)); // he looked again: back to the question
+      const p = pages[at];
+      if (p && p.quiz && !(quiz[p.chap] && quiz[p.chap].step === 'done')) return; // the question first
+      if (at >= pages.length - 1) finish(); else go(at + 1);
+    };
+    // Gully's face beside a paragraph: he reads that one bit (a tap while he's reading it stops him); and the
+    // question's answers, lines and Hear it
     $('#rdPage').addEventListener('click', e => {
-      const b = e.target.closest('.help');
+      const b = e.target.closest('button');
       if (!b) return;
       if (e.detail > 0) b.blur(); // tapped, not keyed: Enter stays Next
-      help(+b.dataset.help);
+      if (b.classList.contains('help')) help(+b.dataset.help);
+      else if (b.classList.contains('rq-opt')) answer(+b.dataset.j);
+      else if (b.classList.contains('rq-line')) prove(+b.dataset.n);
+      else if (b.id === 'rqHear') hearQ();
     });
     let turnSeen = false;
     try { turnSeen = !!sessionStorage.getItem('gullyTurnSeen'); } catch (e) { /* none */ }
@@ -94,7 +110,7 @@
     paginate();
     go(0);
     // re-lay the pages when the iPad turns (the same line stays on screen)
-    onResize = () => { if (G.screen !== 'story' || G.tok !== tok) return removeEventListener('resize', onResize); const h = helping, line = h >= 0 ? h : firstLine(); turn(); paginate(); go(Math.max(0, pages.findIndex(p => p.lines.some(l => l.line === line)))); if (h >= 0) { helping = h; hl(h); mark(); } };
+    onResize = () => { if (G.screen !== 'story' || G.tok !== tok) return removeEventListener('resize', onResize); const h = helping, qz = pages[at] && pages[at].quiz ? pages[at].chap : -1, line = h >= 0 ? h : firstLine(); turn(); paginate(); go(qz >= 0 ? quizPage(qz) : Math.max(0, pages.findIndex(p => p.lines.some(l => l.line === line)))); if (h >= 0) { helping = h; hl(h); mark(); } };
     addEventListener('resize', onResize);
   }
   let onResize = null;
@@ -147,6 +163,7 @@
         if (!fits() && p.lines.length > 1) { p.lines.pop(); pages.push(p); p = { chap: ci, head: '', pic: null, lines: [it] }; }
       });
       if (p.lines.length || p.pic !== null) pages.push(p);
+      if (ch.question) pages.push({ chap: ci, quiz: true, head: '', pic: null, lines: [] }); // its question, after it
     });
     box.style.visibility = '';
   }
@@ -154,13 +171,26 @@
     at = Math.max(0, Math.min(pages.length - 1, i));
     const p = pages[at], box = $('#rdPage');
     box.className = 'rdpage' + (p.pic !== null ? ' withpic' : '');
-    box.innerHTML = pageHTML(p);
+    box.innerHTML = p.quiz ? quizHTML(p.chap) : pageHTML(p);
     $('#rdPop').hidden = true;
-    $('#rdPn').textContent = `Page ${at + 1} of ${pages.length}`;
+    $('#rdPn').textContent = p.quiz ? `Chapter ${p.chap + 1} question` : `Page ${pageNo(at)} of ${pageNo(pages.length - 1)}`;
     $('#rdPrev').disabled = at === 0;
-    $('#rdNext').textContent = at === pages.length - 1 ? 'The end' : 'Next';
-    $('#rdNext').classList.toggle('done', at === pages.length - 1);
+    if (looking >= 0 && (p.quiz || p.chap !== looking)) looking = -1; // back at the question, or gone elsewhere
+    nextBtn();
     glow(-1);
+  }
+  // the story's own page numbers (question pages don't count)
+  const pageNo = i => pages.slice(0, i + 1).filter(p => !p.quiz).length;
+  // Next: shut on a question until it's done; "Back to the question" while he looks again; a nudge (it glows) once
+  // the page's yellow words are all in the jar
+  function nextBtn() {
+    const b = $('#rdNext'), p = pages[at]; if (!b || !p) return;
+    const last = at === pages.length - 1, q = p.quiz ? quiz[p.chap] : null;
+    b.textContent = looking >= 0 ? 'Back to the question' : last ? 'The end' : p.quiz ? 'Next chapter' : 'Next';
+    b.disabled = !!p.quiz && !(q && q.step === 'done');
+    b.classList.toggle('done', last && !b.disabled);
+    const ww = $$('#rdPage .ww');
+    b.classList.toggle('ready', looking < 0 && (p.quiz ? !b.disabled : ww.length > 0 && ww.every(e => e.classList.contains('got'))));
   }
   const firstLine = () => { const p = pages[at]; return p && p.lines.length ? p.lines[0].line : 0; };
   function hl(line) { $$('#rdPage .ln').forEach(l => l.classList.toggle('hl', +l.dataset.line === line)); }
@@ -195,11 +225,87 @@
       b.title = on ? 'Stop' : HELP;
     });
   }
+  /* ---------- the chapter questions (Rory, 3 Dec: "yes questions"; no timer) ----------
+     At the end of each chapter, done the way Villain Files cracks a case: pick the answer from three, then tap the line
+     in the story that proves it. A wrong answer takes him back to the page with the proof to look again (no penalty,
+     no lives); two wrong answers, and the answer and its line are shown. A wrong line: try again; two, and the line is
+     shown. A right answer pays five chips (the first time each week), and only then does Next open into the next
+     chapter. The questions are the week's own (weeks/<id>/story.js, chapter.question: q, a [the right one first],
+     proof, lines); what they say back is the week's quizLines, recorded as sq-<week>-l-<key>. */
+  const QL = k => (story && story.quizLines && story.quizLines[k]) || '';
+  const sayQ = k => AUDIO.line(`sq-${week.id}-l-${k}`, QL(k));
+  const quizPage = c => pages.findIndex(p => p.quiz && p.chap === c);
+  const pageOfLine = n => pages.findIndex(p => p.lines.some(l => l.line === n));
+  function qState(c) {
+    return quiz[c] || (quiz[c] = { step: 'answer', aTries: 0, pTries: 0, right: false, no: [], noLines: [], say: '', sayCls: '', order: G.shuf([0, 1, 2]) });
+  }
+  function quizHTML(c) {
+    const q = story.chapters[c].question, s = qState(c), proofStep = s.step !== 'answer';
+    const opt = j => {
+      const cls = s.no.includes(j) ? ' no' : proofStep && j === 0 ? ' on' : '';
+      return `<button class="rq-opt${cls}" data-j="${j}"${s.no.includes(j) || proofStep ? ' disabled' : ''}>${esc(q.a[j])}</button>`;
+    };
+    const line = n => {
+      const cls = s.noLines.includes(n) ? ' no' : s.step === 'done' && n === q.proof ? (s.shown ? ' right shown' : ' right') : '';
+      return `<button class="rq-line${cls}" data-n="${n}"${s.step !== 'proof' || s.noLines.includes(n) ? ' disabled' : ''}><span class="rq-pg">Page ${pageNo(pageOfLine(n))}</span><span class="rq-lt">${esc(textOf[n])}</span></button>`;
+    };
+    // once the answer is found (or shown), it sits by the question, and the four lines open under it
+    return `<div class="rq" data-chap="${c}">
+  <span class="rq-cap">End of chapter ${c + 1}</span>
+  <p class="rq-q">${esc(q.q)}${proofStep ? ` <span class="rq-ans">${esc(q.a[0])}</span>` : ''}</p>
+  <div class="rq-row"><button class="rq-hear" id="rqHear">${I.speaker}<span>Hear it</span></button><span class="rq-say ${s.sayCls}" id="rqSay">${esc(s.say)}</span></div>
+  ${proofStep ? `<div class="rq-lines">${q.lines.map(line).join('')}</div>` : `<div class="rq-opts">${s.order.map(opt).join('')}</div>`}
+</div>`;
+  }
+  const redraw = c => { if (pages[at] && pages[at].quiz && pages[at].chap === c) { $('#rdPage').innerHTML = quizHTML(c); nextBtn(); } };
+  function tell(c, k, cls) { const s = qState(c); s.say = QL(k); s.sayCls = cls; redraw(c); sayQ(k); }
+  // an answer: the right one opens the lines; a wrong one sends him back to look (twice: the answer is shown)
+  function answer(j) {
+    const c = pages[at].chap, s = qState(c);
+    if (s.step !== 'answer' || s.no.includes(j)) return;
+    hush();
+    if (j === 0) { s.step = 'proof'; s.right = true; AUDIO.play('right'); return tell(c, 'prove', 'go'); }
+    s.aTries++; s.no.push(j); AUDIO.play('wrong');
+    if (s.aTries >= 2) { s.step = 'done'; s.shown = true; s.right = false; tell(c, 'answer', 'ok'); return settle(c); }
+    s.say = QL('look'); s.sayCls = 'no';
+    looking = c;
+    const pg = pageOfLine(story.chapters[c].question.proof);
+    sayQ('look');
+    go(pg);
+  }
+  // a line: the proof ends it; a wrong one, try again (twice: the line is shown)
+  function prove(n) {
+    const c = pages[at].chap, s = qState(c), q = story.chapters[c].question;
+    if (s.step !== 'proof' || s.noLines.includes(n)) return;
+    hush();
+    if (n === q.proof) { s.step = 'done'; AUDIO.play('right'); tell(c, 'proof', 'ok'); return settle(c); }
+    s.pTries++; s.noLines.push(n); AUDIO.play('wrong');
+    if (s.pTries >= 2) { s.step = 'done'; s.shown = true; tell(c, 'shown', 'ok'); return settle(c); }
+    tell(c, 'nope', 'no');
+  }
+  // done: chips for a right answer (once a week), the answer in his log, and Next opens
+  function settle(c) {
+    const s = qState(c), first = s.right && s.aTries === 0 && s.pTries === 0;
+    STORE.logAnswer('story', `${week.id} chapter ${c + 1}`, first, s.aTries + s.pTries + 1, 0, week.id);
+    STORE.stamp();
+    if (s.right && WEEK.payQuiz(c)) { G.addChips(5); AUDIO.chip(); setTimeout(() => toast('Five chips.'), 600); }
+    redraw(c);
+  }
+  // Hear it: the question and its answers, or (finding the proof) what to do and the four lines
+  function hearQ() {
+    const c = pages[at].chap, s = qState(c), q = story.chapters[c].question;
+    hush();
+    const mine = readGen;
+    const parts = s.step === 'answer' ? [() => AUDIO.line(`sq-${week.id}-${c}`, q.q), ...s.order.filter(j => !s.no.includes(j)).flatMap(j => [250, () => AUDIO.line(`sq-${week.id}-${c}-a${j}`, q.a[j])])]
+      : [() => sayQ('prove'), ...q.lines.flatMap(n => [250, () => AUDIO.line(`st-${week.id}-${n}`, textOf[n])])];
+    (async () => { for (const p of parts) { if (mine !== readGen || G.tok !== tok) return; if (typeof p === 'number') await AUDIO.wait(p); else await p(); } })();
+  }
+
   // a keyboard: Enter or the right arrow is Next, the left arrow is Back (unless something else already took the key;
-  // Enter on Gully's face, reached with Tab, asks him for that bit)
+  // Enter on a button in the page, reached with Tab, presses that button: Gully's face, an answer, a line)
   addEventListener('keydown', e => {
     if (G.screen !== 'story' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('#rdPage .help')) return;
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('#rdPage button')) return;
     const b = e.key === 'Enter' || e.key === 'ArrowRight' ? $('#rdNext') : e.key === 'ArrowLeft' ? $('#rdPrev') : null;
     if (!b || b.disabled) return;
     e.preventDefault(); b.click();
@@ -216,8 +322,9 @@
   // under the page number: how to ask Gully (his first visit only), or (while words glow) how to catch them; both keep
   // their room
   function tips(catching) {
-    const t = $('#rdTip'), h = $('#rdHint'); if (!t || !h) return;
-    t.classList.toggle('on', catching); h.classList.toggle('on', !catching && hintOn);
+    const t = $('#rdTip'), h = $('#rdHint'), l = $('#rdLook'); if (!t || !h || !l) return;
+    l.classList.toggle('on', looking >= 0); // a wrong answer sent him here to look again
+    t.classList.toggle('on', catching && looking < 0); h.classList.toggle('on', !catching && looking < 0 && hintOn);
   }
   // a tap on a week's word catches it (once): it flies into the jar and is met on the ladder; a full jar pays
   function catchIt(w, el) {
@@ -226,6 +333,7 @@
     got.add(w.plain);
     $$('#rdPage .ww').forEach(e => { if (e.dataset.ww === w.plain) { e.classList.remove('glow'); e.classList.add('got'); } });
     if (!$$('#rdPage .ww.glow').length) tips(false);
+    nextBtn(); // every yellow word on the page caught: Next glows
     fly(el, () => jar(true));
     if (inStory.every(x => got.has(x.plain)) && WEEK.payJar()) {
       G.addChips(10);

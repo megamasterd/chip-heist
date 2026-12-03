@@ -461,7 +461,35 @@ body.bigtext .side .gullyart, body.bigtext .side .bubble .tail { display: none; 
 .rdnav .rdtip .tipface { flex: none; display: block; width: 22px; }
 .rdnav .rdtip .tipface svg { display: block; width: 100%; height: auto; overflow: hidden; filter: grayscale(1) brightness(.7); }
 .rdnav .btn.big { min-height: 72px; }
+/* the buttons keep their size (a longer label, "Back to the question", never spills); the middle takes what's left */
+.rdnav > .btn { flex: none; }
+.rdnav > .rdmid { flex: 1 1 auto; }
 .rdnav .btn.done { background: linear-gradient(#41e08a 0 50%, #2fbf6f 50%); color: #10261a; }
+/* Next glows once the page's yellow words are in the jar, or the chapter's question is done: a nudge, not a lock */
+.rdnav .btn.ready { box-shadow: 4px 6px 0 var(--out), 0 0 0 5px #8a6d14; }
+@media (prefers-reduced-motion: no-preference) { body:not(.calm) .rdnav .btn.ready { animation: rdready 1.6s ease-in-out infinite; } }
+@keyframes rdready { 50% { box-shadow: 4px 6px 0 var(--out), 0 0 0 9px #5a4710; } }
+/* the chapter question (brief 10): a card on the page, every colour behind the words solid */
+.rq { align-self: stretch; display: flex; flex-direction: column; gap: 10px; padding: 12px 18px; border: 4px solid var(--out); border-radius: 14px; background: var(--panel); box-shadow: 5px 7px 0 var(--out); }
+.rq-ans { display: inline-block; margin-left: .3em; padding: 0 .4em; border: 3px solid var(--ok); border-radius: 8px; background: #1f3b2b; font-size: .8em; line-height: 1.4; }
+.rq-cap { align-self: flex-start; font-size: 18px; font-weight: 700; color: var(--loot-ink, #1a1424); background: var(--loot); border-radius: 6px; padding: 2px 12px; }
+.rq-q { margin: 0; font-size: calc(30px * var(--tb)); font-weight: 700; line-height: 1.3; }
+.rq-row { display: flex; align-items: center; gap: 14px; min-height: 44px; }
+.rq-hear { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 14px; border: 3px solid var(--line); border-radius: 10px; background: var(--panel2); color: var(--soft); font: inherit; font-size: 18px; font-weight: 600; cursor: pointer; }
+.rq-hear svg { width: 22px; height: 22px; }
+.rq-say { font-size: 20px; font-weight: 600; line-height: 1.3; color: var(--soft); }
+.rq-say.go { color: var(--loot); } .rq-say.ok { color: var(--ok); } .rq-say.no { color: var(--miss); }
+.rq-opts, .rq-lines { display: flex; flex-direction: column; gap: 8px; }
+.rq-opt, .rq-line { display: flex; align-items: baseline; gap: 12px; min-height: 48px; padding: 6px 14px; text-align: left; border: 3px solid var(--out); border-radius: 10px; background: var(--panel2); color: var(--ink); font: inherit; cursor: pointer; box-shadow: 3px 4px 0 var(--out); }
+.rq-opt { font-size: calc(24px * var(--tb)); font-weight: 600; line-height: 1.3; }
+.rq-line { font-size: calc(21px * var(--tb)); line-height: 1.4; }
+.rq-pg { flex: none; font-size: 16px; font-weight: 600; color: var(--soft); }
+.rq-opt.on, .rq-line.right { background: #1f3b2b; border-color: var(--ok); color: var(--ink); }
+.rq-line.shown { box-shadow: 0 0 0 4px var(--ok); }
+.rq-opt.no, .rq-line.no { background: #2a2238; border-color: var(--line); color: #8e85a3; box-shadow: none; } /* solid, never faded */
+.rq-opt[disabled], .rq-line[disabled] { cursor: default; }
+.rq-hear:focus-visible, .rq-opt:focus-visible, .rq-line:focus-visible { outline: 3px solid var(--loot); outline-offset: 2px; }
+@media (hover: hover) { .rq-opt:not([disabled]):hover, .rq-line:not([disabled]):hover { background: #3b3057; } }
 .rdpop { position: absolute; z-index: 5; max-width: 520px; display: flex; flex-direction: column; gap: 6px; padding: 14px 20px; border: 4px solid var(--out); border-radius: 10px; background: var(--paper); color: var(--dark); box-shadow: 6px 8px 0 var(--out); }
 .rdpop[hidden] { display: none; }
 .rdpop .pw { font-size: 46px; font-weight: 700; line-height: 1.15; }
