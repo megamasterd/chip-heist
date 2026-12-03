@@ -430,55 +430,9 @@ window.GAMES = {};
     ask();
   }
 
-  /* ================= Villain Files ================= */
-  function files() {
-    G.show('story', `<div class="play"><div class="bgnight"></div>
-  <div class="topbar">${backBtn()}<span class="title">Villain Files</span><span class="tright" style="margin-left:auto">${pill()}</span></div>
-  <div class="body"><div class="board panel"><div><span class="caption">Pick a file.</span></div>
-  <div class="storylist">${W.D.stories.map((s, i) => `<button class="card" data-st="${i}"><span class="ic">${ART.CARD.story}</span><b>${esc(s.title)}</b><span class="tag">${s.lines.length} lines</span></button>`).join('')}</div></div></div></div>`);
-    $$('[data-st]').forEach(b => b.onclick = () => { AUDIO.play('whoosh'); story(+b.dataset.st); });
-  }
-  function story(si) {
-    const st = W.D.stories[si];
-    G.show('story', `<div class="play"><div class="bgnight"></div>
-  <div class="topbar"><button class="btn sq" id="toFiles" aria-label="Back to the stories">${I.back}</button><span class="title">${esc(st.title)}</span><span class="tright" style="margin-left:auto">${pill()}</span></div>
-  <div class="body"><div class="board panel">
-    <div class="row"><button class="btn yel" id="readMe">${I.speaker} Read it to me</button><button class="btn" id="stop">Stop</button><button class="btn" id="prev" aria-label="Back a line">${I.back}</button><button class="btn" id="nxt">Next line</button><button class="btn hot" id="done" style="margin-left:auto">I read it!</button></div>
-    <p class="hint">Tap a word to hear it. <b>Next line</b> moves the yellow bar.</p>
-    <div class="story" id="story">${st.lines.map((s, i) => `<span class="s" data-i="${i}">${s.split(' ').map(w => `<span class="w">${esc(w)}</span>`).join(' ')}</span>`).join(' ')}</div>
-  </div></div></div>`);
-    const tok = G.tok;
-    $('#toFiles').onclick = () => { AUDIO.play('tap'); files(); };
-    AUDIO.preload(st.lines.map((_, i) => `st${si}-${i}`));
-    let cur = 0;
-    const ss = $$('#story .s');
-    const hl = i => { cur = Math.max(0, Math.min(ss.length - 1, i)); ss.forEach((s, k) => s.classList.toggle('hl', k === cur)); };
-    hl(0);
-    $$('#story .w').forEach(w => w.onclick = e => {
-      e.stopPropagation();
-      AUDIO.stop();
-      w.classList.add('tap'); setTimeout(() => w.classList.remove('tap'), 600);
-      AUDIO.word(W.storyWord(w.textContent));
-    });
-    $('#nxt').onclick = () => { AUDIO.play('tap'); hl(cur + 1); };
-    $('#prev').onclick = () => { AUDIO.play('tap'); hl(cur - 1); };
-    $('#readMe').onclick = () => {
-      const steps = [];
-      for (let i = cur; i < st.lines.length; i++) steps.push(() => hl(i), () => AUDIO.line(`st${si}-${i}`, st.lines[i]), 350);
-      AUDIO.seq(steps);
-    };
-    $('#stop').onclick = () => AUDIO.stop();
-    $('#done').onclick = async () => {
-      $('#done').disabled = true;
-      AUDIO.stop(); AUDIO.play('win'); STORE.stamp();
-      STORE.logAnswer('story', st.title, true, 1);
-      addChips(3);
-      const from = centre($('#done')), to = centre($('#chipPill'));
-      await FX.flyChips(from, to, 3, () => { bumpChips(1); AUDIO.chip(); });
-      toast('Case closed. Three chips.');
-      setTimeout(() => { if (G.tok === tok) G.home(); }, 1200);
-    };
-  }
+  /* ================= Villain Files =================
+     Rescoped as case files (brief 12): js/files.js. The three stage 1 stories became files (game/villains/files.js). */
+  function files() { FILES.open(); }
 
   /* ================= Brainrot Lab ================= */
   // Rory's made-up creature names: they force real decoding, not guessing from memory

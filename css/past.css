@@ -1,0 +1,70 @@
+/* Past weeks (brief 9): the way back and forward on the home, a past week's tint, Your weeks, the comeback tag and
+   Mix it up in Rampage, and the All weeks tab in Settings. Every word sits on a solid colour. */
+
+/* the home: the week's header with its button (Past weeks, or This week ›) */
+.wkhead.hasgo { display: grid; grid-template-columns: 1fr auto; column-gap: 14px; justify-items: start; align-items: center; }
+.wkhead.hasgo > * { grid-column: 1; }
+.wkhead.hasgo > .wkgo { grid-column: 2; grid-row: 1 / span 3; }
+.wkgo .arr { font-size: 1.5em; line-height: 1; margin-left: 2px; }
+/* a past week: warm and old, but every word as clear as ever */
+.wkhead.past { background: linear-gradient(160deg, #6e5418, #3a2b0c); }
+.home.past .bgnight { background: radial-gradient(ellipse at 26% 16%, #4a3a22 0%, #2a2116 48%, #15110b 86%); }
+.home.past .sky, .home.past .city { filter: sepia(.7) brightness(.85); }
+
+/* Your weeks */
+.pastpick .city { position: absolute; left: 0; right: 0; bottom: 0; height: 300px; overflow: hidden; filter: brightness(.45); }
+.pastpick .city svg { position: absolute; left: 0; bottom: 0; width: max(1180px, 100%); height: 300px; }
+.pastpick .body { flex-direction: column; gap: 16px; }
+.pastpick .topbar .hint { font-size: calc(20px * var(--ts)); }
+.wkpick { display: flex; align-items: center; gap: 12px; }
+.wkpick .arr { flex: none; font-size: 44px; font-weight: 800; }
+.wkrow { flex: 1; display: flex; gap: 18px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 6px 4px 16px; scrollbar-width: none; }
+.wkrow::-webkit-scrollbar { display: none; }
+.wkc { flex: 0 0 calc((100% - 54px) / 4); min-width: 205px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+  min-height: 380px; padding: 16px; border: 4px solid var(--out); border-radius: 14px; background: var(--panel2); box-shadow: 6px 8px 0 var(--out); color: var(--ink); }
+.wkc:active { transform: translate(3px, 4px); box-shadow: 3px 4px 0 var(--out); }
+.wkc.now { background: linear-gradient(160deg, #5c1826, #2a0e18); }
+.wkc b { font-size: calc(28px * var(--tb)); line-height: 1.2; font-weight: 800; }
+.wkc .when { font-size: calc(20px * var(--ts)); color: var(--soft); }
+.wkc .bar { align-self: stretch; height: 18px; border: 3px solid var(--out); border-radius: 10px; background: #3b2d4f; overflow: hidden; }
+.wkc .bar i { display: block; height: 100%; background: var(--ok); }
+.wkc .wn { font-size: calc(22px * var(--ts)); }
+.wkc .boss { display: flex; align-items: center; gap: 10px; font-size: calc(20px * var(--ts)); color: var(--soft); }
+.wkc .boss svg { width: 40px; height: 40px; flex: none; }
+.wkc .boss.won { color: var(--ok); font-weight: 700; }
+.wkc .go { margin-top: auto; align-self: stretch; justify-content: center; pointer-events: none; }
+.wkc.mixc { background: linear-gradient(160deg, #ffe36e, #ffb31a); color: var(--dark); }
+.wkc.mixc .go { background: linear-gradient(#3b3057 0 50%, #2d2440 50%); color: var(--ink); }
+.wkc .mixic { display: grid; place-items: center; width: 70px; height: 70px; border: 4px solid var(--out); border-radius: 14px; background: #fff; }
+.wkc .mixic svg { width: 46px; height: 46px; }
+.wkc .mixt { font-size: calc(22px * var(--ts)); }
+.pgl { margin-top: auto; display: flex; align-items: flex-end; gap: 16px; }
+.pgl .pg svg { width: 150px; height: auto; display: block; }
+.pgl .bubble { font-size: calc(22px * var(--ts)); max-width: 560px; margin-bottom: 18px; }
+/* at the biggest text the cards take the room: a little wider (the row scrolls), and Gully steps aside */
+body.bigtext .wkc { min-width: 250px; }
+body.bigtext .pgl { display: none; }
+
+/* Rampage: the comeback tag beside the rung, and Mix it up's start */
+.cback { display: inline-flex; align-items: center; gap: 8px; margin-right: 10px; padding: 2px 12px; border: 3px solid var(--out); border-radius: 30px; background: var(--miss); color: var(--dark); font-size: 18px; font-weight: 800; line-height: 1.3; }
+.cback span { font-size: 16px; font-weight: 600; }
+.cback.mixt { background: #c9a6ff; }
+.card2 .pasthead { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; }
+.card2 .pastnote { background: #ffe9a3; color: var(--dark); border: 4px solid var(--out); border-radius: 10px; padding: 4px 14px; font-size: 22px; font-weight: 700; }
+.mixlist { display: flex; flex-wrap: wrap; gap: 8px 10px; }
+.mixlist .mi { display: inline-flex; flex-direction: column; gap: 2px; padding: 6px 12px; border: 3px solid var(--out); border-radius: 10px; background: #1d1729; }
+.mixlist .word { font-size: 24px; font-weight: 700; }
+.mixlist .wt { font-size: 17px; color: var(--soft); }
+.mixlist .tr, #gp .trip .tr { color: #c9a6ff; border: .06em solid #a77ad6; border-radius: .14em; padding: 0 .04em; }
+
+/* Settings: All weeks */
+#gp .soft { color: var(--soft); }
+#gp .wobt { color: #ffb36b; font-weight: 700; }
+#gp .trip .word { font-size: 24px; font-weight: 700; }
+#gp .pgo { display: inline-grid; vertical-align: middle; margin-right: 4px; }
+#gp .pgo svg { width: 30px; height: 30px; }
+.psw { position: relative; width: 72px; height: 40px; padding: 0; border: 3px solid var(--out); border-radius: 20px; background: #4a4058; }
+.psw i { position: absolute; left: 3px; top: 3px; width: 28px; height: 28px; border-radius: 50%; background: var(--paper); transition: left .15s; }
+.psw[aria-checked=true] { background: var(--ok); }
+.psw[aria-checked=true] i { left: 35px; }
+body.calm .psw i { transition: none; }

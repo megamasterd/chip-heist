@@ -37,10 +37,11 @@
   function howFar(it) {
     const gap = it.price - S.chips;
     const name = it.kind === 'outfit' ? `The ${it.name.toLowerCase()}` : it.name;
-    if (gap <= 0) return pickOne([`${name} costs ${it.price}. You've got ${S.chips}. Yours if you want it.`, `${it.price} for ${it.kind === 'outfit' ? `the ${it.name.toLowerCase()}` : it.name}. You can afford it. Your call.`]);
+    const costs = /^shades$/i.test(it.name) ? 'cost' : 'costs'; // (the shades cost)
+    if (gap <= 0) return pickOne([`${name} ${costs} ${it.price}. You've got ${S.chips}. Yours if you want it.`, `${it.price} for ${it.kind === 'outfit' ? `the ${it.name.toLowerCase()}` : it.name}. You can afford it. Your call.`]);
     const n = gap / PER_SESSION;
     const when = n <= 1 ? 'One more session, probably.' : n <= 2 ? 'A session or two.' : n <= 3 ? 'Two more sessions, maybe three.' : 'A few more sessions. Worth the wait.';
-    return `You've got ${S.chips}. ${name} costs ${it.price}. ${when}`;
+    return `You've got ${S.chips}. ${name} ${costs} ${it.price}. ${when}`;
   }
   const HELLO = {
     first: ['Welcome to the shop. Spend your chips here. Your rank stays where it is.'],
@@ -191,10 +192,14 @@
     const c = $(`.shmini[data-id="${keep}"]`); if (c) c.classList.add('sel');
     showAct(it);
   }
+  // the mirror (Rory, 3 Dec 2026: the caption ran over Gold's legs): the two figures in their own box, each sized to fit
+  // it whole; under them, the caption on its own solid panel, grouped by who wears what. Never words over the art.
   function mirrorHTML() {
-    const trying = [tryOn.gully && D.ITEMS.find(i => i.who === 'gully' && i.piece === tryOn.gully), ...tryOn.gold.map(p => D.ITEMS.find(i => i.who === 'gold' && i.piece === p))].filter(Boolean);
-    return `<div class="shmirror"><div class="mg">${gullyArt(250, '40 -44 340 298', tryOn.gully)}</div><div class="mgold">${goldArt(230, '20 -60 400 420', tryOn.gold, { shadow: false })}</div>
-  <span class="trying">${trying.length ? `On: ${trying.map(i => `${i.who === 'gold' ? 'Gold’s ' : ''}${i.name.toLowerCase()}`).join(', ')}` : 'The mirror'}</span></div>`;
+    const gi = tryOn.gully ? D.ITEMS.find(i => i.who === 'gully' && i.piece === tryOn.gully) : null;
+    const go = tryOn.gold.map(p => D.ITEMS.find(i => i.who === 'gold' && i.piece === p)).filter(Boolean);
+    const line = [gi ? `Gully: ${gi.name.toLowerCase()}.` : '', go.length ? `Gold: ${go.map(i => i.name.toLowerCase()).join(', ')}.` : ''].filter(Boolean).join(' ') || 'The mirror';
+    return `<div class="shmirror"><div class="mfig"><div class="mg">${gullyArt(250, '40 -44 340 298', tryOn.gully)}</div><div class="mgold">${goldArt(230, '20 -60 400 420', tryOn.gold, { shadow: false })}</div></div>
+  <p class="trying">${esc(line)}</p></div>`;
   }
   function outfitsHTML() {
     const row = who => kindOf('outfit').filter(i => i.who === who).map(it => {

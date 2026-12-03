@@ -14,7 +14,7 @@
     G.show('grown', `<div class="grown">
   <div class="topbar" style="padding:max(16px,env(safe-area-inset-top)) 26px 0"><button class="btn" id="back">${I.back} Done</button><span class="title">Settings</span><span class="tright" style="margin-left:auto"><span class="hint">Saved on this device only</span></span></div>
   <div class="body">
-    <div class="gnav" role="tablist">${[['week', 'This week'], ['spell', 'Spellings'], ['read', 'Reading'], ['sound', 'Sound'], ['credits', 'Credits']].map(([k, n]) => `<button class="gt" role="tab" data-t="${k}" aria-selected="${k === tab}">${n}</button>`).join('')}</div>
+    <div class="gnav" role="tablist">${[['week', 'This week'], ...(WEEK.ids && WEEK.ids.length > 1 ? [['all', 'All weeks']] : []), ['spell', 'Spellings'], ['read', 'Reading'], ['sound', 'Sound'], ['credits', 'Credits']].map(([k, n]) => `<button class="gt" role="tab" data-t="${k}" aria-selected="${k === tab}">${n}</button>`).join('')}</div>
     <div class="gpanel" id="gp"></div>
   </div></div>`);
     $$('.gt').forEach(b => b.onclick = () => { tab = b.dataset.t; AUDIO.play('tap'); $$('.gt').forEach(x => x.setAttribute('aria-selected', x === b)); draw(); });
@@ -26,18 +26,19 @@
 
   function draw() {
     const gp = $('#gp');
+    if (tab === 'all' && window.PAST) { PAST.allWeeks(gp, draw); return; } // every week (brief 9)
     if (tab === 'week') {
       // the plain meter: each of the week's words, its rung, the days it was spelled whole, and got or not yet
-      const wk = WEEK.cur;
+      const wk = WEEK.latest || WEEK.cur; // this week, even while he's gone back to a past one (brief 9)
       if (!wk) { gp.innerHTML = '<h2>This week</h2><p>No week loaded.</p>'; return; }
-      const got = WEEK.gotCount(), need = WEEK.need();
-      const story = WEEK.storyDone(), beaten = WEEK.bossBeaten();
+      const got = WEEK.gotOf(wk.id), need = WEEK.needOf(wk.id);
       const all = (() => { try { return JSON.parse(localStorage.getItem('gullyLadder') || '{}')[wk.id] || {}; } catch (e) { return {}; } })();
+      const story = !!all.story, beaten = !!all.boss;
       const L = G.levels(), lv = G.curLevel();
       gp.innerHTML = `${window.KEEP ? KEEP.panelHTML() : ''}<h2>This week: ${esc(wk.title)}</h2>
-  <p><b>${got} of ${wk.words.length}</b> words got. The story: ${story ? `read (${esc(day(all.story))})` : 'not read yet'}. Boss of the week: ${beaten ? `beaten (${esc(day(all.boss))}), so the week is complete` : WEEK.bossOpen() ? 'open' : `opens at ${need} got`}.</p>
+  <p><b>${got} of ${wk.words.length}</b> words got. The story: ${story ? `read (${esc(day(all.story))})` : 'not read yet'}. Boss of the week: ${beaten ? `beaten (${esc(day(all.boss))}), so the week is complete` : got >= need ? 'open' : `opens at ${need} got`}.</p>
   <table class="meter"><thead><tr><th>Word</th><th>Rung</th><th>Spelled whole on</th><th>Got</th></tr></thead><tbody>
-  ${wk.words.map(w => { const st = WEEK.state(w.plain); const g = WEEK.isGot(st); return `<tr><td><b>${esc(w.plain)}</b></td><td>${st.rung}. ${esc(WEEK.RUNGS[Math.min(st.rung, 5)])}</td><td>${st.days.map(day).map(esc).join(', ') || '-'}</td><td>${g ? '<b class="gotyes">Got</b>' : 'Not yet'}</td></tr>`; }).join('')}
+  ${wk.words.map(w => { const st = WEEK.state(w.plain, wk.id); const g = WEEK.isGot(st); return `<tr><td><b>${esc(w.plain)}</b></td><td>${st.rung}. ${esc(WEEK.RUNGS[Math.min(st.rung, 5)])}</td><td>${st.days.map(day).map(esc).join(', ') || '-'}</td><td>${g ? '<b class="gotyes">Got</b>' : 'Not yet'}</td></tr>`; }).join('')}
   </tbody></table>
   <p class="hint">The rungs: 1 Meet it (in the story), 2 Build it (chunks), 3 Fix it (type the tricky bit), 4 Spell it whole (type the word), 5 Use it (comes with Plan the heist). Two right-first-go answers on a rung move a word up; a miss moves it down one. A word is got when he spells it whole right on two different days. Nothing here leaves the iPad.</p>
   <h3>Level for the other games</h3>

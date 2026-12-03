@@ -70,6 +70,9 @@ body.calm .hitw, .hitw.still { animation: hitfade 1s forwards; }
 .mon { width: 236px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 12px 12px; border: 4px solid var(--out); border-radius: 10px; background: #2a1440; box-shadow: 4px 5px 0 var(--out); }
 .mon svg { width: 200px; height: auto; align-self: center; }
 .mon b { font-size: 24px; line-height: 1.15; }
+/* a long monster name breaks between its sound chunks, never inside one, and never runs off its card */
+.mon b .word { white-space: normal; display: inline-flex; flex-wrap: wrap; }
+.mon b .word .c { white-space: nowrap; }
 .mon[aria-pressed=true] { background: #5c1826; box-shadow: 4px 5px 0 var(--out), 0 0 0 4px var(--loot); }
 .card2 .row { gap: 16px; }
 .stats { display: flex; gap: 14px; flex-wrap: wrap; }

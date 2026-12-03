@@ -2,7 +2,7 @@
    Once the game has been opened online, everything it needs is kept on the device, so it plays with no Wi-Fi.
    It only ever looks after the game's own files (its folder). It sends nothing anywhere.
    BUILD changes on every publish (tools/publish.py), which swaps in the new files and clears the old. */
-const BUILD = '2026-12-03T01:19';
+const BUILD = '2026-12-03T04:41';
 const CACHE = 'gully-' + BUILD;
 const CORE = [
   './', 'index.html', 'fit.html', 'rampage.html', 'manifest.webmanifest', 'css/game.css', 'css/rampage.css',
@@ -11,8 +11,10 @@ const CORE = [
   'css/spray.css', 'js/spray.js',
   'desk.html', 'js/desk.js',
   'css/lab.css', 'js/lab-art.js',
+  'css/files.css', 'villains/files.js', 'js/villain-art.js', 'js/files.js', 'villains/voice/E/index.json',
   'js/week.js', 'js/story.js', 'js/keyboard.js', 'js/rampage.js', 'weeks/index.js',
   'css/shop.css', 'js/shop-data.js', 'js/shop-art.js', 'js/shop.js', 'css/keep.css', 'js/keep.js',
+  'css/past.css', 'js/past.js',
   'fonts/lexend-latin-400-normal.woff2', 'fonts/lexend-latin-600-normal.woff2', 'fonts/lexend-latin-700-normal.woff2', 'fonts/lexend-latin-800-normal.woff2',
   'fonts/russo-one-latin-400-normal.woff2', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'audio/voice/voices.json', 'brainrot/voice/nicola/index.json',
@@ -42,8 +44,9 @@ self.addEventListener('activate', e => {
       };
       const voices = await (await fetch('audio/voice/voices.json')).json();
       const weekIds = ((await (await fetch('weeks/index.js')).text()).match(/GCH_WEEK_IDS\s*=\s*\[([^\]]*)\]/) || ['', ''])[1].match(/[\w-]+/g) || [];
+      weekIds.splice(0, weekIds.length - 2); // only the newest two weeks up front (brief 9): an older week's files are kept the first time it's played
       for (const id of weekIds.reverse()) {
-        await Promise.all([`weeks/${id}/words.js`, `weeks/${id}/story.js`, `weeks/${id}/imposter.js`].map(u => c.add(u).catch(() => {})));
+        await Promise.all([`weeks/${id}/words.js`, `weeks/${id}/story.js`, `weeks/${id}/imposter.js`, `weeks/${id}/villain.js`].map(u => c.add(u).catch(() => {})));
         for (const v of voices) {
           const idx = `weeks/${id}/voice/${v.id}/index.json`;
           try { const keys = (await (await fetch(idx)).json()).keys; await c.add(idx); await keep(`weeks/${id}/voice/${v.id}`, keys); } catch (err) { /* this week has no recordings in this voice */ }
@@ -53,6 +56,8 @@ self.addEventListener('activate', e => {
       try { const keys = (await (await fetch('imposter/voice/E/index.json')).json()).keys; await keep('imposter/voice/E', keys); } catch (err) { /* not recorded */ }
       // Brainrot Lab's name halves, in nicola's voice whatever the game's voice is
       try { const keys = (await (await fetch('brainrot/voice/nicola/index.json')).json()).keys; await keep('brainrot/voice/nicola', keys); } catch (err) { /* not recorded */ }
+      // Villain Files' own recordings (the files not tied to a week; each week's are in its voice folder)
+      try { const keys = (await (await fetch('villains/voice/E/index.json')).json()).keys; await keep('villains/voice/E', keys); } catch (err) { /* not recorded */ }
       for (const v of voices) {
         const idx = `audio/voice/${v.id}/index.json`;
         const keys = (await (await fetch(idx)).json()).keys;

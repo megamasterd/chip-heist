@@ -222,7 +222,8 @@
   /* what the games call */
   async function word(w, opts = {}) {
     const key = 'w-' + slug(w);
-    if (has(key)) return sayKey(key, opts);
+    // a recording that can't be fetched (an older week's, offline: brief 9) falls back to the iPad's voice
+    if (has(key) && await sayKey(key, opts)) return true;
     return tts(w, opts);
   }
   async function line(key, text, opts) { if (has(key)) return sayKey(key, opts); return text ? tts(text, opts) : false; }

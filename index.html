@@ -3,8 +3,15 @@
 <head>
 <meta charset="utf-8">
 <script>
-  // ?fit (testing on a phone): show the iPad-landscape game scaled down to fit (fit.html). Without ?fit, nothing changes.
+  // ?fit (for testing): the phone view anywhere, the game laid out as on the iPad and scaled to fit (fit.html)
   if (/[?&]fit(=|&|$)/.test(location.search) && window.self === window.top) location.replace('fit.html' + location.search);
+  // a phone (a touch screen under 768 px on its short side; never an iPad, which lays itself out at every size): the
+  // game in a frame laid out as on the iPad, scaled to fit, upright or sideways as the phone is held (fit.html).
+  // The screen's size, not the window's: the page's viewport isn't set yet up here. ?nofit skips it.
+  else if (window.self === window.top && !/[?&]nofit\b/.test(location.search)
+    && !(/iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+    && navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches
+    && Math.min(screen.width, screen.height) < 768) location.replace('fit.html' + location.search);
   // a laptop or PC (a mouse or trackpad; not the iPad, which has touch): the game in a frame scaled to fill the window,
   // laid out exactly as on the iPad (desk.html). The same test as js/desk.js. ?nodesk skips it.
   else if (window.self === window.top && !/[?&]nodesk\b/.test(location.search)
@@ -25,10 +32,12 @@
 <link rel="preload" href="fonts/lexend-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/imposter.css">
 <link rel="stylesheet" href="css/spray.css">
+<link rel="stylesheet" href="css/files.css">
 <link rel="stylesheet" href="css/game.css">
 <link rel="stylesheet" href="css/lab.css">
 <link rel="stylesheet" href="css/shop.css">
 <link rel="stylesheet" href="css/keep.css">
+<link rel="stylesheet" href="css/past.css">
 </head>
 <body>
 <!-- Gully's Chip Heist. A reading and spelling game. Everything it saves stays on this device. -->
@@ -57,11 +66,15 @@
 <script src="js/imposter-art.js"></script>
 <script src="js/imposter.js"></script>
 <script src="js/spray.js"></script>
+<script src="villains/files.js"></script>
+<script src="js/villain-art.js"></script>
+<script src="js/files.js"></script>
 <script src="js/grownups.js"></script>
 <script src="js/shop-data.js"></script>
 <script src="js/shop-art.js"></script>
 <script src="js/shop.js"></script>
 <script src="js/keep.js"></script>
+<script src="js/past.js"></script>
 <script>G.start();</script>
 </body>
 </html>

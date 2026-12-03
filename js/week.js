@@ -11,6 +11,11 @@
 (function () {
   const RUNGS = ['', 'Meet it', 'Build it', 'Fix it', 'Spell it whole', 'Use it'];
   const TOP = 4; // the highest rung the game asks for now; 5 comes with Plan the heist
+  /* Brief 9 (past weeks): every week keeps its own ladder, for good. WEEK.cur is the week on screen: this week, or a
+     past week while he visits one (WEEK.go(id); WEEK.go() comes back). WEEK.latest is always this week. A got word
+     comes back for a whole-word go after 1, 2, 4 and 8 weeks (then every 8); a slip makes it wobble, back the next day
+     he plays until he spells it right first go on a later day. Got stays got. Comebacks fill one slot in each of this
+     week's Rampage rounds (two once its Boss is beaten); Mix it up is 8 words from every week, weighted to need. */
 
   /* ---------- the clock (a test can move it on) ---------- */
   let shift = 0;
@@ -21,6 +26,7 @@
   } catch (e) { /* no storage */ }
   const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const today = () => ymd(new Date(Date.now() + shift * 864e5));
+  const addDays = (d, n) => { const t = new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)); t.setDate(t.getDate() + n); return ymd(t); };
 
   /* ---------- words: "a.br[oa]d" -> abroad, chunks [a, broad], tricky letters {2, 3} ---------- */
   function parseW(item) {
@@ -42,21 +48,134 @@
   /* ---------- loading the weeks ---------- */
   const load = src => new Promise(res => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = res; document.head.appendChild(s); });
   const weeks = {};
-  let cur = null;
+  let cur = null, latest = null; // cur: the week on screen (a past week while he visits one); latest: this week, always
+  const order = [];               // the weeks' ids, oldest first
+  // a week's story and Imposter cases, loaded when the week is opened (an old week's only if he goes back to it)
+  async function files(id) {
+    const raw = () => (window.GCH_WEEKS || {})[id] || {};
+    if (!raw().story) await load(`weeks/${id}/story.js`);
+    if (!raw().imposter) await load(`weeks/${id}/imposter.js`);
+    if (weeks[id]) Object.assign(weeks[id], { story: raw().story || null, imposter: !!raw().imposter });
+  }
+  // a visit to a past week lasts while the game is open in this tab (sessionStorage, so rampage.html opens the same
+  // week). It isn't progress, so it's never backed up, and after three hours without a page change it lapses: the game
+  // always opens on this week.
+  const VISIT = 'gullyWeekVisit', VISIT_MS = 3 * 36e5;
+  const visit = () => { try { const v = JSON.parse(sessionStorage.getItem(VISIT) || 'null'); return v && Date.now() - v.at < VISIT_MS ? v.id : null; } catch (e) { return null; } };
+  const keepVisit = id => { try { if (id) sessionStorage.setItem(VISIT, JSON.stringify({ id, at: Date.now() })); else sessionStorage.removeItem(VISIT); } catch (e) { /* no storage */ } };
   const ready = (async () => {
     const ids = window.GCH_WEEK_IDS || [];
     for (const id of ids) await load(`weeks/${id}/words.js`);
-    const last = ids[ids.length - 1];
-    if (last) await load(`weeks/${last}/story.js`);
     for (const id of ids) {
       const raw = (window.GCH_WEEKS || {})[id];
       if (!raw || !raw.words) continue;
-      weeks[id] = { id, title: raw.words.title || id, words: raw.words.words.map(parseW), story: raw.story || null };
+      weeks[id] = { id, title: raw.words.title || id, words: raw.words.words.map(parseW), story: null, imposter: false };
+      order.push(id);
     }
-    cur = weeks[last] || null;
+    latest = cur = weeks[order[order.length - 1]] || null;
+    if (latest) await files(latest.id);
+    const v = visit();
+    if (v && weeks[v] && latest && v !== latest.id) { await files(v); cur = weeks[v]; keepVisit(v); } else keepVisit(null);
     if (window.AUDIO && AUDIO.loadBank) await Promise.all(ids.map(id => AUDIO.loadBank(`weeks/${id}/voice`)));
     return cur;
   })();
+  // back to a past week, or forward to this one (no id, or this week's)
+  async function go(id) {
+    await ready;
+    if (!id || !weeks[id] || !latest || id === latest.id) { keepVisit(null); cur = latest; return cur; }
+    await files(id);
+    cur = weeks[id]; keepVisit(id);
+    return cur;
+  }
+
+  /* ---------- brief 9: comebacks, Mix it up, and Rory's All weeks meter ----------
+     A got word's next comeback is on its ladder entry, back: {due, gap, wob} (wob: the day it last slipped). pin and
+     pdue are Rory's Bring it back more. A word got before brief 9 has no back yet: it's due a week after it was got. */
+  const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  function backOf(st) {
+    if (st.back) return Object.assign({ due: '', gap: 7, wob: '' }, st.back);
+    if (!isGot(st)) return null;
+    return { due: addDays(st.days.slice().sort()[1], 7), gap: 7, wob: '' };
+  }
+  // every word of every week with its ladder state (the ladder read once)
+  function everyWord() {
+    const all = read();
+    return order.flatMap(id => weeks[id].words.map(w => ({ w, week: id, st: Object.assign({ rung: 1, streak: 0, days: [] }, ((all[id] || {}).words || {})[w.plain]) })));
+  }
+  const keyOf = o => o.week + '|' + o.w.plain;
+  // what fills a comeback slot, in order: a wobbly word due again; a pinned word that's due; a got word due its
+  // comeback (the longest overdue first); an old week's word not got yet (the lowest rung first)
+  function comebackPicks(k, exclude) {
+    const t = today();
+    const all = everyWord().filter(o => !exclude.has(keyOf(o))).map(o => Object.assign(o, { b: backOf(o.st) }));
+    const byDue = (p, q) => (p.b.due < q.b.due ? -1 : p.b.due > q.b.due ? 1 : 0);
+    const ranked = [
+      ...shuf(all.filter(o => o.b && o.b.wob && o.b.due <= t)).sort(byDue),
+      ...shuf(all.filter(o => o.st.pin && (o.st.pdue || '') <= t)),
+      ...shuf(all.filter(o => o.b && !o.b.wob && o.b.due <= t)).sort(byDue),
+      ...shuf(all.filter(o => latest && o.week !== latest.id && !isGot(o.st))).sort((p, q) => p.st.rung - q.st.rung),
+    ];
+    const out = [];
+    for (const o of ranked) if (out.length < k && !out.some(p => keyOf(p) === keyOf(o))) out.push(Object.assign(o, { back: true }));
+    return out;
+  }
+  // Mix it up: n words from every week, weighted to need (not got 4, wobbly 4, due 3, pinned +3, got and not due 1),
+  // no more than 3 from one week; each at its own rung, a got word spelled whole
+  function pickMix(n = 8) {
+    const t = today();
+    let pool = everyWord().map(o => {
+      const g = isGot(o.st), b = backOf(o.st);
+      return Object.assign(o, { wt: (!g || (b && b.wob) ? 4 : b && b.due <= t ? 3 : 1) + (o.st.pin ? 3 : 0) });
+    });
+    const out = [], per = {};
+    while (out.length < n && pool.length) {
+      let r = Math.random() * pool.reduce((s, o) => s + o.wt, 0), i = 0;
+      while (i < pool.length - 1 && r >= pool[i].wt) r -= pool[i++].wt;
+      const o = pool.splice(i, 1)[0];
+      out.push(o);
+      if ((per[o.week] = (per[o.week] || 0) + 1) >= 3) pool = pool.filter(p => p.week !== o.week);
+    }
+    return out.map(o => ({ w: o.w, rung: isGot(o.st) ? TOP : Math.min(TOP, Math.max(2, o.st.rung)), week: o.week, mix: true }));
+  }
+  // Rory's "Keeps tripping him": wobbly words, words missed 2 or more of their last 5 goes (the log's entries that carry
+  // a week: Rampage, the Boss, Mix it up, Spray It, the Imposter), most misses first; and every pinned word
+  function trippers(max = 8) {
+    const goes = {};
+    for (const e of (STORE.readLog ? STORE.readLog() : [])) if (e[6] && weeks[e[6]]) (goes[e[6] + '|' + e[2]] = goes[e[6] + '|' + e[2]] || []).push(e[3] ? 1 : 0);
+    const list = everyWord().map(o => {
+      const last = (goes[keyOf(o)] || []).slice(-5), b = backOf(o.st);
+      return Object.assign(o, { goes: last, misses: last.filter(x => !x).length, wob: !!(b && b.wob), got: isGot(o.st), pin: !!o.st.pin, title: weeks[o.week].title });
+    });
+    const out = list.filter(o => o.wob || o.misses >= 2).sort((p, q) => q.misses - p.misses || q.wob - p.wob).slice(0, max);
+    return out.concat(list.filter(o => o.pin && !out.includes(o)));
+  }
+  // Bring it back more: a pinned word is due 2 days after each go, until he's switched off
+  function pin(word, id, on) {
+    const all = read(), w = all[id] || (all[id] = { words: {}, story: false, boss: '' });
+    const st = Object.assign({ rung: 1, streak: 0, days: [] }, w.words[word]);
+    if (on) { st.pin = today(); st.pdue = today(); } else { delete st.pin; delete st.pdue; }
+    w.words[word] = st; write(all);
+  }
+  const gotOf = id => (weeks[id] ? weeks[id].words : []).filter(x => isGot(state(x.plain, id))).length;
+  const needOf = id => { const n = weeks[id] ? weeks[id].words.length : 0; return Math.min(n, Math.ceil(n * 10 / 14)); };
+  // each week for its card and the meter: got, the Boss, its first day and when it was last played
+  function weekList() {
+    const all = read(), seen = {};
+    for (const e of (STORE.readLog ? STORE.readLog() : [])) {
+      const id = e[6], d = String(e[0]).slice(0, 10);
+      if (!id) continue;
+      const s = seen[id] || (seen[id] = { first: d, last: d });
+      if (d < s.first) s.first = d;
+      if (d > s.last) s.last = d;
+    }
+    return order.map(id => {
+      const w = all[id] || {}, s = seen[id] || {};
+      return { id, title: weeks[id].title, total: weeks[id].words.length, got: gotOf(id), need: needOf(id), boss: w.boss || '', story: w.story || '',
+        start: w.start || s.first || w.story || '', last: [s.last || '', w.story || '', w.boss || ''].sort().pop(), latest: weeks[id] === latest };
+    });
+  }
+  window.GCH_WEEK_MORE = { go, get latest() { return latest; }, get ids() { return order.slice(); }, get visiting() { return !!cur && cur !== latest; },
+    backOf, pickMix, trippers, pin, gotOf, needOf, weekList, addDays };
 
   /* ---------- the ladder ---------- */
   const read = () => { try { return JSON.parse(localStorage.getItem('gullyLadder') || '{}'); } catch (e) { return {}; } };
@@ -73,6 +192,7 @@
   function save(word, st, id) {
     const { all, w } = wk(id);
     w.words[word] = st;
+    if (!w.start) w.start = today(); // the week's first day, for its card in Your weeks
     write(all);
   }
   const isGot = st => (st.days || []).length >= 2;
@@ -80,6 +200,7 @@
     const { all, w } = wk();
     const first = !w.story;
     w.story = today();
+    if (!w.start) w.start = today();
     cur.words.forEach(x => { const st = Object.assign({ rung: 1, streak: 0, days: [] }, w.words[x.plain]); if (st.rung < 2) st.rung = 2; w.words[x.plain] = st; });
     write(all);
     return first;
@@ -101,6 +222,19 @@
       st.streak = 0;
       if (rung === st.rung && st.rung > 2) st.rung--;
     }
+    // the comeback schedule (brief 9): got stays got; a whole-word go on a got word sets its next comeback
+    if (rung >= TOP && game !== 'imposter' && isGot(st)) {
+      const t = today();
+      if (!was.got) st.back = { due: addDays(t, 7), gap: 7, wob: '' };
+      else {
+        const b = backOf(st);
+        if (!first) { b.wob = t; b.due = addDays(t, 1); }                                        // a slip: it wobbles, back the next day he plays
+        else if (b.wob) { if (t > b.wob) { b.wob = ''; b.gap = 7; b.due = addDays(t, 7); } }     // right first go on a later day: steady again
+        else if (b.due <= t) { b.gap = Math.min(56, b.gap * 2); b.due = addDays(t, b.gap); }     // right, on time: the gap doubles
+        st.back = b;
+      }
+    }
+    if (st.pin) st.pdue = addDays(today(), 2); // Rory's Bring it back more: due 2 days after each go
     save(word, st, id);
     return { up: st.rung > was.rung, down: st.rung < was.rung, rung: st.rung, got: isGot(st), newlyGot: isGot(st) && !was.got };
   }
@@ -109,7 +243,7 @@
   const need = () => Math.min(words().length, Math.ceil(words().length * 10 / 14));
   const bossOpen = () => gotCount() >= need();
   const bossBeaten = () => !!wk().w.boss;
-  function beatBoss() { const { all, w } = wk(); w.boss = today(); write(all); }
+  function beatBoss() { const { all, w } = wk(); if (!w.boss) w.boss = today(); write(all); } // the first win's day stays (a replay can't move it)
   const storyDone = () => !!wk().w.story;
 
   // the story's jar (brief 10, Rory: "Yes, into the jar"): a week's word caught in the story is met, so it's ready for
@@ -131,21 +265,25 @@
   function payJar() { const { all, w } = wk(); if (w.jar) return false; w.jar = today(); write(all); return true; }
 
   // the words for a Rampage round, each at its own rung: the lowest rungs first, a got word now and then,
-  // and once the week is complete, an old week's word now and then too
-  function pickRound(n = 8) {
-    const list = words().map(x => ({ w: x, st: state(x.plain) }));
-    const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  // and, in this week's Rampage, comeback slots for old words (brief 9: comebackPicks below)
+  function pickRound(n = 8, { comebacks = false } = {}) {
+    const list = words().map(x => ({ w: x, st: state(x.plain), week: cur.id }));
     const notGot = shuf(list.filter(o => !isGot(o.st))).sort((a, b) => a.st.rung - b.st.rung);
     const got = shuf(list.filter(o => isGot(o.st)));
-    const out = notGot.slice(0, n - (got.length ? 1 : 0)).concat(got.slice(0, Math.max(1, n - notGot.length)));
-    const pickOld = bossBeaten() && Object.keys(weeks).length > 1;
-    if (pickOld) {
-      const olds = Object.values(weeks).filter(x => x !== cur).flatMap(x => x.words.map(w => ({ w, week: x.id })));
-      const o = olds[Math.random() * olds.length | 0];
-      if (o) out.splice(1, 0, { w: o.w, st: state(o.w.plain, o.week), week: o.week });
+    const base = m => notGot.slice(0, m - (got.length ? 1 : 0)).concat(got.slice(0, Math.max(1, m - notGot.length))).slice(0, m);
+    // comeback slots: Rampage on this week only, once there's an older week; one slot, two once the Boss is beaten
+    const k = comebacks && cur === latest && order.length > 1 ? (bossBeaten() ? 2 : 1) : 0;
+    let out = base(n);
+    if (k) {
+      out = base(n - k);
+      out = out.concat(comebackPicks(k, new Set(out.map(keyOf))));
+      for (const o of base(n)) if (out.length < n && !out.some(p => keyOf(p) === keyOf(o))) out.push(o); // no comeback due: this week's words fill in
     }
-    return shuf(out.slice(0, n)).map(o => ({ w: o.w, rung: Math.min(TOP, Math.max(2, o.st.rung)), week: o.week || cur.id }));
+    return shuf(out).map(o => ({ w: o.w, rung: o.back && isGot(o.st) ? TOP : Math.min(TOP, Math.max(2, o.st.rung)), week: o.week, back: !!o.back }));
   }
 
   window.WEEK = { ready, get cur() { return cur; }, weeks, today, RUNGS, TOP, state, answer, storyRead, storyDone, caught, catchWord, jarPaid, payJar, gotCount, need, bossOpen, bossBeaten, beatBoss, pickRound, isGot, parseW };
 })();
+// brief 9's part of WEEK, added here so the export line above stays as other briefs extend it
+Object.defineProperties(window.WEEK, Object.getOwnPropertyDescriptors(window.GCH_WEEK_MORE));
+delete window.GCH_WEEK_MORE;

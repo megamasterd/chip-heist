@@ -25,6 +25,7 @@
   document.body.classList.toggle('calm', S.motion === 'calm');
   document.body.classList.toggle('wide', !!S.wide);
   const BOSS = /[?&]boss\b/.test(location.search);
+  const MIX = !BOSS && /[?&]mix\b/.test(location.search); // Mix it up (brief 9): words from every week, weighted to need
   const DW = 1180, DH = 820, GROUND = 742, TYPE_VIEW = 300;
   const ROUND_MS = 120000;
   const rand = (a, b) => a + Math.random() * (b - a);
@@ -955,7 +956,9 @@
   /* ---------- words ---------- */
   function nextWord() {
     if (!R.queue.length) {
-      R.queue = WEEK.pickRound(8);
+      // this week's round has comeback slots for old words (brief 9); Mix it up draws from every week
+      R.queue = MIX ? (R.mixFirst || WEEK.pickMix(8)) : WEEK.pickRound(8, { comebacks: true });
+      R.mixFirst = null;
       // never the same word twice in a row
       if (R.word && R.queue.length > 1 && R.queue[0].w.plain === R.word.plain) R.queue.push(R.queue.shift());
     }
@@ -971,7 +974,8 @@
   function drawSlots() {
     const w = R.word;
     if (!w) { $('#slots').innerHTML = ''; return; }
-    $('#rung').textContent = WEEK.RUNGS[R.rung];
+    const tag = R.item && window.PAST ? PAST.tagHTML(R.item) : ''; // Comeback · from <week>, or a mixed word's week
+    $('#rung').innerHTML = `${tag ? `<span class="cback${R.item.back ? '' : ' mixt'}">${tag}</span> ` : ''}${esc(WEEK.RUNGS[R.rung])}`;
     if (R.rung >= 4) { $('#slots').innerHTML = `<span class="sl2 wide${R.filled ? ' f' : ' next'}">${R.filled ? I.speaker.replace('<svg', '<svg class="kbi"') : '<span class="q">?</span>'}</span>`; return; }
     $('#slots').innerHTML = w.syl.map((s, i) => {
       const t = R.rung === 3 ? gapped(w, i) : s;
@@ -983,7 +987,7 @@
     R.busy = true;
     const first = right && (rung === 2 ? R.wrong === 0 : T.tries <= 1);
     const tries = rung === 2 ? R.wrong + 1 : T.tries;
-    const res = WEEK.answer(w.plain, rung, first, tries, 'rampage', R.item.week);
+    const res = WEEK.answer(w.plain, rung, first, tries, MIX ? 'mix' : 'rampage', R.item.week);
     R.done.push({ w, rung, right, first, res });
     // a word is the haul: chips for the word, energy refilled, its power move, and the next street.
     // Right first time is FIRE and double chips, and builds the combo; after a slip it's the ordinary (smaller) move,
@@ -1182,9 +1186,15 @@
     const picks = BOSS ? '' : `${towns.length > 1 ? `<div class="picks"><span class="plbl">Town</span>${towns.map(id => `<button class="pk tw" data-t="${id}" aria-pressed="${id === R.town}">${townPic(id)}<b>${esc(townName(id))}</b></button>`).join('')}</div>` : ''}
   ${moves.length ? `<div class="picks"><span class="plbl">Move</span>${['', ...moves].map(k => `<button class="pk mv" data-mv="${k}" aria-pressed="${R.move === k}"><b>${k ? POWER_NAME[k] : 'Usual moves'}</b></button>`).join('')}</div>` : ''}`;
     $('#hud').hidden = true;
+    // Mix it up shows its first words (each with its week); a past week says so (brief 9)
+    if (MIX && !R.mixFirst) R.mixFirst = WEEK.pickMix(8);
+    const mixWeeks = MIX ? new Set(R.mixFirst.map(q => q.week)).size : 0;
+    const pastNote = !BOSS && !MIX && WEEK.visiting ? `<span class="pastnote">Past week: ${esc(WEEK.cur.title)}</span>` : '';
     const head = BOSS
       ? `<h1>Boss of the week</h1><p>Grumblor wants a rematch. Every word of the week, spelled whole. Hear it, type it, Fire!</p>`
-      : `<h1>Rampage</h1><p>You are the monster. Smashing burns energy. Catch a word's chunks, in order, to refuel and fire a power move. Right first time, you breathe FIRE. Only power moves break armour.</p>
+      : MIX ? `<h1>Mix it up</h1><p>${R.mixFirst.length} words from ${mixWeeks} week${mixWeeks === 1 ? '' : 's'}. The ones you need most.</p>
+  <div class="mixlist">${R.mixFirst.map(q => `<span class="mi">${PAST.wordHTML(q.w)}<span class="wt">${esc(WEEK.weeks[q.week].title)}</span></span>`).join('')}</div>`
+      : `${pastNote ? `<div class="pasthead"><h1>Rampage</h1>${pastNote}</div>` : '<h1>Rampage</h1>'}<p>You are the monster. Smashing burns energy. Catch a word's chunks, in order, to refuel and fire a power move. Right first time, you breathe FIRE. Only power moves break armour.</p>
   <div class="how"><span>Drag: walk</span><span>Tap: smash</span><span>Flick: swipe</span><span>Tap a chunk: catch it</span></div>`;
     // Rampage is a sideways game: held upright, it asks for the iPad to be turned (the story asks the other way)
     const turn = innerHeight > innerWidth ? '<p class="turnme">Best sideways. Turn the iPad round.</p>' : '';

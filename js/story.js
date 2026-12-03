@@ -237,8 +237,12 @@
     f.style.left = (a.left - o.left) + 'px'; f.style.top = (a.top - o.top) + 'px'; f.style.fontSize = getComputedStyle(el).fontSize;
     box.appendChild(f);
     const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
-    f.animate([{ transform: 'translate(0, 0) scale(1)' }, { transform: `translate(${dx}px, ${dy}px) scale(.4)` }], { duration: 650, easing: 'cubic-bezier(.45, -0.25, .7, 1)' })
-      .onfinish = () => { f.remove(); done(); };
+    // it always goes: when the flight finishes, or is cancelled, or (a browser that never says so) after 0.9 s
+    let gone = false;
+    const end = () => { if (gone) return; gone = true; f.remove(); done(); };
+    const an = f.animate([{ transform: 'translate(0, 0) scale(1)' }, { transform: `translate(${dx}px, ${dy}px) scale(.4)` }], { duration: 650, easing: 'cubic-bezier(.45, -0.25, .7, 1)' });
+    an.onfinish = end; an.oncancel = end;
+    setTimeout(end, 900);
   }
   // the jar in the top bar: how many of the story's week's words are caught, and a jar that fills
   function jar(bump) {

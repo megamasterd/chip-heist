@@ -104,19 +104,20 @@
     const st = STORE.liveStreak();
     const wk = WEEK.cur;
     const story = wk ? WEEK.storyDone() : true, got = wk ? WEEK.gotCount() : 0, need = wk ? WEEK.need() : 0;
-    const open = wk && WEEK.bossOpen(), beaten = wk && WEEK.bossBeaten();
+    const open = wk && WEEK.bossOpen(), beaten = wk && WEEK.bossBeaten(), past = !!(wk && WEEK.visiting); // past: he's gone back to an old week (brief 9)
     const next = !wk ? 'play' : !story ? 'story' : beaten ? 'done' : open ? 'boss' : 'play';
-    const bubble = line || pickOne(next === 'play' && need - got <= 3 && need > got ? GULLY_NEXT.close(need - got) : GULLY_NEXT[next]);
+    const bubble = line || (past ? PAST.line(next) : pickOne(next === 'play' && need - got <= 3 && need > got ? GULLY_NEXT.close(need - got) : GULLY_NEXT[next]));
     const tick = I.tick;
-    const steps = wk ? `<div class="wkhead"><span class="caption">This week</span><b>${esc(wk.title)}</b>
-      <span class="gotrow"><span class="gotpips" aria-hidden="true">${wk.words.map(w => `<i class="${WEEK.isGot(WEEK.state(w.plain)) ? 'on' : ''}"></i>`).join('')}</span><span class="gotn">${got} of ${wk.words.length} got</span></span></div>
+    const wkGo = wk && window.PAST ? PAST.headGo() : ''; // Past weeks, or This week › on a past week
+    const steps = wk ? `<div class="wkhead${past ? ' past' : ''}${wkGo ? ' hasgo' : ''}"><span class="caption">${past ? 'Past week' : 'This week'}</span><b>${esc(wk.title)}</b>
+      <span class="gotrow"><span class="gotpips" aria-hidden="true">${wk.words.map(w => `<i class="${WEEK.isGot(WEEK.state(w.plain)) ? 'on' : ''}"></i>`).join('')}</span><span class="gotn">${got} of ${wk.words.length} got</span></span>${wkGo}</div>
     <div class="path">
       <button class="step${!story ? ' next' : ' done'}" id="stStory"><span class="num">1</span><span class="st"><b>Read the story</b><small>${esc(wk.story ? wk.story.title : '')}</small></span><span class="go">${story ? `${tick}<span>Read again</span>` : 'Read'}</span></button>
-      <button class="step${story && next === 'play' ? ' next' : ''}${!story ? ' locked' : ''}" id="stPlay"><span class="num">2</span><span class="st"><b>Rampage</b><small>${story ? 'Smash the town. Catch the words.' : 'Read the story first.'}</small></span><span class="go">${story ? 'Play' : I.lock}</span></button>
-      <button class="step imp-step${!story ? ' locked' : ''}" id="stImp"><span class="num">3</span><span class="st"><b>The Imposter</b><small>${story ? 'Find the pigeon’s swaps. 6 cases.' : 'Read the story first.'}</small></span><span class="go">${story ? 'Play' : I.lock}</span></button>
+      <button class="step${story && next === 'play' ? ' next' : ''}${!story ? ' locked' : ''}" id="stPlay"><span class="num">2</span><span class="st"><b>Rampage</b><small>${!story ? 'Read the story first.' : !past ? 'Smash the town. Catch the words.' : got < wk.words.length ? `Still ${wk.words.length - got} word${wk.words.length - got === 1 ? '' : 's'} to get.` : 'Every word got. Play for chips.'}</small></span><span class="go">${story ? 'Play' : I.lock}</span></button>
+      ${wk.imposter === false ? '' : `<button class="step imp-step${!story ? ' locked' : ''}" id="stImp"><span class="num">3</span><span class="st"><b>The Imposter</b><small>${story ? 'Find the pigeon’s swaps. 6 cases.' : 'Read the story first.'}</small></span><span class="go">${story ? 'Play' : I.lock}</span></button>`}
       <button class="step${open && !beaten ? ' next' : ''}${!open ? ' locked' : ''}${beaten ? ' done' : ''}" id="stBoss"><span class="num">4</span><span class="st"><b>Boss of the week</b><small>${beaten ? 'Beaten. Week complete.' : open ? 'Grumblor is awake. Every word, spelled whole.' : `Get ${need} words to wake Grumblor. ${got} got.`}</small></span><span class="go">${beaten ? `${tick}<span>Fight again</span>` : open ? 'Fight' : I.lock}</span></button>
     </div>` : '';
-    show('home', `<div class="home wkhome">
+    show('home', `<div class="home wkhome${past ? ' past' : ''}">
   <div class="bgnight"></div>
   <div class="sky">${ART.homeSky()}</div>
   <div class="city">${ART.nightCity()}</div>
@@ -133,9 +134,10 @@
       <button class="btn small hold" id="grown" aria-label="Settings: press and hold">${I.lock}<span class="txt">Settings</span><span class="fill"></span></button>
     </div>
     ${steps}
-    <div class="wkcards four"><button class="toycard t-spray wkplan" id="sprayCard"><span class="ic">${SPRAY_ICON}</span><b>Spray It</b><span class="tag">${story ? 'Spray the week’s words.' : 'Read the story first.'}</span><span class="flag">New</span></button>
+    <div class="wkcards four five"><button class="toycard t-spray wkplan" id="sprayCard"><span class="ic">${SPRAY_ICON}</span><b>Spray It</b><span class="tag">${story ? 'Spray the week’s words.' : 'Read the story first.'}</span><span class="flag">New</span></button>
     <a class="toycard t-plan wkplan" href="./toys/plan.html"><span class="ic">${PLAN_ICON}</span><b>Plan the heist</b><span class="tag">Use the words in a plan.</span></a>
     <button class="toycard t-lab wkplan" id="labCard"><span class="ic">${ART.CARD.lab}</span><b>Brainrot Lab</b><span class="tag">Read cursed creature names.</span></button>
+    <button class="toycard t-files wkplan" id="filesCard"><span class="ic">${ART.CARD.story}</span><b>Villain Files</b><span class="tag">Stories about baddies.</span><span class="flag">New</span></button>
     <button class="toycard t-shop wkplan" id="shopCard"><span class="ic">${I.chip}</span><b>Chip Shop</b><span class="tag">Spend your chips.</span>${STORE.shop.seen ? '' : '<span class="flag">New</span>'}</button></div>
   </div>
 </div>`);
@@ -143,11 +145,14 @@
       $('#stStory').onclick = () => { AUDIO.play('whoosh'); STORY.open(); };
       $('#stPlay').onclick = () => { if (!story) { AUDIO.play('back'); toast('Read the story first. It’s short.'); return; } AUDIO.play('whoosh'); location.href = 'rampage.html'; };
       $('#stBoss').onclick = () => { if (!open) { AUDIO.play('back'); toast(`Get ${need} words to wake Grumblor. You have ${got}.`); return; } AUDIO.play('whoosh'); location.href = 'rampage.html?boss'; };
-      $('#stImp').onclick = () => { if (!story) { AUDIO.play('back'); toast('Read the story first. It’s short.'); return; } AUDIO.play('whoosh'); IMPOSTER.start(); };
+      if ($('#stImp')) $('#stImp').onclick = () => { if (!story) { AUDIO.play('back'); toast('Read the story first. It’s short.'); return; } AUDIO.play('whoosh'); IMPOSTER.start(); };
       $('#sprayCard').onclick = () => { if (!story) { AUDIO.play('back'); toast('Read the story first. It’s short.'); return; } AUDIO.play('whoosh'); SPRAY.open(); };
     }
     $('#labCard').onclick = () => { AUDIO.play('whoosh'); GAMES.start('lab'); };
+    // Villain Files, rescoped (brief 12): back on the home as a card (the old games row is gone)
+    $('#filesCard').onclick = () => { AUDIO.play('whoosh'); GAMES.start('story'); };
     $('#shopCard').onclick = () => { AUDIO.play('whoosh'); SHOP.open(); };
+    if (window.PAST) PAST.wireHome();
     // keeping progress (brief 8): once, in Safari on an iPad, after his first round, how to put it on the Home Screen
     if (window.KEEP) setTimeout(() => { if (current === 'home') KEEP.maybeCard(); }, 900);
     $('#homeGully').onclick = () => AUDIO.squawk();

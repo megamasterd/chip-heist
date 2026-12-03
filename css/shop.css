@@ -63,7 +63,7 @@
 .shsel b { font-size: calc(24px * var(--tb)); line-height: 1.2; }
 .shsel span { font-size: calc(18px * var(--tb)); color: var(--soft); line-height: 1.35; }
 .shbar .btn { min-height: 64px; }
-.shbar .btn[disabled] { opacity: .7; }
+.shbar .btn[disabled] { opacity: 1; background: #2b2238; color: var(--soft); } /* dimmed by colour, never faded (the see-through rule) */
 .shbar .btn svg { width: 30px; height: 30px; }
 
 /* "Sure?" */
@@ -78,11 +78,16 @@
 .shsurecard .row { grid-column: 1 / 3; display: flex; gap: 16px; }
 
 /* the mirror and the racks */
-.shmirror { position: relative; flex: 1; min-height: 0; border: 4px solid var(--out); border-radius: 14px; background: radial-gradient(circle at 50% 38%, #4b2f7a, #1a1428); box-shadow: 5px 7px 0 var(--out); overflow: hidden; }
-.shmirror .mg { position: absolute; left: 0; top: 8px; width: 72%; }
-.shmirror .mgold { position: absolute; right: 0; bottom: 34px; width: 62%; }
-.shmirror svg { width: 100%; height: auto; }
-.shmirror .trying { position: absolute; left: 10px; right: 10px; bottom: 6px; font-size: 18px; color: var(--loot); line-height: 1.3; }
+.shmirror { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; border: 4px solid var(--out); border-radius: 14px; background: radial-gradient(circle at 50% 38%, #4b2f7a, #1a1428); box-shadow: 5px 7px 0 var(--out); overflow: hidden; }
+/* the figures' own box: Gully up top, Gold below, each sized by height so neither is ever cropped */
+.shmirror .mfig { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.shmirror .mg { position: absolute; left: 0; right: 0; top: 4px; height: 56%; }
+.shmirror .mgold { position: absolute; left: 0; right: 4px; bottom: 4px; height: 50%; }
+/* sized by height, but never wider than the box: a capped picture scales down whole (it keeps its shape) */
+.shmirror .mg svg, .shmirror .mgold svg { height: 100%; width: auto; max-width: 100%; display: block; }
+.shmirror .mgold svg { margin-left: auto; }
+/* the caption: its own solid panel under the figures, never over the art */
+.shmirror .trying { flex: none; margin: 0; padding: 8px 12px; border-top: 4px solid var(--out); background: #16121f; font-size: calc(18px * var(--tb)); color: var(--loot); line-height: 1.35; }
 .shracks { display: flex; flex-direction: column; gap: 8px; }
 .shracks .rack { font-size: calc(24px * var(--tb)); color: var(--loot); }
 .shrow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
@@ -160,3 +165,19 @@ body.bigtext .wkcards.four .tag { display: block; }
 
 /* while Sure? is up, the shop under it is hidden, not just covered (no words left behind the card) */
 .shop.asking > :not(.shsure) { visibility: hidden; }
+
+/* five cards (Villain Files back, brief 12): three across, then two */
+.wkcards.five { grid-template-columns: repeat(6, 1fr); }
+.wkcards.five > .toycard { grid-column: span 2; }
+.wkcards.five > .toycard:nth-child(n+4) { grid-column: span 3; }
+.wkhome .wkcards.five .wkplan { grid-template-columns: 40px 1fr; column-gap: 10px; padding: 6px 10px; }
+.wkhome .wkcards.five .wkplan .ic { width: 40px; height: 40px; }
+.wkhome .wkcards.five .t-spray .ic svg { width: 20px; height: 40px; }
+.toycard.t-files { background: linear-gradient(160deg, #f3dfae, #d9aa55); color: var(--dark); }
+/* the New flag sits on the top-right corner in the card row, never over the first letters of a name */
+.wkcards .toycard .flag { left: auto; right: -8px; top: -22px; }
+/* portrait: the mirror is wide and short, so Gully and Gold stand side by side, each filling its half */
+@media (max-aspect-ratio: 1/1) {
+  .shmirror .mg { right: 48%; top: 4px; height: calc(100% - 8px); }
+  .shmirror .mgold { left: 50%; height: calc(100% - 8px); }
+}

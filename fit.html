@@ -5,18 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#100c16">
-<title>Gully's Chip Heist (phone test)</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Chip Heist">
+<title>Gully's Chip Heist</title>
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
-  /* Testing on a phone only (Rory, 2 Dec 2026): the iPad-landscape game, 1180 x 820, in a frame scaled down to fit
-     the screen, with dark bars round it. Inside the frame the game sees an iPad-sized screen, so it lays out and
-     behaves exactly as on the iPad, and taps land where they should. The iPad never comes here. */
+  /* On a phone (index.html sends it here: a touch screen under 768 px on its short side, never an iPad), and with ?fit
+     for testing: the game in a frame laid out exactly as on the iPad, scaled to fit the screen, with dark bars round
+     it. Held upright, the frame is the iPad upright (820 x 1180); held sideways, the iPad sideways (820 high, as wide
+     as the screen's shape allows, 1180 to 1640, as on a laptop). Inside the frame the game sees an iPad-sized screen,
+     so it lays out and behaves as it does there, and taps land where they should. The iPad never comes here.
+     ?nofit on the game's address skips it. */
   html, body { margin: 0; height: 100%; background: #100c16; overflow: hidden; overscroll-behavior: none; }
   #f { position: fixed; left: 0; top: 0; width: 1180px; height: 820px; border: 0; transform-origin: 0 0; background: #141019; }
 </style>
 </head>
 <body>
-<iframe id="f" title="Gully's Chip Heist"></iframe>
+<iframe id="f" title="Gully's Chip Heist" allow="autoplay; fullscreen"></iframe>
 <script>
   const f = document.getElementById('f');
   // the game itself, with any other test settings passed through (but not fit, or it would frame itself)
@@ -24,12 +33,16 @@
   f.src = './' + (rest ? '?' + rest : '');
   function fit() {
     const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
-    const s = Math.min(vw / 1180, vh / 820);
-    f.style.transform = `translate(${(vw - 1180 * s) / 2}px, ${(vh - 820 * s) / 2}px) scale(${s})`;
+    const up = vh > vw; // held upright: the iPad upright; sideways: the iPad sideways, widened to the screen's shape
+    const w = up ? 820 : Math.round(Math.min(1640, Math.max(1180, 820 * vw / vh))), h = up ? 1180 : 820;
+    const s = Math.min(vw / w, vh / h);
+    f.style.width = w + 'px'; f.style.height = h + 'px';
+    f.style.transform = `translate(${Math.round((vw - w * s) / 2)}px, ${Math.round((vh - h * s) / 2)}px) scale(${s})`;
   }
   addEventListener('resize', fit);
   addEventListener('orientationchange', () => setTimeout(fit, 250));
   fit();
+  f.addEventListener('load', () => { try { document.title = f.contentDocument.title || document.title; } catch (e) { /* fine */ } });
 </script>
 </body>
 </html>

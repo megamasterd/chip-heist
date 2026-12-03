@@ -1,0 +1,200 @@
+/* Villain Files (brief 12): the wall, a file, crack the case, case cracked.
+   NOIR FIRST (Rory, 3 Dec: the noir look for the whole game, as a later pass; Villain Files leans in now). The look is the
+   noir study's (mocks/noir-art.js, briefs/pending/noir-art-study.md on main): night blue ground, panels that carry words,
+   pink and teal as LIGHT in the pictures and along panel edges (never a text colour, never behind words), hard indigo
+   shadows, gold stays gold, Lexend for anything he reads, Russo One only for one-word stamps.
+   EVERY colour and light below is a token. The noir values sit on .vf for now, under the same names game.css uses
+   (--night, --panel, --ink, --soft, --loot, --paper, --out, --dark); the whole-game pass moves this block to :root and
+   Villain Files needs nothing else. The pictures (js/villain-art.js) draw with classes (k-...), coloured here, too.
+   The reading rules hold everywhere: Lexend, upright, nothing underlined, left-aligned text, spaced, --ts for text size. */
+.vf {
+  /* the noir study's palette (its token table) */
+  --night: #0c1124;      /* the ground */
+  --panel: #18203f;      /* cards and buttons that carry words */
+  --dusk: #2b2160;       /* the sky band */
+  --band: #070a16;       /* the black band behind a title */
+  --pink: #ff3d9a;       /* neon key light (art and panel edges only) */
+  --pink-hi: #ff9ccf;    /* its tube core */
+  --teal: #2fe3d3;       /* neon rim light (art and panel edges only) */
+  --teal-hi: #c4fff8;
+  --sodium: #ffb347;     /* warm lamps, lit windows */
+  --shade: #3b3a7a;      /* deep shadow on pale things */
+  --shade2: #201f50;     /* deep shadow on dark things */
+  --fog: #9fb9c8;        /* the Haar */
+  --fog-hi: #cfe1e8;
+  --drop: #05070f;       /* the hard drop shadow under panels */
+  /* unchanged from today (game.css): --loot, --paper, --ink, --soft, --out, --dark, --ok */
+  /* Villain Files' own, built from the same light */
+  --folder: #c9a45a;     /* a manila folder under the sodium lamp */
+  --folder-old: #9c8f6c; /* Gold's old record */
+  --folder-lock: var(--panel);
+  --paper-ink: var(--dark);
+  --paper-soft: #6b5a7a; /* page numbers and hints on paper */
+  --hl: #ffe9a3;         /* the bar on the line being read */
+  --ww: #8f3fb0;         /* this week's words, on paper */
+  --tricky: #e0392a;     /* the box round a tricky bit */
+  --stamp-red: #c22a1a;  /* Cracked */
+  --stamp-green: #1d7a46;/* New */
+  --stamp-navy: #2b3a6b; /* Caught */
+  --stamp-paper: var(--paper); /* solid: words never sit on see-through */
+  --off: #161c38;        /* a switched-off button: dimmed by colour, never faded (weekly d93e84b's rule) */
+  --off-ink: #8b8fb0;
+  --wrong: #4a2433;      /* an answer he got wrong: solid, dimmed by colour */
+  --wrong-ink: #e9cbd5;
+  --off-paper: #d9cfb9;  /* a line on paper he tapped that doesn't prove it */
+  --tricky-bg: #e4d8ee;  /* behind the tricky bit in a word's pop-up: solid */
+  --right: #c8f5d8;      /* a line that proves it */
+  --right-edge: #1d7a46;
+  --say-no: #ff9a6b;     /* "Not quite" */
+  --say-ok: var(--ok, #41e08a);
+  --pick-hi: #ffe36e;    /* the answer he picked: today's yellow button */
+  --pick-lo: #ffc928;
+  /* the pictures' light: how strong each is */
+  --key-glow: .32;       /* the pink key wash */
+  --blind: .22;          /* the venetian-blind shadows */
+  --chart: .3;           /* the height chart lines */
+}
+
+/* the ground and the title band (the study: Lexend 800 on a black band, a pink tube under it) */
+.vf .bgnight { background: radial-gradient(ellipse at 24% 0%, var(--dusk) 0%, var(--night) 52%, var(--band) 100%); }
+.vf .topbar .title { position: relative; font-weight: 800; color: var(--ink); background: var(--band); border: 4px solid var(--out); border-radius: 6px; padding: 6px 20px; box-shadow: 4px 5px 0 var(--drop); }
+.vf .topbar .title::after { content: ""; position: absolute; left: 16px; right: 16px; bottom: -12px; height: 4px; border-radius: 4px; background: var(--pink); box-shadow: 0 0 10px 2px var(--pink); opacity: .9; }
+.vf .pill, .vf .btn:not(.yel):not(.hot) { background: var(--panel); }
+.vf .body { flex-direction: column; overflow: hidden; }
+.vf .vf-sub { margin: 0; font-size: calc(22px * var(--ts)); color: var(--soft); }
+
+/* ---------- the pictures: every colour a token ---------- */
+.vf-mugsvg .k-s-top { stop-color: var(--shade2); }
+.vf-mugsvg .k-s-mid { stop-color: var(--night); }
+.vf-mugsvg .k-s-low { stop-color: var(--band); }
+.vf-mugsvg .k-s-key { stop-color: var(--pink); stop-opacity: var(--key-glow); }
+.vf-mugsvg .k-s-keyout { stop-color: var(--pink); stop-opacity: 0; }
+.vf-mugsvg .k-keywash { mix-blend-mode: screen; pointer-events: none; }
+.vf-mugsvg .k-chart { stroke: var(--teal); opacity: var(--chart); }
+.vf-mugsvg .k-blind { fill: var(--band); opacity: var(--blind); }
+.vf-mugsvg .k-rimedge { stroke: var(--teal); opacity: .75; }
+.vf-mugsvg .k-plate { fill: var(--paper); stroke: var(--out); }
+.vf-mugsvg .k-platetext { fill: var(--paper-ink); }
+.vf-mugsvg .k-ink, .vf-mugsvg .k-inkline { stroke: var(--out); }
+.vf-mugsvg .k-inkfill { fill: var(--out); }
+.vf-mugsvg .k-keyline { stroke: var(--pink-hi); }
+.vf-mugsvg .k-rimline { stroke: var(--teal); }
+.vf-mugsvg .k-shade { fill: var(--shade); }
+.vf-mugsvg .k-shade2 { fill: var(--shade2); }
+.vf-mugsvg .k-fog { fill: var(--fog); }
+.vf-mugsvg .k-fog-hi { fill: var(--fog-hi); }
+.vf-mugsvg .k-fogline, .vf-mugsvg .k-fogwisp { stroke: var(--fog); }
+.vf-mugsvg .k-fogwisp { opacity: .8; }
+.vf-mugsvg .k-eye { fill: var(--sodium); }
+.vf-mugsvg .k-fur { fill: var(--out); }
+.vf-mugsvg path.k-fur[fill="none"] { fill: none; stroke: var(--shade2); }
+.vf-mugsvg .k-cateye { fill: var(--teal-hi); }
+.vf-mugsvg .k-earin { stroke: var(--pink); }
+.vf-mugsvg .k-nose { fill: var(--pink-hi); }
+.vf-mugsvg .k-whisker { stroke: var(--fog-hi); }
+.vf-mugsvg .k-lid { fill: var(--shade); }
+.vf-mugsvg .k-lid-lo { fill: var(--shade2); }
+.vf-mugsvg .k-lockmark { stroke: var(--shade); }
+
+/* ---------- the wall ---------- */
+.vf .body.vf-wall { gap: 16px; }
+.vf-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px 18px; padding: 22px 6px 12px 2px; align-content: start; }
+.vf-card { position: relative; display: flex; align-items: flex-start; gap: 12px; text-align: left; font: inherit; color: var(--paper-ink); background: var(--folder); border: 4px solid var(--out); border-radius: 6px 14px 14px 14px; padding: 12px; box-shadow: 6px 8px 0 var(--drop); cursor: pointer; }
+.vf-card::before { content: ""; position: absolute; left: -4px; top: -22px; width: 90px; height: 20px; background: inherit; border: 4px solid var(--out); border-bottom: 0; border-radius: 8px 8px 0 0; }
+.vf-card.bonus { background: var(--folder-old); }
+.vf-card.lock { background: var(--folder-lock); color: var(--soft); cursor: default; }
+.vf-card:active:not(.lock) { transform: translate(3px, 4px); box-shadow: 3px 4px 0 var(--drop); }
+.vf-mug { position: relative; display: block; flex: none; border: 3px solid var(--out); border-radius: 6px; overflow: hidden; line-height: 0; background: var(--band); }
+.vf-mug svg { display: block; width: 100%; height: auto; }
+.vf-card .vf-mug { width: 170px; }
+.vf-ci { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.vf-ci b { font-size: calc(24px * var(--tb)); line-height: 1.2; }
+.vf-ci span { font-size: calc(18px * var(--tb)); line-height: 1.35; }
+.vf-stamp { position: absolute; left: 12px; bottom: 26px; transform: rotate(-12deg); border: 4px solid var(--stamp-red); color: var(--stamp-red); background: var(--stamp-paper); font-family: "Russo One", Lexend, sans-serif; font-size: 22px; letter-spacing: .08em; line-height: 1.2; padding: 2px 10px; }
+.vf-stamp.new { border-color: var(--stamp-green); color: var(--stamp-green); }
+.vf-stamp.caught { left: auto; right: 10px; bottom: 64px; transform: rotate(10deg); border-color: var(--stamp-navy); color: var(--stamp-navy); }
+.vf-stamp + .vf-stamp:not(.caught) { bottom: 62px; }
+.vf-card .vf-stamp { font-size: 17px; padding: 1px 8px; left: 8px; bottom: 28px; border-width: 3px; }
+.vf-card .vf-stamp.caught { top: 8px; bottom: auto; left: auto; right: 6px; }
+.vf-card .vf-stamp + .vf-stamp:not(.caught) { bottom: 56px; }
+.vf-gb { display: flex; align-items: flex-end; gap: 14px; flex: none; }
+.vf-gg { display: block; width: 140px; }
+.vf-gg svg { width: 100%; height: auto; }
+.vf-bub { background: var(--paper); color: var(--paper-ink); border: 4px solid var(--out); border-radius: 18px; padding: 10px 18px; font-size: calc(22px * var(--ts)); font-weight: 600; line-height: 1.35; margin-bottom: 24px; }
+
+/* ---------- a file ---------- */
+.vf .body.vf-file { flex-direction: row; gap: 24px; }
+.vf-left { flex: none; width: 300px; display: flex; flex-direction: column; gap: 14px; }
+.vf-mug.big { width: 300px; box-shadow: 6px 8px 0 var(--drop); }
+.vf-mug.big .vf-stamp.caught { bottom: 40px; font-size: 30px; }
+.vf-facts { display: flex; flex-direction: column; gap: 6px; background: var(--panel); color: var(--ink); border: 4px solid var(--out); border-radius: 10px; padding: 12px 14px; box-shadow: 6px 8px 0 var(--drop); }
+.vf-facts div { display: flex; flex-direction: column; }
+.vf-facts span { font-size: 17px; color: var(--soft); }
+.vf-facts b { font-size: calc(23px * var(--tb)); line-height: 1.3; }
+.vf-redact i { display: inline-block; width: 150px; height: 26px; background: var(--drop); border-radius: 2px; vertical-align: middle; }
+.vf-reveal { color: var(--loot); }
+.vf-paper .vf-reveal, .vf-done .vf-reveal { color: var(--stamp-red); }
+.vf-paper { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; background: var(--paper); color: var(--paper-ink); border: 4px solid var(--out); border-radius: 10px; padding: 18px 24px; box-shadow: 6px 8px 0 var(--drop); }
+.vf-ph { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.vf-pn { font-size: 20px; color: var(--paper-soft); }
+.vf-text { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.vf-ln { margin: 0; font-size: calc(30px * var(--ts)); line-height: 1.6; padding: 4px 10px; border-radius: 8px; }
+.vf-ln.hl { background: var(--hl); }
+.vf-ln .w, .vf-peek .w { cursor: pointer; border-radius: 4px; }
+.vf-ln .w.tap, .vf-peek .w.tap { background: var(--loot); }
+.vf-ln .ww, .vf-peek .ww { color: var(--ww); font-weight: 700; }
+.vf-nav { display: flex; justify-content: space-between; gap: 14px; }
+.vf .btn[disabled] { opacity: 1; background: var(--off); color: var(--off-ink); box-shadow: none; transform: translate(4px, 6px); }
+.vf-hint { margin: 0; font-size: 18px; color: var(--paper-soft); }
+.vf-pop { left: 20px; top: 80px; }
+.vf .vf-pop .tr { background: var(--tricky-bg); }   /* solid, not the story's see-through tint */
+
+/* ---------- crack the case ---------- */
+.vf .body.vf-crack { gap: 14px; }
+.vf-q { display: flex; flex-direction: column; gap: 4px; }
+.vf-qn { font-size: 19px; color: var(--soft); }
+.vf-q b { font-size: calc(34px * var(--ts)); line-height: 1.25; }
+.vf-qrow { display: flex; align-items: center; gap: 16px; min-height: 56px; }
+.vf-say { font-size: calc(23px * var(--ts)); font-weight: 600; }
+.vf-say.no { color: var(--say-no); }
+.vf-say.ok, .vf-say.go { color: var(--say-ok); }
+.vf-opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.vf-opt { min-height: 96px; text-align: left; font: inherit; font-size: calc(25px * var(--tb)); font-weight: 700; line-height: 1.3; color: var(--ink); background: var(--panel); border: 4px solid var(--out); border-radius: 14px; padding: 14px 18px; box-shadow: 5px 7px 0 var(--drop); cursor: pointer; }
+.vf-opt.on { background: linear-gradient(var(--pick-hi) 0 50%, var(--pick-lo) 50%); color: var(--dark); }
+.vf-opt.no { background: var(--wrong); color: var(--wrong-ink); box-shadow: none; text-decoration: none; }
+.vf-opt[disabled]:not(.on) { cursor: default; }
+.vf-peek { background: var(--paper); color: var(--paper-ink); border: 4px solid var(--out); border-radius: 10px; padding: 10px 16px; display: flex; flex-direction: column; gap: 4px; }
+.vf-peek .vf-ln { font-size: calc(24px * var(--ts)); line-height: 1.5; padding: 0; }
+.vf-peek .vf-pg { font-size: 17px; color: var(--paper-soft); }
+.vf-lines { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.vf-pl { display: flex; align-items: center; gap: 14px; text-align: left; font: inherit; background: var(--paper); color: var(--paper-ink); border: 3px solid var(--out); border-radius: 10px; padding: 8px 14px; cursor: pointer; }
+.vf-pl .vf-pg { flex: none; width: 76px; font-size: 17px; color: var(--paper-soft); }
+.vf-pl .vf-lt { font-size: calc(22px * var(--ts)); line-height: 1.4; }
+.vf-pl.right { background: var(--right); border-color: var(--right-edge); box-shadow: 0 0 0 3px var(--say-ok); }
+.vf-pl.no { background: var(--off-paper); color: var(--paper-soft); }
+.vf-pl[disabled] { cursor: default; }
+.vf-act { display: flex; justify-content: flex-end; min-height: 0; }
+
+/* ---------- case cracked ---------- */
+.vf-done { gap: 16px; }
+.vf-bigstamp { align-self: flex-start; transform: rotate(-8deg); border: 7px solid var(--stamp-red); color: var(--stamp-red); font-family: "Russo One", Lexend, sans-serif; font-size: 70px; letter-spacing: .1em; line-height: 1.2; padding: 4px 26px; margin: 8px 0 8px 18px; }
+.vf-dl, .vf-chips, .vf-note { margin: 0; font-size: calc(26px * var(--ts)); line-height: 1.45; }
+.vf-chips { display: flex; align-items: center; gap: 10px; }
+.vf-chips svg { width: 42px; height: 42px; flex: none; }
+.vf-note { color: var(--paper-soft); }
+.vf-done .vf-nav { margin-top: auto; }
+
+/* ---------- portrait: the file under its mugshot ---------- */
+@media (orientation: portrait) {
+  .vf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vf .body.vf-file { flex-direction: column; }
+  .vf-left { width: auto; flex-direction: row; align-items: flex-start; }
+  .vf-mug.big { width: 220px; }
+  .vf-facts { flex: 1; }
+  .vf-opts { grid-template-columns: 1fr; }
+  .vf-opt { min-height: 72px; }
+}
+body.bigtext .vf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* hidden means hidden, whatever display a box has */
+.vf [hidden] { display: none !important; }
