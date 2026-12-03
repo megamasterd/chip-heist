@@ -13,12 +13,12 @@ window.GCH_WEEKS.u3w4 = Object.assign(window.GCH_WEEKS.u3w4 || {}, { imposter: /
  "looks": [
   {"id": "desert", "words": ["desert", "dessert"], "chunks": {"dessert": "des.sert"},
    "items": [
-    {"s": "Gold got lost in the _ and ran out of water.", "a": "desert",
+    {"s": "Gordon got lost in the _ and ran out of water.", "a": "desert",
      "scene": {"desert": "dunes", "dessert": "pudding"},
-     "oops": {"dessert": "Gold is lost in a giant pudding."}},
-    {"s": "After the chips, Gold had sticky toffee pudding for _.", "a": "dessert",
+     "oops": {"dessert": "Gordon is lost in a giant pudding."}},
+    {"s": "After the chips, Gordon had sticky toffee pudding for _.", "a": "dessert",
      "scene": {"dessert": "bowl", "desert": "sandbowl"},
-     "oops": {"desert": "Gold's pudding is a bowl of sand."}}],
+     "oops": {"desert": "Gordon's pudding is a bowl of sand."}}],
    "why": {"desert": "A desert is hot, dry and sandy. One s.",
            "dessert": "Dessert is pudding. Two s's, like a second helping."}},
   {"id": "country", "words": ["country", "county"],

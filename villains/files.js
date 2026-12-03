@@ -60,14 +60,14 @@ window.GCH_FILES = /*DATA*/{
     {"q": "Where does the cat sit?", "a": ["On the bin lid behind the chip shop", "On the roof", "In the chip van"], "proof": [1]},
     {"q": "How did the staring contest go?", "a": ["Gully lost in four seconds", "Gully won", "The cat fell asleep"], "proof": [3]},
     {"q": "What is its weakness?", "a": ["A fish supper", "Loud music", "Rain"], "proof": [4]}]},
-  {"id": "gold", "case": 0, "art": "gold", "name": "Gold's old record", "bonus": true,
+  {"id": "gold", "case": 0, "art": "gold", "name": "Gordon's old record", "bonus": true,
    "facts": {"known": "Breaking everything", "seen": "The school roof", "weakness": "A job to do"},
    "pages": [
     ["Nobody knew where the goat came from. One Monday, it was just there.",
      "On Monday, it headbutted a bin into the harbour."],
     ["On Tuesday, it ate a whole pile of homework. Not even its own.",
      "By Friday, it was standing on the school roof, doing backflips."],
-    ["Then Gully gave it a job on the crew, and a new name: Gold.",
+    ["Then Gully gave it a job on the crew, and a new name: Gordon.",
      "It has not broken anything since. Well. Not much."]],
    "questions": [
     {"q": "What did the goat do on Monday?", "a": ["Headbutted a bin into the harbour", "Ate a pile of homework", "Climbed the school roof"], "proof": [1]},

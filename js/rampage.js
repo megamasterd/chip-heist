@@ -383,7 +383,7 @@
      The three he started with are the kaiju, on crab legs. The chip shop's four (brief 6) each play the same, with
      their own look, smash and sound: Gold headbutts, the Haar swipes with fog, Granite slams stone, the Gull pecks. */
   const NEW_MON = {
-    gold: { parts: [['Gold']], glow: '#ffd23f', w: 262, style: 'gold', bob: 6 },
+    gold: { parts: [['Gor', 'don']], glow: '#ffd23f', w: 262, style: 'gold', bob: 6 },
     haar: { parts: [['The'], ['Haar']], glow: '#8ff7ff', w: 290, style: 'haar', float: true, poses: true },
     granite: { parts: [['Gran', 'ite']], glow: '#ffd23f', w: 206, style: 'granite', bob: 3 },
     gull: { parts: [['Co', 'los', 'sal'], ['Gull']], glow: '#ffd23f', w: 268, style: 'gull', poses: true },

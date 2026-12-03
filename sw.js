@@ -2,7 +2,7 @@
    Once the game has been opened online, everything it needs is kept on the device, so it plays with no Wi-Fi.
    It only ever looks after the game's own files (its folder). It sends nothing anywhere.
    BUILD changes on every publish (tools/publish.py), which swaps in the new files and clears the old. */
-const BUILD = '2026-12-03T11:03';
+const BUILD = '2026-12-03T13:12';
 const CACHE = 'gully-' + BUILD;
 const CORE = [
   './', 'index.html', 'fit.html', 'rampage.html', 'manifest.webmanifest', 'css/game.css', 'css/rampage.css',
@@ -19,6 +19,7 @@ const CORE = [
   'css/past.css', 'js/past.js',
   'fonts/lexend-latin-400-normal.woff2', 'fonts/lexend-latin-600-normal.woff2', 'fonts/lexend-latin-700-normal.woff2', 'fonts/lexend-latin-800-normal.woff2',
   'fonts/russo-one-latin-400-normal.woff2', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
+  'fonts/tilt-neon-latin-400-normal.woff2',
   'audio/voice/voices.json', 'brainrot/voice/nicola/index.json',
   ...['tap', 'tile', 'place', 'back', 'blip', 'whoosh', 'right', 'wrong', 'strike', 'hit', 'boom', 'crumble', 'roar', 'stomp', 'combo',
     'chip1', 'chip2', 'chip3', 'rankup', 'win', 'lose', 'squawk1', 'squawk2', 'squawk3', 'cackle', 'hiss', 'drip', 'wipe', 'caught'].map(n => `audio/sfx/${n}.wav`),

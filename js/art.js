@@ -916,9 +916,9 @@ ${o.shadow === false ? '' : `<ellipse cx="216" cy="342" rx="138" ry="8" fill="${
   const crewArt = () => ({ gold: relight('crew', gold(420, undefined, { lit: false, shadow: false })), quill: relight('crew', quill(300, undefined, { perch: false, pot: false })), granite: relight('crew', granite(360)) });
   const GOLD_HEAD = [230, -24, 180, 230], QUILL_HEAD = [140, 60, 160, 120], GRANITE_HEAD = [100, 96, 160, 110];
   // our sign: a poke of chips and a fish in neon tube (one chip's tube flickers now and then), on a bracket left of the bin
-  function propSign() {
+  function propSign(fid = 'atGlow') {
     const tube = (d, c, core, cls = '') => `<path class="${cls}" d="${d}" fill="none" stroke="${c}" stroke-width="5"/><path class="${cls}" d="${d}" fill="none" stroke="${core}" stroke-width="1.8"/>`;
-    const glow = (d, c) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="11" opacity=".75" filter="url(#atGlow)"/>`;
+    const glow = (d, c) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="11" opacity=".75" filter="url(#${fid})"/>`;
     const poke = 'M-6 334H34L28 352H0Z', chips = ['M4 334L0 318', 'M14 334V314'], dead = 'M24 334L28 318', fish = 'M40 336C48 326 64 326 72 336C64 346 48 346 40 336Z', tail = 'M72 336L82 328V344Z';
     return `<g class="light-sign" stroke-linecap="round" stroke-linejoin="round">
  <path d="M-40 292H66M-8 292V304M58 292V304" fill="none" stroke="${OUT}" stroke-width="5"/>
@@ -928,13 +928,17 @@ ${o.shadow === false ? '' : `<ellipse cx="216" cy="342" rx="138" ry="8" fill="${
  <g class="flick">${glow(dead, TOK.pink)}${tube(dead, TOK.pink, TOK.pinkHi)}</g>
  ${tube(fish, TOK.teal, TOK.tealHi)}${tube(tail, TOK.teal, TOK.tealHi)}<circle cx="47" cy="335" r="2" fill="${TOK.tealHi}"/></g>`;
   }
-  function homeAtmos(vb = '0 0 400 440') {
+  // o.shop: the home as the shop window (brief 15, 15-2 B): the sign hangs on the alley wall instead (shopHome()), and
+  // the wet street is the alley's own (css), so Gully's box has no props
+  function homeAtmos(vb = '0 0 400 440', o = {}) {
     const noirOn = LOOK.name === 'noir';
     const sky = relight('sky', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 820" width="1180" height="820" aria-hidden="true"><defs>
  <radialGradient id="atHalo"><stop offset=".6" stop-color="#ffe9b0" stop-opacity="0"/><stop offset=".66" stop-color="#ffe9b0" stop-opacity=".55"/><stop offset="1" stop-color="#ffb36b" stop-opacity="0"/></radialGradient>
  <clipPath id="atKeep"><path class="keep" clip-rule="evenodd" d="M-4000 -4000H6000V6000H-4000Z"/></clipPath></defs>
  <g clip-path="url(#atKeep)"><g class="L-stars">${moonGlow()}</g><g class="L-stars" fill="#fff6d8">${twinkles(noirOn ? 14 : 34)}</g><g class="L-gull">${gullFly()}</g></g></svg>`);
-    const city = relight('city', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 300" width="1180" height="300" aria-hidden="true"><g class="L-windows">${winOverlays()}</g></svg>`);
+    // the town's windows keep clear of the title and the bubble too (js/atmos.js cuts holes in .keep), so on the upright
+    // shop window, where the town shows behind the hanging sign, no window lights up inside the sign's box (brief 15)
+    const city = relight('city', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 300" width="1180" height="300" aria-hidden="true"><defs><clipPath id="atKeepC"><path class="keep" clip-rule="evenodd" d="M-4000 -4000H6000V6000H-4000Z"/></clipPath></defs><g class="L-windows" clip-path="url(#atKeepC)">${winOverlays()}</g></svg>`);
     const C = CREW_ON_HOME ? crewArt() : null;
     const peeks = `<svg class="peeks" xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" aria-hidden="true"><defs><clipPath id="pk"><path d="M-200 -200H700V432H-200Z"/></clipPath></defs>
  <g class="L-eyes eyes" transform="translate(356 214)"><ellipse cx="0" cy="0" rx="40" ry="16" fill="#d8ff6b" opacity=".18"/><g class="lid"><path d="M-22 -3L-6 -6L-8 3L-20 3Z" fill="#d8ff6b"/><path d="M22 -3L6 -6L8 3L20 3Z" fill="#d8ff6b"/></g></g>
@@ -945,12 +949,44 @@ ${o.shadow === false ? '' : `<ellipse cx="216" cy="342" rx="138" ry="8" fill="${
  </g>` : ''}</svg>`;
     const front = !CREW_ON_HOME ? '' : `<svg class="peeks front" xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" aria-hidden="true"><defs><clipPath id="pkF"><path d="M-200 -200H700V436H-200Z"/></clipPath></defs>
  <g class="L-crew" clip-path="url(#pkF)">${crewHead('p-gold-front', C.gold, GOLD_HEAD, 118, 300, 0, 150)}</g></svg>`;
-    const props = noirOn ? `<svg class="props" xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" aria-hidden="true"><defs>
+    const props = noirOn && !o.shop ? `<svg class="props" xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" aria-hidden="true"><defs>
  <filter id="atGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter></defs>
  ${propSign()}
  <g stroke-linecap="round" opacity=".8"><path d="M-4 436h14M20 438h8M44 436h12" stroke="${TOK.pinkHi}" stroke-width="3"/></g></svg>` : '';
     return { sky, city, peeks, front, props };
   }
 
-  window.ART = { OUT, I, look, withLook, LOOKS, TOK, relight, homeAtmos, gully, gold, granite, quill, kaijuSVG, KJ, palette, building, TOWN, arenaBack, homeSky, nightCity, logo, bigW, bigL, shield, CARD, burstPath, appIcon, rng };
+  /* ---------- the home as a noir scene: the shop window (brief 15; Rory's picks 3 Dec 2026 07:19, 15-2 B and 15-3 A) ----------
+     The alley on the left (Gold on the roof against the moon, our sign and a lamp on the wall, Gully on his bin, Granite
+     behind it); the chip shop on the right, its neon sign over the lit window that holds "This week" and the games.
+     title(w): the neon title, in Tilt Neon (Andy Clymer, SIL Open Font Licence 1.1, shipped in fonts/ with its licence,
+     never fetched): a sign hanging on two chains, pink and teal tubes, the I in CHIP flickering now and then (css .flickt;
+     never in calm or Reduce Motion). One function, so the front page lifts it as it is (ART.title).
+     shopHome(): the rest of the scene's pictures, lit by the current LOOK (the home draws them inside withLook('noir')):
+     the crew standing, all at one scale (CREW_K of their art-pass size, Rory's "Scales off"), the sign and the lamp.
+     Where a crew member's feet are, as a share of the drawing's width from the bottom of its box (+ below, - above), so
+     css can stand each on a line: gold 12/420 below, quill 10/300 above, granite 10/360 above. */
+  function title(w = 430) {
+    const id = uid('tt'), h = Math.round(w * 150 / 460);
+    const tube = (x, y, s, txt, c, core) => `<text x="${x}" y="${y}" font-size="${s}" fill="none" stroke="${c}" stroke-width="7" stroke-linejoin="round" opacity=".75" filter="url(#${id}g)">${txt}</text>
+ <text x="${x}" y="${y}" font-size="${s}" fill="${core}" stroke="${c}" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${txt}</text>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 150" width="${w}" height="${h}" role="img" aria-label="Gully's Chip Heist" class="title neon"><defs><filter id="${id}g" x="-20%" y="-30%" width="140%" height="160%"><feGaussianBlur stdDeviation="5"/></filter></defs>
+ <path d="M60 0V18M400 0V18" stroke="${OUT}" stroke-width="4"/><rect x="6" y="16" width="448" height="128" rx="12" fill="#0b0920" stroke="${OUT}" stroke-width="5"/>
+ ${[[20, 30], [440, 30], [20, 130], [440, 130]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#3a3260"/>`).join('')}
+ <g font-family="'Tilt Neon', Lexend, sans-serif" font-weight="400" letter-spacing="3">
+ ${tube(30, 66, 44, "GULLY'S", TOK.pink, TOK.pinkHi)}
+ ${tube(30, 128, 58, 'CH<tspan class="flickt">I</tspan>P HEIST', TOK.teal, TOK.tealHi)}</g></svg>`;
+  }
+  function shopHome() {
+    const C = crewArt(), id = uid('sh');
+    // our sign on its bracket (the same drawing as propSign, with a glow of its own)
+    const sign = `<svg class="wallsign" xmlns="http://www.w3.org/2000/svg" viewBox="-44 286 134 76" aria-hidden="true"><defs><filter id="${id}g" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter></defs>${propSign(id + 'g')}</svg>`;
+    // a lamp on an arm out of the shop's wall, throwing teal light down the alley (the rain falls in its cone)
+    const lamp = `<svg class="lampart" xmlns="http://www.w3.org/2000/svg" viewBox="-60 -30 120 110" aria-hidden="true"><defs><radialGradient id="${id}l"><stop offset="0" stop-color="${TOK.tealHi}" stop-opacity=".9"/><stop offset=".3" stop-color="${TOK.teal}" stop-opacity=".45"/><stop offset="1" stop-color="${TOK.teal}" stop-opacity="0"/></radialGradient></defs>
+ <circle class="lampglow" cx="0" cy="12" r="50" fill="url(#${id}l)"/>
+ <g stroke="${OUT}" stroke-linejoin="round"><path d="M60 -14H0V0" fill="none" stroke-width="6"/><path d="M-15 0h30l-5 12h-20z" fill="${TOK.tealHi}" stroke-width="3.5"/></g></svg>`;
+    return { gold: C.gold, quill: C.quill, granite: C.granite, sign, lamp };
+  }
+
+  window.ART = { OUT, I, look, withLook, LOOKS, TOK, relight, homeAtmos, title, shopHome, gully, gold, granite, quill, kaijuSVG, KJ, palette, building, TOWN, arenaBack, homeSky, nightCity, logo, bigW, bigL, shield, CARD, burstPath, appIcon, rng };
 })();

@@ -131,6 +131,7 @@
   <p><b>Brainrot Lab's names.</b> Voice made with Kokoro (the Italian voice nicola, im_nicola), by hexgrad. Apache Licence 2.0.</p>
   <p><b>Lexend</b> font by The Lexend Project Authors. SIL Open Font Licence 1.1.</p>
   <p><b>Russo One</b> font by Jovanny Lemonad. SIL Open Font Licence 1.1.</p>
+  <p><b>Tilt Neon</b> font, for the title, by The Tilt Project Authors (Andy Clymer). SIL Open Font Licence 1.1.</p>
   <p><b>Phaser</b> game engine by Phaser Studio (Photon Storm). MIT Licence.</p>
   <p><b>Home music.</b> Night heist: our own, made in code.</p>
   <p>The licence texts travel with the game, in its fonts and lib folders.</p>

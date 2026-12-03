@@ -105,7 +105,7 @@
     return `<span class="rank">${ART.shield(40, shieldCol, r.i >= 3 ? '#ff4f3a' : '#ffd23f')}<span><b>${esc(r.name)}</b><span class="bar"><i style="width:${Math.round(r.pct * 100)}%"></i></span><small>${r.next ? `${r.need} to ${esc(r.next)}` : 'Top rank'}</small></span></span>`;
   }
   // the home's look (brief 15): noir, as Rory ruled for the whole game; ?look=comic shows today's comic look to compare
-  const HOME_LOOK = () => (/[?&]look=comic/.test(location.search) ? 'comic' : 'noir');
+  const HOME_LOOK = () => (/[?&]look=comic\b/.test(location.search) ? 'comic' : 'noir');
   const NOTE = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 30V9L33 5V26" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><ellipse cx="10.5" cy="30" rx="6" ry="4.6" fill="currentColor" stroke="#0b0710" stroke-width="2"/><ellipse cx="28.5" cy="26" rx="6" ry="4.6" fill="currentColor" stroke="#0b0710" stroke-width="2"/></svg>`;
   function home(line) {
     const st = STORE.liveStreak();
@@ -115,50 +115,82 @@
     const next = !wk ? 'play' : !story ? 'story' : beaten ? 'done' : open ? 'boss' : 'play';
     const bubble = line || (past ? PAST.line(next) : pickOne(next === 'play' && need - got <= 3 && need > got ? GULLY_NEXT.close(need - got) : GULLY_NEXT[next]));
     const tick = I.tick;
+    // the noir home is the shop window (brief 15): its board is narrower, so a done step's button says "Again" (as the mock
+    // Rory picked, 15-2 B); the comic look keeps "Read again" and "Fight again"
+    const lookName = HOME_LOOK(), shop = lookName === 'noir', again = what => shop ? 'Again' : `${what} again`;
     const wkGo = wk && window.PAST ? PAST.headGo() : ''; // Past weeks, or This week › on a past week
     const steps = wk ? `<div class="wkhead${past ? ' past' : ''}${wkGo ? ' hasgo' : ''}"><span class="caption">${past ? 'Past week' : 'This week'}</span><b>${esc(wk.title)}</b>
       <span class="gotrow"><span class="gotpips" aria-hidden="true">${wk.words.map(w => `<i class="${WEEK.isGot(WEEK.state(w.plain)) ? 'on' : ''}"></i>`).join('')}</span><span class="gotn">${got} of ${wk.words.length} got</span></span>${wkGo}</div>
     <div class="path">
-      <button class="step${!story ? ' next' : ' done'}" id="stStory"><span class="num">1</span><span class="st"><b>Read the story</b><small>${esc(wk.story ? wk.story.title : '')}</small></span><span class="go">${story ? `${tick}<span>Read again</span>` : 'Read'}</span></button>
+      <button class="step${!story ? ' next' : ' done'}" id="stStory"><span class="num">1</span><span class="st"><b>Read the story</b><small>${esc(wk.story ? wk.story.title : '')}</small></span><span class="go">${story ? `${tick}<span>${again('Read')}</span>` : 'Read'}</span></button>
       <button class="step${story && next === 'play' ? ' next' : ''}${!story ? ' locked' : ''}" id="stPlay"><span class="num">2</span><span class="st"><b>Rampage</b><small>${!story ? 'Read the story first.' : !past ? 'Smash the town. Catch the words.' : got < wk.words.length ? `Still ${wk.words.length - got} word${wk.words.length - got === 1 ? '' : 's'} to get.` : 'Every word got. Play for chips.'}</small></span><span class="go">${story ? 'Play' : I.lock}</span></button>
       ${wk.imposter === false ? '' : `<button class="step imp-step${!story ? ' locked' : ''}" id="stImp"><span class="num">3</span><span class="st"><b>The Imposter</b><small>${story ? 'Find the pigeon’s swaps. 6 cases.' : 'Read the story first.'}</small></span><span class="go">${story ? 'Play' : I.lock}</span></button>`}
-      <button class="step${open && !beaten ? ' next' : ''}${!open ? ' locked' : ''}${beaten ? ' done' : ''}" id="stBoss"><span class="num">4</span><span class="st"><b>Boss of the week</b><small>${beaten ? 'Beaten. Week complete.' : open ? 'Grumblor is awake. Every word, spelled whole.' : `Get ${need} words to wake Grumblor. ${got} got.`}</small></span><span class="go">${beaten ? `${tick}<span>Fight again</span>` : open ? 'Fight' : I.lock}</span></button>
+      <button class="step${open && !beaten ? ' next' : ''}${!open ? ' locked' : ''}${beaten ? ' done' : ''}" id="stBoss"><span class="num">4</span><span class="st"><b>Boss of the week</b><small>${beaten ? 'Beaten. Week complete.' : open ? 'Grumblor is awake. Every word, spelled whole.' : `Get ${need} words to wake Grumblor. ${got} got.`}</small></span><span class="go">${beaten ? `${tick}<span>${again('Fight')}</span>` : open ? 'Fight' : I.lock}</span></button>
     </div>` : '';
     // every drawing on the home is lit by the home's look (ART.LOOK), and the atmosphere (brief 11) comes with them.
     // Gully's bin is drawn on its own and stays still; only Gully, on top of it, idles (Rory, 3 Dec 2026)
-    const lookName = HOME_LOOK();
     const D = ART.withLook(lookName, () => {
       const hat = STORE.shop.wear.gully;
       const gs = ART.gully(430, undefined, { hat, part: 'bird' }), vb = (gs.match(/viewBox="([^"]+)"/) || [])[1];
-      return { sky: ART.homeSky(), city: ART.nightCity(), gully: gs, bin: ART.gully(430, undefined, { hat, part: 'bin' }), at: ART.homeAtmos(vb) };
+      return { sky: ART.homeSky(), city: ART.nightCity(), gully: gs, bin: ART.gully(430, undefined, { hat, part: 'bin' }), at: ART.homeAtmos(vb, { shop }), sh: shop ? ART.shopHome() : null };
     });
-    show('home', `<div class="home wkhome${past ? ' past' : ''}${lookName === 'noir' ? ' noir' : ''}">
-  <div class="bgnight"></div>
-  <div class="sky">${D.sky}</div>
-  <div class="city">${D.city}</div>
-  <div class="sky atmos">${D.at.sky}</div>
-  <div class="city atmos">${D.at.city}</div>
-  <div class="rain" aria-hidden="true"></div>
-  <div class="left">
-    <div class="logo">${ART.logo()}</div>
-    <div class="bubble" id="bubble">${esc(bubble)}<svg class="tail" width="44" height="40" viewBox="0 0 44 40" aria-hidden="true"><path d="M2 0L40 0L30 38Z" fill="#efe6d2" stroke="#0b0710" stroke-width="4" stroke-linejoin="round"/><path d="M0 0H44" stroke="#efe6d2" stroke-width="8"/></svg></div>
-    <div class="gully" id="homeGully">${D.at.props}<div class="still">${D.at.peeks}${D.bin}${D.at.front}</div><div class="sprite">${D.gully}</div></div>
-  </div>
-  <div class="right">
-    <div class="hud">
+    const bubbleHTML = `<div class="bubble" id="bubble">${esc(bubble)}<svg class="tail" width="44" height="40" viewBox="0 0 44 40" aria-hidden="true"><path d="M2 0L40 0L30 38Z" fill="#efe6d2" stroke="#0b0710" stroke-width="4" stroke-linejoin="round"/><path d="M0 0H44" stroke="#efe6d2" stroke-width="8"/></svg></div>`;
+    const gullyHTML = `<div class="gully" id="homeGully">${D.at.props}<div class="still">${D.at.peeks}${D.bin}${D.at.front}</div><div class="sprite">${D.gully}</div></div>`;
+    const hud = `<div class="hud">
       ${pill()}
       ${rankChip()}
       <span class="pill" aria-label="${st} day${st === 1 ? '' : 's'} in a row">${I.flame}<b>${st}</b></span>
       <button class="pill music${S.music !== false ? ' on' : ''}" id="musicBtn" aria-label="Music" aria-pressed="${S.music !== false}">${NOTE}</button>
       <button class="btn small hold" id="grown" aria-label="Settings: press and hold">${I.lock}<span class="txt">Settings</span><span class="fill"></span></button>
-    </div>
-    ${steps}
-    <div class="wkcards four five"><button class="toycard t-spray wkplan" id="sprayCard"><span class="ic">${SPRAY_ICON}</span><b>Spray It</b><span class="tag">${story ? 'Spray the week’s words.' : 'Read the story first.'}</span><span class="flag">New</span></button>
+    </div>`;
+    const cards = `<button class="toycard t-spray wkplan" id="sprayCard"><span class="ic">${SPRAY_ICON}</span><b>Spray It</b><span class="tag">${story ? 'Spray the week’s words.' : 'Read the story first.'}</span><span class="flag">New</span></button>
     <a class="toycard t-plan wkplan" href="./toys/plan.html"><span class="ic">${PLAN_ICON}</span><b>Plan the heist</b><span class="tag">Use the words in a plan.</span></a>
     <button class="toycard t-lab wkplan" id="labCard"><span class="ic">${ART.CARD.lab}</span><b>Brainrot Lab</b><span class="tag">Read cursed creature names.</span></button>
     <button class="toycard t-files wkplan" id="filesCard"><span class="ic">${ART.CARD.story}</span><b>Villain Files</b><span class="tag">Stories about baddies.</span><span class="flag">New</span></button>
-    <button class="toycard t-shop wkplan" id="shopCard"><span class="ic">${I.chip}</span><b>Chip Shop</b><span class="tag">Spend your chips.</span>${STORE.shop.seen ? '' : '<span class="flag">New</span>'}</button></div>
+    <button class="toycard t-shop wkplan" id="shopCard"><span class="ic">${I.chip}</span><b>Chip Shop</b><span class="tag">Spend your chips.</span>${STORE.shop.seen ? '' : '<span class="flag">New</span>'}</button>`;
+    // the noir home is the shop window (brief 15; Rory's picks 3 Dec 2026, 15-2 B and 15-3 A): the alley on the left with
+    // the crew, and the chip shop on the right, its neon sign (the title) over the lit window that holds This week and the
+    // games ("Also tonight"). Every word sits on a solid board, card or bubble. The comic look (?look=comic) is as it was.
+    const layout = shop ? `
+  <div class="left">
+    <div class="alley">
+      <div class="crew c-gold" aria-hidden="true">${D.sh.gold}</div>
+      <div class="lamp" aria-hidden="true">${D.sh.lamp}</div>
+      <div class="sign" aria-hidden="true">${D.sh.sign}</div>
+      ${bubbleHTML}
+      <div class="crew c-granite" aria-hidden="true">${D.sh.granite}</div>
+      ${gullyHTML}
+    </div>
   </div>
+  <div class="right">
+    ${hud}
+    <div class="front">
+      <div class="crew c-quill" aria-hidden="true">${D.sh.quill}</div>
+      <div class="logo">${ART.title(430)}</div>
+      <div class="window">
+        ${steps ? `<div class="board">${steps}</div>` : ''}
+        <div class="wkcards"><span class="also">Also tonight</span>${cards}</div>
+      </div>
+    </div>
+  </div>
+  <div class="rain" aria-hidden="true"></div>` : `
+  <div class="rain" aria-hidden="true"></div>
+  <div class="left">
+    <div class="logo">${ART.logo()}</div>
+    ${bubbleHTML}
+    ${gullyHTML}
+  </div>
+  <div class="right">
+    ${hud}
+    ${steps}
+    <div class="wkcards four five">${cards}</div>
+  </div>`;
+    show('home', `<div class="home wkhome${past ? ' past' : ''}${shop ? ' noir shopfront' : ''}">
+  <div class="bgnight"></div>
+  <div class="sky">${D.sky}</div>
+  <div class="city">${D.city}</div>
+  <div class="sky atmos">${D.at.sky}</div>
+  <div class="city atmos">${D.at.city}</div>${layout}
 </div>`);
     if (wk) {
       $('#stStory').onclick = () => { AUDIO.play('whoosh'); STORY.open(); };

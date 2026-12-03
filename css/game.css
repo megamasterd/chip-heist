@@ -12,6 +12,8 @@
 @font-face { font-family: Lexend; src: url(../fonts/lexend-latin-700-normal.woff2) format('woff2'); font-weight: 700; font-display: block; }
 @font-face { font-family: Lexend; src: url(../fonts/lexend-latin-800-normal.woff2) format('woff2'); font-weight: 800; font-display: block; }
 @font-face { font-family: 'Russo One'; src: url(../fonts/russo-one-latin-400-normal.woff2) format('woff2'); font-weight: 400; font-display: block; }
+/* the noir title's neon sign only (brief 15, 15-3 A): Tilt Neon by Andy Clymer, SIL Open Font Licence 1.1 (fonts/TiltNeon-OFL.txt) */
+@font-face { font-family: 'Tilt Neon'; src: url(../fonts/tilt-neon-latin-400-normal.woff2) format('woff2'); font-weight: 400; font-display: block; }
 
 :root {
   color-scheme: dark;
@@ -633,3 +635,111 @@ body.calm .home .rain { opacity: .6; }
 .home .hud { gap: 8px; }
 .home .hud .rank { max-width: 205px; }
 .home .hud .rank small { white-space: normal; line-height: 1.2; }
+
+/* ---------- the noir home as the shop window (brief 15; Rory's picks 3 Dec 2026 07:19: 15-2 B, 15-3 A) ----------
+   The alley on the left: the moon and the town's roofs above its wall, Gold on the roof, our sign and a lamp on the wall,
+   Gully's bubble, Gully on his bin on the wet street with Granite behind it. The chip shop on the right: the top row, the
+   shop's cornice with Quill on it, the neon title hanging under it, and the lit window holding This week (a board) and
+   the five games ("Also tonight"). Every word sits on a solid board, card, bubble or pill; the rain falls only in the
+   light (the moon, the sign, the lamp, the title's glow), cut clear of every word (js/atmos.js). The crew stand still.
+   Sizes from --gw, Gully's width; each crew member is drawn at the one crew scale (art.js CREW_K), so their widths are
+   fixed shares of Gully's: Gold .651, Quill .465, Granite .558. */
+.home.shopfront { --gw: min(270px, 34vh, 25vw); --alley: max(290px, 28.5%); grid-template-columns: var(--alley) 1fr;
+  --brickA: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='22'%3E%3Crect width='44' height='22' fill='%231a1534'/%3E%3Cpath d='M0 21H44M0 10H44M22 0V10M0 10V21M44 10V21' stroke='%23100c24' stroke-width='2'/%3E%3C/svg%3E"); --brickB: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='22'%3E%3Crect width='44' height='22' fill='%23151c3a'/%3E%3Cpath d='M0 21H44M0 10H44M22 0V10M0 10V21M44 10V21' stroke='%230c1230' stroke-width='2'/%3E%3C/svg%3E"); }
+.home.shopfront .sky > svg { left: -150px !important; top: calc(100% - 1016px) !important; } /* the moon over the alley's roofs */
+.home.shopfront .city { top: calc(100% - 776px); bottom: auto; right: auto; width: var(--alley); } /* the town's roofs, behind the alley only */
+.home.shopfront .crew { position: absolute; pointer-events: none; line-height: 0; }
+.home.shopfront .crew svg { display: block; width: 100%; height: auto; overflow: visible; }
+.home.shopfront .crew.off { visibility: hidden; }
+.home .rain-w.cone { -webkit-clip-path: polygon(36% 0, 64% 0, 100% 100%, 0 100%); clip-path: polygon(36% 0, 64% 0, 100% 100%, 0 100%); -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 72%, transparent); mask-image: linear-gradient(transparent, #000 18%, #000 72%, transparent); } /* js/atmos.js: a crew member never stands on words or off the screen */
+/* the alley */
+.home.shopfront .left { padding: 0; }
+.home.shopfront .alley { position: relative; margin-top: auto; display: flex; flex-direction: column; align-items: flex-start;
+  padding: 96px 0 0 env(safe-area-inset-left); background: var(--brickA); }
+.home.shopfront .alley::before { content: ""; position: absolute; left: -10px; right: -10px; top: -16px; height: 16px; background: #2a2048; border: 4px solid var(--out); }
+.home.shopfront .alley::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 24px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='230' height='22'%3E%3Cg stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M8 9h14M70 15h8M150 8h18' stroke='%23ff9ccf' opacity='.6'/%3E%3Cpath d='M40 14h10M118 10h12M196 15h9' stroke='%23c4fff8' opacity='.5'/%3E%3Cpath d='M94 7h6M170 16h10' stroke='%23ffcf6b' opacity='.6'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 230px 22px repeat-x, #0a0f2c; border-top: 5px solid var(--out); }
+.home.shopfront .c-gold { left: 18px; bottom: calc(100% + 16px - var(--gw) * .651 * 12 / 420); width: calc(var(--gw) * .651); }
+.home.shopfront .sign { position: absolute; left: calc(14px + env(safe-area-inset-left)); top: 14px; width: 112px; }
+.home.shopfront .sign svg { display: block; width: 100%; height: auto; overflow: visible; }
+.home.shopfront .lamp { position: absolute; right: 0; top: 2px; width: 104px; pointer-events: none; }
+.home.shopfront .lamp svg { display: block; width: 100%; height: auto; overflow: visible; }
+.home.shopfront .bubble { margin: 0 14px 30px auto; max-width: min(300px, calc(100% - 28px)); position: relative; z-index: 1; }
+.home.shopfront .bubble .tail { left: 70px; }
+.home.shopfront .c-granite { left: calc(-18px + env(safe-area-inset-left)); bottom: calc(24px - var(--gw) * .558 * 10 / 360); width: calc(var(--gw) * .558); }
+.home.shopfront .gully { width: var(--gw); margin: 0 0 16px calc(48px + env(safe-area-inset-left)); align-self: flex-start; position: relative; }
+/* the shop */
+.home.shopfront .right { gap: 0; padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 0 0; }
+.home.shopfront .hud { position: relative; z-index: 2; padding-left: 18px; }
+.home.shopfront .front { position: relative; flex: 1 0 auto; display: flex; flex-direction: column; margin: 28px calc(-1 * max(20px, env(safe-area-inset-right))) 0 0;
+  padding: 0 max(18px, env(safe-area-inset-right)) 10px 16px; border-left: 6px solid var(--out);
+  background: radial-gradient(ellipse 280px 100px at 230px 74px, rgba(255, 61, 154, .5), rgba(255, 61, 154, 0)), var(--brickB); }
+.home.shopfront .front::before { content: ""; position: absolute; left: -10px; right: -4px; top: -18px; height: 18px; background: #22305e; border: 4px solid var(--out); }
+.home.shopfront .c-quill { left: 8px; bottom: calc(100% + 14px - var(--gw) * .465 * 10 / 300); width: calc(var(--gw) * .465); }
+.home.shopfront .logo { align-self: flex-start; width: min(360px, 56%); margin: 0 0 0 26px; line-height: 0; }
+.home.shopfront .logo::after { content: none; }
+.home.shopfront .logo svg { width: 100%; height: auto; }
+.home.shopfront .window { flex: 1 0 auto; display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 12px; align-items: stretch; margin-top: 8px; padding: 10px;
+  background: linear-gradient(#ffcf6b, #d9862e); border: 8px solid var(--out); box-shadow: inset 0 3px 0 var(--pink-hi); }
+.home.shopfront .board { display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--band); border: 5px solid var(--out); border-radius: 12px; box-shadow: 5px 6px 0 var(--drop), inset 0 0 0 2px var(--teal); }
+.home.shopfront .board .wkhead { padding: 2px 4px 4px; border: 0; box-shadow: none; gap: 4px; }
+.home.shopfront .board .wkhead > b { font-size: calc(26px * var(--tb)); }
+.home.shopfront .board .gotrow { gap: 10px; }
+.home.shopfront .board .gotpips { gap: 4px; }
+.home.shopfront .board .gotpips i { width: 15px; height: 11px; border-width: 2px; }
+.home.shopfront .board .path { flex: 1; gap: 8px; }
+.home.shopfront .board .step { flex: 1; min-height: 0; grid-template-columns: 40px 1fr auto; gap: 10px; padding: 6px 10px; box-shadow: 4px 5px 0 var(--drop); }
+.home.shopfront .board .step.next { box-shadow: 4px 5px 0 var(--drop), 0 0 22px rgba(255, 79, 58, .45); }
+.home.shopfront .board .step .num { width: 40px; height: 40px; font-size: 21px; border-width: 3px; }
+.home.shopfront .board .step .st b { font-size: calc(24px * var(--tb)); }
+.home.shopfront .board .step .st small { font-size: calc(17px * var(--tb)); }
+.home.shopfront .board .step .go { padding: 5px 12px; font-size: 21px; border-width: 3px; }
+.home.shopfront .board .step.next .go { padding: 7px 16px; font-size: 23px; }
+.home.shopfront .board .step .go svg { width: 24px; height: 24px; }
+.home.shopfront .wkcards { display: flex; flex-direction: column; gap: 10px; }
+.home.shopfront .wkcards .also { align-self: flex-start; background: var(--band); color: var(--loot); border: 3px solid var(--out); border-radius: 6px; padding: 2px 12px; font-size: 17px; font-weight: 700; }
+.home.shopfront .toycard { flex: 1; min-height: 0; grid-template-columns: 46px 1fr; column-gap: 10px; padding: 6px 10px; background: var(--panel); color: var(--ink); border-radius: 10px; box-shadow: 4px 5px 0 var(--drop), inset 0 0 0 2px var(--edge, var(--teal)); }
+.home.shopfront .toycard:active { box-shadow: 2px 2px 0 var(--drop), inset 0 0 0 2px var(--edge, var(--teal)); }
+.home.shopfront .toycard .ic { width: 46px; height: 46px; border-width: 3px; padding: 4px; }
+.home.shopfront .toycard b { font-size: calc(22px * var(--tb)); white-space: normal; }
+.home.shopfront .wkcards .toycard .tag { font-size: calc(16px * var(--tb)); color: var(--soft); font-weight: 600; white-space: normal; line-height: 1.25; } /* over spray.css's one-line tags */
+.home.shopfront .toycard .flag { left: auto; right: -8px; top: -12px; font-size: 16px; padding: 0 8px; border-width: 3px; box-shadow: 2px 3px 0 var(--out); }
+.home.shopfront .t-spray { --edge: #ff3d9a; } .home.shopfront .t-plan { --edge: #ffb347; } .home.shopfront .t-files { --edge: #ff4f3a; }
+.home.shopfront .t-lab { --edge: #6fdc4a; } .home.shopfront .t-shop { --edge: #ffd23f; }
+.home.shopfront .t-spray .ic svg { width: 19px; height: 38px; }
+/* the biggest text: the window's rows a little tighter, and in landscape the sign a little smaller, so This week and the
+   games still fit without scrolling (as today's home does) */
+body.bigtext .home.shopfront .board .step { padding-top: 3px; padding-bottom: 3px; }
+body.bigtext .home.shopfront .board { gap: 6px; }
+body.bigtext .home.shopfront .board .wkhead > b { font-size: calc(24px * var(--tb)); }
+@media (min-aspect-ratio: 1/1) { body.bigtext .home.shopfront .logo { width: min(300px, 50%); } }
+/* the shop window held upright (B in portrait): the alley across the top, the top row and the neon title over its sky, the
+   crew round Gully; the lit window below with This week across it and the games two by two. The page scrolls if it must. */
+@media (max-aspect-ratio: 1/1) {
+  .home.shopfront { --gw: 204px; grid-template-columns: 1fr; grid-template-rows: auto auto; }
+  .home.shopfront .sky > svg { left: 390px !important; top: -196px !important; } /* the moon over the roofs on the right */
+  .home.shopfront .city { display: block; width: 100%; top: 30px; }
+  .home.shopfront .left { display: block; height: 460px; padding: 0; }
+  .home.shopfront .alley { position: absolute; left: 0; right: 0; top: 282px; bottom: 0; margin: 0; padding: 0; display: block; }
+  .home.shopfront .gully { position: absolute; left: calc(70px + env(safe-area-inset-left)); bottom: 18px; margin: 0; }
+  .home.shopfront .c-granite { left: calc(-6px + env(safe-area-inset-left)); }
+  .home.shopfront .c-gold { left: auto; right: 64px; }
+  .home.shopfront .bubble { position: absolute; left: calc(var(--gw) + 92px); right: auto; bottom: 46px; margin: 0; max-width: min(300px, calc(100% - var(--gw) - 116px)); }
+  .home.shopfront .bubble .tail { display: block; left: -30px; bottom: 18px; transform: rotate(90deg); }
+  .home.shopfront .lamp { right: auto; left: calc(var(--gw) + 120px); top: 2px; }
+  .home.shopfront .sign { left: auto; right: 104px; top: 28px; }
+  /* the shop side starts under the alley (460px down): the top row and the title are placed from there, up over the sky */
+  .home.shopfront .right { position: relative; padding: 0; overflow: visible; }
+  .home.shopfront .hud { position: absolute; top: calc(max(14px, env(safe-area-inset-top)) - 460px); left: 20px; right: max(20px, env(safe-area-inset-right)); padding: 0; }
+  .home.shopfront .front { position: static; margin: 0; padding: 10px 14px 12px; border-left: 0; border-top: 6px solid var(--out); background: var(--brickB); }
+  .home.shopfront .front::before { content: none; }
+  .home.shopfront .logo { position: absolute; left: 24px; top: calc(94px - 460px); width: 380px; margin: 0; } /* clear of Gully's bob */
+  .home.shopfront .c-quill { left: auto; right: 110px; bottom: auto; top: calc(282px + 33px + var(--gw) * .465 * 10 / 300 - var(--gw) * .465 * 296 / 300 - 460px); } /* on our sign */
+  .home.shopfront .window { grid-template-columns: 1fr 1fr; margin: 0; padding: 8px; gap: 10px; }
+  .home.shopfront .board { grid-column: 1 / -1; padding: 8px; }
+  .home.shopfront .board .path { gap: 6px; }
+  .home.shopfront .wkcards { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .home.shopfront .wkcards .also { display: none; } /* as the mock: the games sit under the board, no label */
+  .home.shopfront .wkcards .toycard .tag { font-size: calc(17px * var(--tb)); }
+}
+@keyframes atFlickT { 0%, 100% { fill-opacity: 1; stroke-opacity: 1; } 71% { fill-opacity: .12; stroke-opacity: .12; } 72% { fill-opacity: 1; stroke-opacity: 1; } 74% { fill-opacity: .2; stroke-opacity: .2; } 76% { fill-opacity: 1; stroke-opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) { body:not(.calm) .home .flickt { animation: atFlickT 7s steps(1) infinite; } }

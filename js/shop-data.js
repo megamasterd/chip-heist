@@ -8,7 +8,7 @@
   // art: the key for the picture (SHOPART in js/shop-art.js, or the crew's own drawings in art.js)
   const ITEMS = [
     // new monsters for Rampage (Big Nipper wasn't ticked, so it isn't made)
-    { id: 'gold', kind: 'monster', name: 'Gold', line: 'Headbutts buildings flat.' },
+    { id: 'gold', kind: 'monster', name: 'Gordon', line: 'Headbutts buildings flat.' },
     { id: 'haar', kind: 'monster', name: 'The Haar', line: 'A sea fog with teeth.' },
     { id: 'granite', kind: 'monster', name: 'Granite', line: 'A wall that walks.' },
     { id: 'gull', kind: 'monster', name: 'Colossal Gull', line: 'Gully’s big cousin.' },
@@ -22,7 +22,7 @@
     { id: 'belly', kind: 'move', name: 'Belly flop', line: 'Everything near him goes flat.' },
     { id: 'dive', kind: 'move', name: 'Gull dive-bomb', line: 'Gully calls in the gulls.' },
     { id: 'storm', kind: 'move', name: 'Chip storm', line: 'It rains chips. Hard.' },
-    { id: 'charge', kind: 'move', name: 'Goat charge', line: 'Gold runs the length of the street.' },
+    { id: 'charge', kind: 'move', name: 'Goat charge', line: 'Gordon runs the length of the street.' },
     // outfits: hats for Gully, and Gold's bits
     { id: 'h-crown', kind: 'outfit', who: 'gully', piece: 'crown', name: 'Crown', line: 'King of the bins.' },
     { id: 'h-cap', kind: 'outfit', who: 'gully', piece: 'cap', name: 'Flat cap', line: 'Very serious. Very local.' },

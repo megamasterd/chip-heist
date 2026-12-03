@@ -20,7 +20,7 @@ window.GCH_IMP_BANK = /*DATA*/{
            "they're": "They're is short for they are."}},
   {"id": "to", "tier": 1, "words": ["to", "too", "two"],
    "items": [
-    {"s": "Gold ate _ portions of chips.", "a": "two"},
+    {"s": "Gordon ate _ portions of chips.", "a": "two"},
     {"s": "Granite is _ heavy for the pedal boat.", "a": "too"},
     {"s": "The crew went _ the island at midnight.", "a": "to"}],
    "why": {"to": "To goes somewhere: to the island.",
@@ -35,14 +35,14 @@ window.GCH_IMP_BANK = /*DATA*/{
   {"id": "its", "tier": 1, "words": ["its", "it's"],
    "items": [
     {"s": "The chip van lost _ wheel on the hill.", "a": "its"},
-    {"s": "Gold says _ raining again on the island.", "a": "it's"}],
+    {"s": "Gordon says _ raining again on the island.", "a": "it's"}],
    "why": {"its": "Its means belonging to it: the van lost its wheel.",
            "it's": "It's is short for it is, or it has."}},
   {"id": "where", "tier": 1, "words": ["where", "were", "wear"],
    "items": [
     {"s": "Nobody knows _ Gully hid the chips.", "a": "where"},
     {"s": "The puffins _ not happy to see us.", "a": "were"},
-    {"s": "Gold has to _ a life jacket on the boat.", "a": "wear"}],
+    {"s": "Gordon has to _ a life jacket on the boat.", "a": "wear"}],
    "why": {"where": "Where asks about a place. It has here inside it.",
            "were": "Were is for the past: they were.",
            "wear": "Wear is what you do with clothes."}},
@@ -67,7 +67,7 @@ window.GCH_IMP_BANK = /*DATA*/{
            "who's": "Who's is short for who is, or who has."}},
   {"id": "piece", "tier": 2, "words": ["piece", "peace"],
    "items": [
-    {"s": "Gold ate a _ of the map.", "a": "piece"},
+    {"s": "Gordon ate a _ of the map.", "a": "piece"},
     {"s": "The puffins just wanted some _ and quiet.", "a": "peace"}],
    "why": {"piece": "A piece is a bit of something: a piece of pie.",
            "peace": "Peace means calm, with no fighting."}},
@@ -80,7 +80,7 @@ window.GCH_IMP_BANK = /*DATA*/{
   {"id": "weather", "chunks": {"weather": "weath.er", "whether": "wheth.er"}, "tier": 2, "words": ["weather", "whether"],
    "items": [
     {"s": "The _ on the island was cold and wet.", "a": "weather"},
-    {"s": "Gold could not decide _ to swim or sail.", "a": "whether"}],
+    {"s": "Gordon could not decide _ to swim or sail.", "a": "whether"}],
    "why": {"weather": "Weather is rain, sun, wind and snow.",
            "whether": "Whether is for choosing: whether to swim or sail."}},
   {"id": "accept", "chunks": {"accept": "ac.cept", "except": "ex.cept"}, "tier": 2, "words": ["accept", "except"],
@@ -92,31 +92,31 @@ window.GCH_IMP_BANK = /*DATA*/{
   {"id": "meet", "tier": 2, "words": ["meet", "meat"],
    "items": [
     {"s": "The crew will _ at the bin at midnight.", "a": "meet"},
-    {"s": "Gold does not eat _. He eats chips.", "a": "meat"}],
+    {"s": "Gordon does not eat _. He eats chips.", "a": "meat"}],
    "why": {"meet": "Meet is when people come together.",
            "meat": "Meat is food from an animal."}},
 
   {"id": "practice", "chunks": {"practice": "prac.tice", "practise": "prac.tise"}, "tier": 3, "words": ["practice", "practise"],
    "items": [
-    {"s": "Gold does an hour of headbutting _ every day.", "a": "practice"},
-    {"s": "Gold likes to _ his headbutts on a tyre.", "a": "practise"}],
+    {"s": "Gordon does an hour of headbutting _ every day.", "a": "practice"},
+    {"s": "Gordon likes to _ his headbutts on a tyre.", "a": "practise"}],
    "why": {"practice": "Practice with a c is the thing: an hour of practice.",
-           "practise": "Practise with an s is the doing: Gold practises. Advice and advise work the same way, and you can hear that pair."}},
+           "practise": "Practise with an s is the doing: Gordon practises. Advice and advise work the same way, and you can hear that pair."}},
   {"id": "advice", "chunks": {"advice": "ad.vice", "advise": "ad.vise"}, "tier": 3, "words": ["advice", "advise"],
    "items": [
-    {"s": "Quill gave Gold some good _ about boats.", "a": "advice"},
+    {"s": "Quill gave Gordon some good _ about boats.", "a": "advice"},
     {"s": "I _ you not to wake Grumblor.", "a": "advise"}],
    "why": {"advice": "Advice with a c is the thing you give.",
            "advise": "Advise with an s is the doing. You can hear the z sound."}},
   {"id": "past", "tier": 3, "words": ["past", "passed"],
    "items": [
     {"s": "The pedal boat went _ the puffins.", "a": "past"},
-    {"s": "Gully _ the chips to Gold.", "a": "passed"}],
+    {"s": "Gully _ the chips to Gordon.", "a": "passed"}],
    "why": {"past": "Past means by, or before now: past the puffins.",
            "passed": "Passed is what someone did: he passed the chips."}},
   {"id": "heard", "tier": 3, "words": ["heard", "herd"],
    "items": [
-    {"s": "Gold _ a strange noise in the estuary.", "a": "heard"},
+    {"s": "Gordon _ a strange noise in the estuary.", "a": "heard"},
     {"s": "A _ of goats ran over the hill.", "a": "herd"}],
    "why": {"heard": "Heard is the past of hear. It has ear inside it.",
            "herd": "A herd is a group of animals."}},

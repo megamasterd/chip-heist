@@ -125,7 +125,7 @@
     if (!mine) btn = it.price > S.chips ? `<button class="btn" id="shact" disabled>${I.chip}<span>${it.price - S.chips} more to go</span></button>` : `<button class="btn yel" id="shact">${I.chip}<span>Buy for ${it.price}</span></button>`;
     else if (it.kind === 'outfit') btn = `<button class="btn yel" id="shact">${worn(it) ? 'Take off' : 'Wear'}</button>`;
     else btn = inUse(it) || (it.id === 'monster' && (!sh.town || sh.town === 'monster')) ? `<button class="btn" id="shact" disabled>${I.tick}<span>In use</span></button>` : `<button class="btn yel" id="shact">Use</button>`;
-    bar.innerHTML = `<span class="shsel"><b>${esc(it.name)}</b><span>${esc(it.kind === 'outfit' ? `For ${it.who === 'gully' ? 'Gully' : 'Gold'}. ${it.line}` : it.line)}</span></span>${btn}`;
+    bar.innerHTML = `<span class="shsel"><b>${esc(it.name)}</b><span>${esc(it.kind === 'outfit' ? `For ${it.who === 'gully' ? 'Gully' : 'Gordon'}. ${it.line}` : it.line)}</span></span>${btn}`;
     $('#shact').onclick = () => action(it.id);
   }
   function action(id) {
@@ -197,7 +197,7 @@
   function mirrorHTML() {
     const gi = tryOn.gully ? D.ITEMS.find(i => i.who === 'gully' && i.piece === tryOn.gully) : null;
     const go = tryOn.gold.map(p => D.ITEMS.find(i => i.who === 'gold' && i.piece === p)).filter(Boolean);
-    const line = [gi ? `Gully: ${gi.name.toLowerCase()}.` : '', go.length ? `Gold: ${go.map(i => i.name.toLowerCase()).join(', ')}.` : ''].filter(Boolean).join(' ') || 'The mirror';
+    const line = [gi ? `Gully: ${gi.name.toLowerCase()}.` : '', go.length ? `Gordon: ${go.map(i => i.name.toLowerCase()).join(', ')}.` : ''].filter(Boolean).join(' ') || 'The mirror';
     return `<div class="shmirror"><div class="mfig"><div class="mg">${gullyArt(250, '40 -44 340 298', tryOn.gully)}</div><div class="mgold">${goldArt(230, '20 -60 400 420', tryOn.gold, { shadow: false })}</div></div>
   <p class="trying">${esc(line)}</p></div>`;
   }
@@ -206,7 +206,7 @@
       const on = who === 'gully' ? tryOn.gully === it.piece : tryOn.gold.includes(it.piece);
       return `<button class="shmini${on ? ' on' : ''}${sel === it.id ? ' sel' : ''}${owns(it.id) ? ' owned' : ''}" data-id="${it.id}" aria-pressed="${on}"><span class="shpic">${pic(it, 84)}</span><span class="nm">${esc(it.name)}</span>${owns(it.id) ? `<span class="shown2 sm">${I.tick}<b>${worn(it) ? 'On' : 'Yours'}</b></span>` : `<span class="shprice sm${it.price > S.chips ? ' dear' : ''}">${I.chip}<b>${it.price}</b></span>`}</button>`;
     }).join('');
-    return `<div class="shracks"><b class="rack">Gully</b><div class="shrow">${row('gully')}</div><b class="rack">Gold</b><div class="shrow">${row('gold')}</div></div>`;
+    return `<div class="shracks"><b class="rack">Gully</b><div class="shrow">${row('gully')}</div><b class="rack">Gordon</b><div class="shrow">${row('gold')}</div></div>`;
   }
   // tap a piece: it goes on in the mirror (or comes off). Owned pieces are put on or taken off for real.
   function pickMini(id) {
