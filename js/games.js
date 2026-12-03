@@ -490,41 +490,60 @@ window.GAMES = {};
   function part(root, suf) { const r = root.split('.'); const last = r[r.length - 1]; if (/e$/.test(last) && /^[aeiou]/.test(suf)) r[r.length - 1] = last.slice(0, -1); r[0] = cap(r[0]); return [...r, suf]; }
   function mk(a, o, s1, s2) { const w1 = part(AN[a][0], s1), w2 = part(OB[o][0], s2); return { a, o, s1, s2, w1, w2, name: w1.join('') + ' ' + w2.join('') }; }
   function combo() { const r = n => Math.random() * n | 0; return mk(r(AN.length), r(OB.length), S1[r(S1.length)], S2[r(S2.length)]); }
-  const pic = c => `<span class="cr"><span>${AN[c.a][1]}</span><span class="o">${OB[c.o][1]}</span></span>`;
+  // drawn, not emoji (brief 13): the thing takes the place of one part of the animal (js/lab-art.js)
+  const pic = (c, w = 260) => `<span class="cr">${LAB_ART.creature(c.a, c.o, w)}</span>`;
   const nameHTML = c => `<span class="names">${wordHTML({ parts: c.w1 })}${wordHTML({ parts: c.w2 })}</span>`;
+  // the names in nicola's voice (Rory's pick, voice-1): each half recorded on its own (tools/brainrot_voice.py), played back to back
+  const sayName = async (c, opts) => { await AUDIO.loadBank('brainrot/voice', 'nicola'); return AUDIO.halves([c.w1, c.w2].map(w => 'br-' + AUDIO.slug(w.join(''))), c.name, opts); };
 
   function labHome() {
     const L = { a: 0, o: 0, s1: S1[0], s2: S2[0] };
     G.show('lab', `<div class="play"><div class="bgnight"></div>
   <div class="topbar">${backBtn()}<span class="title">Brainrot Lab</span><span class="tright" style="margin-left:auto">${pill()}</span></div>
   <div class="body"><div class="board panel" id="board"></div></div></div>`);
-    const draw = () => {
-      const c = mk(L.a, L.o, L.s1, L.s2);
-      const zoo = STORE.zoo;
-      $('#board').innerHTML = `<div class="row"><button class="btn hot big" id="readC">Read the creatures</button><span class="hint">Five cursed names. Find each one.</span></div>
+    const N = AN.length * OB.length;
+    // the board is drawn once; a tap on a picker redraws only the creature on the bench, and saving redraws only the Zoo
+    // (redrawing every drawing on each tap kept the iPad busy painting, and held up the second half of the name)
+    $('#board').innerHTML = `<div class="row"><button class="btn hot big" id="readC">Read the creatures</button><span class="hint">Five cursed names. Find each one.</span></div>
   <p class="sect">Invent a creature</p>
-  <div class="labbox panel">${pic(c)}<div><p class="bname">${nameHTML(c)}</p><p class="hint">Read it out loud. Then check.</p><div class="row" style="margin-top:10px"><button class="btn yel" id="hearC">${I.speaker} Check</button><button class="btn" id="saveC">Save to my Zoo</button></div></div></div>
+  <div class="labbox panel" id="bench"></div>
   <p class="hint">Pick an animal, a thing and two endings.</p>
-  <div class="pickrow" id="pa">${AN.map((x, i) => `<button class="lv" data-i="${i}" aria-pressed="${i === L.a}">${x[1]} ${esc(x[0].replace(/\./g, ''))}</button>`).join('')}</div>
+  <div class="pickrow" id="pa">${AN.map((x, i) => `<button class="lv" data-i="${i}" aria-pressed="${i === L.a}"><span class="lic">${LAB_ART.animal(i, 46)}</span>${esc(x[0].replace(/\./g, ''))}</button>`).join('')}</div>
   <div class="pickrow" id="s1">${S1.map(x => `<button class="lv" data-v="${x}" aria-pressed="${x === L.s1}">-${x}</button>`).join('')}</div>
-  <div class="pickrow" id="po">${OB.map((x, i) => `<button class="lv" data-i="${i}" aria-pressed="${i === L.o}">${x[1]} ${esc(OBW(x[0]))}</button>`).join('')}</div>
+  <div class="pickrow" id="po">${OB.map((x, i) => `<button class="lv" data-i="${i}" aria-pressed="${i === L.o}"><span class="lic tic">${LAB_ART.thing(i, 30)}</span>${esc(OBW(x[0]))}</button>`).join('')}</div>
   <div class="pickrow" id="s2">${S2.map(x => `<button class="lv" data-v="${x}" aria-pressed="${x === L.s2}">-${x}</button>`).join('')}</div>
-  <p class="sect">My Zoo (${zoo.length})</p>
-  <div class="zoo">${zoo.map((z, i) => { const c2 = mk(z.a, z.o, z.s1, z.s2); return `<button data-z="${i}">${pic(c2)}<span>${esc(c2.name)}</span></button>`; }).join('') || '<p class="hint">The Zoo is empty. Suspiciously empty.</p>'}</div>`;
-      $('#readC').onclick = () => { AUDIO.play('whoosh'); labRead(); };
-      $('#pa').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { L.a = +b.dataset.i; AUDIO.play('tap'); draw(); } };
-      $('#po').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { L.o = +b.dataset.i; AUDIO.play('tap'); draw(); } };
-      $('#s1').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { L.s1 = b.dataset.v; AUDIO.play('tap'); draw(); } };
-      $('#s2').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { L.s2 = b.dataset.v; AUDIO.play('tap'); draw(); } };
-      $('#hearC').onclick = () => AUDIO.word(c.name);
+  <div id="zooBox"></div>`;
+    const press = (row, on) => $$(`#${row} .lv`).forEach(b => b.setAttribute('aria-pressed', String(on(b))));
+    const bench = () => {
+      const c = mk(L.a, L.o, L.s1, L.s2);
+      $('#bench').innerHTML = `${pic(c)}<div><p class="bname">${nameHTML(c)}</p><p class="hint">Read it out loud. Then check.</p><div class="row" style="margin-top:10px"><button class="btn yel" id="hearC">${I.speaker} Check</button><button class="btn" id="saveC">Save to my Zoo</button></div></div>`;
+      press('pa', b => +b.dataset.i === L.a); press('po', b => +b.dataset.i === L.o); press('s1', b => b.dataset.v === L.s1); press('s2', b => b.dataset.v === L.s2);
+      $('#hearC').onclick = () => sayName(c);
       $('#saveC').onclick = () => {
-        if (STORE.zoo.some(z => mk(z.a, z.o, z.s1, z.s2).name === c.name)) return toast('Already in the Zoo.');
-        STORE.zoo = [{ a: L.a, o: L.o, s1: L.s1, s2: L.s2 }, ...STORE.zoo].slice(0, 40); STORE.saveZoo();
-        AUDIO.play('right'); addChips(1); toast(`${c.name} joins the Zoo. One chip.`); draw();
+        // a jar for each animal-and-thing pair (Rory, 13-3): the endings change the name, not the jar
+        const at = STORE.zoo.findIndex(z => z.a === L.a && z.o === L.o);
+        if (at >= 0 && mk(L.a, L.o, STORE.zoo[at].s1, STORE.zoo[at].s2).name === c.name) return toast('Already in the Zoo.');
+        if (at >= 0) { STORE.zoo[at] = { a: L.a, o: L.o, s1: L.s1, s2: L.s2 }; STORE.saveZoo(); AUDIO.play('tap'); toast(`Same jar, new name: ${c.name}.`); return zooDraw(); }
+        STORE.zoo = [{ a: L.a, o: L.o, s1: L.s1, s2: L.s2 }, ...STORE.zoo]; STORE.saveZoo();
+        AUDIO.play('right'); addChips(1); toast(`${c.name} joins the Zoo. One chip.`); zooDraw();
       };
-      $$('[data-z]').forEach(b => b.onclick = () => { const z = STORE.zoo[+b.dataset.z]; AUDIO.word(mk(z.a, z.o, z.s1, z.s2).name); });
     };
-    draw();
+    const zooDraw = () => {
+      const zoo = STORE.zoo;
+      $('#zooBox').innerHTML = `<p class="sect zoohead"><b>MY ZOO</b><span>${zoo.length} of ${N} found</span></p>${zoo.length ? '' : '<p class="hint">The Zoo is empty. Suspiciously empty.</p>'}
+  <div class="jars">${zoo.map((z, i) => { const c2 = mk(z.a, z.o, z.s1, z.s2); return `<button class="jar" data-z="${i}" aria-label="${esc(c2.name)}">${LAB_ART.jar(LAB_ART.creature(c2.a, c2.o, 240, '', true), 150)}${nameHTML(c2)}</button>`; }).join('')}</div>`;
+      // empty jars wait to the end of the last shelf (a whole shelf of them when it's full)
+      const jars = $('.jars'), cols = getComputedStyle(jars).gridTemplateColumns.split(' ').length || 1;
+      const left = zoo.length < N ? (cols - zoo.length % cols) % cols || cols : 0;
+      jars.insertAdjacentHTML('beforeend', Array.from({ length: left }, () => `<div class="jar empty" aria-hidden="true">${LAB_ART.jar(null, 150)}<span class="q">?</span></div>`).join(''));
+      $$('[data-z]').forEach(b => b.onclick = () => { const z = STORE.zoo[+b.dataset.z]; sayName(mk(z.a, z.o, z.s1, z.s2)); });
+    };
+    $('#readC').onclick = () => { AUDIO.play('whoosh'); labRead(); };
+    $('#pa').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { L.a = +b.dataset.i; AUDIO.play('tap'); bench(); } };
+    $('#po').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { L.o = +b.dataset.i; AUDIO.play('tap'); bench(); } };
+    $('#s1').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { L.s1 = b.dataset.v; AUDIO.play('tap'); bench(); } };
+    $('#s2').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { L.s2 = b.dataset.v; AUDIO.play('tap'); bench(); } };
+    bench(); zooDraw();
   }
   function labRead() {
     const R = newRound('brain', Array.from({ length: 5 }, combo));
@@ -544,9 +563,9 @@ window.GAMES = {};
       const opts = shuf([q, { a: q.a, o: o1 }, { a: a2, o: q.o }]);
       $('#board').innerHTML = `<div><span class="caption">Read the name. Which creature is it?</span></div>
   <p class="bname">${nameHTML(q)}</p>
-  <div class="opts">${opts.map((o, i) => `<button class="opt" data-k="${o === q ? 1 : 0}" aria-label="Creature ${i + 1}">${pic(o)}</button>`).join('')}</div>
+  <div class="opts">${opts.map((o, i) => `<button class="opt crw" data-k="${o === q ? 1 : 0}" aria-label="Creature ${i + 1}">${pic(o)}</button>`).join('')}</div>
   <div class="row"><button class="btn yel" id="help" hidden>${I.speaker} Hear the name</button><span class="say" id="say">Read both words to the very end.</span><button class="btn yel big" id="next" hidden style="margin-left:auto">Next</button></div>`;
-      $('#help').onclick = () => AUDIO.word(q.name, { slow: true });
+      $('#help').onclick = () => sayName(q, { slow: true });
       $$('.opt').forEach(b => b.onclick = () => {
         if (b.dataset.k === '1') {
           $$('.opt').forEach(x => x.disabled = true);

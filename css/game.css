@@ -111,7 +111,8 @@ svg { display: block; overflow: visible; }
 .home .logo svg { width: 330px; height: auto; }
 .home .gully { position: relative; margin-top: auto; align-self: flex-start; width: min(420px, 100%); }
 .home .gully svg { width: 100%; height: auto; }
-.home .gully .sprite { transform-origin: 50% 90%; }
+/* his bin stays planted (Rory, 3 Dec 2026): the bin is drawn on its own, and only Gully, on top of it, idles */
+.home .gully .sprite { position: absolute; left: 0; top: 0; width: 100%; transform-origin: 50% 60%; }
 @media (prefers-reduced-motion: no-preference) { body:not(.calm) .home .gully .sprite { animation: idle 3.2s ease-in-out infinite; } }
 @keyframes idle { 50% { transform: translateY(-4px) rotate(-.6deg); } }
 .bubble { position: relative; background: var(--paper); color: var(--dark); border: 4px solid var(--out); border-radius: 24px; padding: 16px 22px; font-size: calc(26px * var(--ts)); font-weight: 600; line-height: 1.35; box-shadow: 5px 6px 0 var(--out); }
@@ -402,9 +403,15 @@ body.bigtext .side .gullyart, body.bigtext .side .bubble .tail { display: none; 
 
 /* ---------- the story reader ---------- */
 .rd { position: absolute; inset: 0; display: flex; flex-direction: column; background: radial-gradient(ellipse at 26% 16%, #2c1f4c 0%, #1a1428 48%, #100c16 86%); }
-.rdtop { display: flex; align-items: center; gap: 18px; padding: max(14px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) 8px max(22px, env(safe-area-inset-left)); }
-.rdtop .title { font-size: calc(28px * var(--tb)); font-weight: 700; line-height: 1.15; }
-.rdbtns { margin-left: auto; display: flex; gap: 12px; }
+.rdtop { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: max(14px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) 8px max(22px, env(safe-area-inset-left)); }
+.rdtop .title { flex: 1 1 240px; min-width: 0; font-size: calc(28px * var(--tb)); font-weight: 700; line-height: 1.15; }
+/* the jar and the reading buttons never squash: where they don't fit beside the title (an iPad held upright), they
+   go to a row of their own under it */
+.rdbtns { flex: none; margin-left: auto; display: flex; gap: 12px; }
+@media (max-aspect-ratio: 1/1), (max-width: 1000px) {
+  .rdbtns { flex: 1 0 100%; justify-content: flex-end; } /* always its own row here, so the bar keeps one height */
+  .rdbtns .rdjar { margin-right: auto; }
+}
 .rdbtns .btn { min-height: 60px; font-size: 22px; padding: 6px 16px; gap: 10px; }
 .rdbtns .btn svg { width: 28px; height: 28px; }
 .rdturn { display: flex; align-items: center; gap: 14px; margin: 0 22px 6px; padding: 6px 14px; border: 3px solid var(--out); border-radius: 8px; background: var(--panel2); font-size: 18px; font-weight: 600; color: var(--soft); align-self: flex-start; }
@@ -421,8 +428,27 @@ body.bigtext .side .gullyart, body.bigtext .side .bubble .tail { display: none; 
 .rdtext .w { border-radius: .15em; }
 .rdtext .w.tap { background: #5a4820; } /* solid: a tapped word never sits on a see-through colour */
 .rdtext .ww { color: var(--loot); font-weight: 700; }
+/* the jar (brief 10): a caught word wears a quiet box; after Gully reads a paragraph, its words still to catch glow.
+   Box shadows only, so the words never move and the pages stay as laid out; every colour behind a word is solid. */
+.rdtext .ww.got { box-shadow: inset 0 0 0 .06em #8e85a3; }
+.rdtext .ww.glow { background: #4a3a12; box-shadow: 0 0 0 .08em var(--loot); }
+@media (prefers-reduced-motion: no-preference) { body:not(.calm) .rdtext .ww.glow { animation: wwglow 1.4s ease-in-out infinite; } }
+@keyframes wwglow { 50% { box-shadow: 0 0 0 .16em #8a6d14; } }
+.rdjar { flex: none; display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 4px 14px 4px 8px; border: 3px solid var(--out); border-radius: 10px; background: var(--panel); box-shadow: 4px 5px 0 var(--out); }
+.rdjar.full { border-color: var(--loot); }
+.rdjar .jarpic { flex: none; display: block; width: 36px; height: 45px; }
+.rdjar .jarpic svg { display: block; width: 100%; height: 100%; }
+.rdjar .jartxt { display: flex; flex-direction: column; line-height: 1.15; white-space: nowrap; }
+.rdjar b { font-size: 22px; font-weight: 700; color: var(--loot); }
+.rdjar small { font-size: 16px; font-weight: 600; color: var(--soft); }
+@media (prefers-reduced-motion: no-preference) { body:not(.calm) .rdjar.bump { animation: jarbump .45s ease-out; } }
+@keyframes jarbump { 30% { transform: scale(1.12) rotate(-4deg); } 65% { transform: scale(.97) rotate(2deg); } }
+.rdfly { position: absolute; z-index: 6; pointer-events: none; padding: 0 .15em; border-radius: .2em; background: var(--loot); color: #1a1424; font-weight: 700; line-height: 1.3; }
 .rdnav { display: flex; align-items: center; gap: 16px; padding: 8px max(22px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left)); }
-.rdnav .rdpn { font-size: 20px; color: var(--soft); font-weight: 600; margin: 0 auto; }
+.rdnav .rdmid { margin: 0 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.rdnav .rdpn { font-size: 20px; color: var(--soft); font-weight: 600; }
+.rdnav .rdtip { font-size: 18px; font-weight: 600; color: var(--loot); line-height: 1.3; visibility: hidden; } /* keeps its room, so the pages never move */
+.rdnav .rdtip.on { visibility: visible; }
 .rdnav .btn.big { min-height: 72px; }
 .rdnav .btn.done { background: linear-gradient(#41e08a 0 50%, #2fbf6f 50%); color: #10261a; }
 /* read-along waits on a paragraph: Next glows until he presses it */
@@ -434,7 +460,7 @@ body.bigtext .side .gullyart, body.bigtext .side .bubble .tail { display: none; 
 .rdpop .pw { font-size: 46px; font-weight: 700; line-height: 1.15; }
 .rdpop .pw .c:nth-child(even) { color: #8f2214; }
 .rdpop .pw .c + .c::before { color: #6b5a3a; }
-.rdpop .tr { color: #6b3fa0; border: .06em solid #6b3fa0; border-radius: .14em; padding: 0 .04em; background: rgba(107, 63, 160, .12); }
+.rdpop .tr { color: #6b3fa0; border: .06em solid #6b3fa0; border-radius: .14em; padding: 0 .04em; background: #dfd2cc; } /* solid: the old 12% purple over the paper */
 .rdpop .ptip { font-size: 20px; font-weight: 600; color: #4a3d66; }
 .rdpop .pmean { font-size: 22px; line-height: 1.4; }
 @media (max-aspect-ratio: 1/1) {

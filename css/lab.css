@@ -1,0 +1,38 @@
+/* Brainrot Lab, drawn (brief 13, Rory's rulings 3 Dec 2026): the creatures, the pickers, the wrong pick's cross,
+   and My Zoo as specimen jars on lab shelves. Words always sit on a solid colour; nothing here is see-through.
+   Every colour is a token, so the noir pass (brief 15) can re-light the Lab by redefining them, not by redrawing. */
+:root {
+  --lab-green: #6fdc4a;     /* the Lab's own green: the Zoo heading, the empty jars' question marks */
+  --lab-shelf: #6b4a2a;     /* the wooden shelf */
+  --lab-shelf-edge: #3a2814;
+  --lab-cross: var(--hot);  /* a wrong pick's cross, in the game's danger red, inked with --out */
+}
+.cr { display: block; font-size: 0; line-height: 0; }
+.cr svg { display: block; width: 100%; height: auto; }
+.labbox .cr { width: clamp(220px, 26vw, 300px); }
+
+/* "Read the creatures": the drawing fills its button; a wrong pick keeps the solid colour and gets a cross */
+.opt.crw { position: relative; padding: 8px 12px; }
+.opt.crw .cr { width: min(100%, 270px); }
+.opt.crw.wrong::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: min(52%, 150px); aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none;
+  background:
+    linear-gradient(45deg, transparent 45%, var(--lab-cross) 45% 55%, transparent 55%),
+    linear-gradient(-45deg, transparent 45%, var(--lab-cross) 45% 55%, transparent 55%),
+    linear-gradient(45deg, transparent 41%, var(--out) 41% 59%, transparent 59%),
+    linear-gradient(-45deg, transparent 41%, var(--out) 41% 59%, transparent 59%);
+}
+
+/* the pickers: a small drawing beside each animal and thing, in place of the emoji */
+.pickrow .lv .lic { display: inline-block; flex: none; width: 46px; margin: -4px 8px -4px -8px; }
+.pickrow .lv .lic.tic { width: 30px; margin-right: 6px; }
+.pickrow .lv .lic svg { display: block; width: 100%; height: auto; }
+
+/* My Zoo: specimen jars on wooden shelves, a jar for each animal-and-thing pair, and the count */
+.zoohead { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.zoohead b { font: 800 24px Lexend, system-ui, sans-serif; color: var(--lab-green); letter-spacing: .08em; } /* Russo One is for single words only */
+.jars { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); column-gap: 0; row-gap: 18px; }
+.jars .jar { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 6px 8px 10px; border: 0; border-bottom: 14px solid var(--lab-shelf); background: none; box-shadow: inset 0 -2px 0 var(--lab-shelf-edge); font-size: 17px; font-weight: 600; }
+.jars .jar svg { width: 100%; max-width: 150px; height: auto; }
+.jars .jar .names { justify-content: center; text-align: center; }
+.jars .jar.empty .q { color: var(--lab-green); font-weight: 700; font-size: 20px; }

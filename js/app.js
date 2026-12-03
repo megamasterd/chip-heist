@@ -123,7 +123,7 @@
   <div class="left">
     <div class="logo">${ART.logo()}</div>
     <div class="bubble" id="bubble">${esc(bubble)}<svg class="tail" width="44" height="40" viewBox="0 0 44 40" aria-hidden="true"><path d="M2 0L40 0L30 38Z" fill="#efe6d2" stroke="#0b0710" stroke-width="4" stroke-linejoin="round"/><path d="M0 0H44" stroke="#efe6d2" stroke-width="8"/></svg></div>
-    <div class="gully" id="homeGully"><div class="sprite">${ART.gully(430, undefined, { hat: STORE.shop.wear.gully })}</div></div>
+    <div class="gully" id="homeGully"><div class="still">${ART.gully(430, undefined, { hat: STORE.shop.wear.gully, part: 'bin' })}</div><div class="sprite">${ART.gully(430, undefined, { hat: STORE.shop.wear.gully, part: 'bird' })}</div></div>
   </div>
   <div class="right">
     <div class="hud">

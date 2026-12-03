@@ -184,6 +184,8 @@
   // o.hat: 'crown' | 'cap' | 'pirate' | 'bobble' | 'hard' (the chip shop's hats); left out, his bare head as before
   function gully(w = 420, vb = '0 0 400 440', o = {}) {
     const p = vb.split(' ').map(Number), h = Math.round(w * p[3] / p[2]), id = uid('g'), hat = o && HAT.hasOwnProperty(o.hat) ? o.hat : '';
+    // o.part: 'bin' draws only his bin (and its shadow), 'bird' only Gully: the home keeps the bin still while he idles
+    const part = o && (o.part === 'bin' || o.part === 'bird') ? o.part : '';
     // a hat needs headroom: when one is on and the crop's top edge would cut it, the crop reaches up to y -38 (and as
     // much wider, about its middle), so the picture keeps its size in pixels and the hat is whole (any hat: same size)
     const v = hat && p[1] > -38 ? (H => [p[0] - (p[2] * H / p[3] - p[2]) / 2, -38, p[2] * H / p[3], H].map(f1).join(' '))(p[1] + p[3] + 38) : vb;
@@ -193,9 +195,9 @@
     const BIN = 'M84 282H316L302 420H98Z';
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${v}" width="${w}" height="${h}" aria-hidden="true"><defs>${HT(id + 'd')}
 <clipPath id="${id}b"><path d="${BODY}"/></clipPath><clipPath id="${id}h"><path d="${HEAD}"/></clipPath><clipPath id="${id}w"><path d="${WING}"/></clipPath><clipPath id="${id}k"><path d="${BIN}"/></clipPath></defs>
-<ellipse cx="200" cy="432" rx="176" ry="9" fill="${OUT}" opacity=".55"/>
+${part === 'bird' ? '' : `<ellipse cx="200" cy="432" rx="176" ry="9" fill="${OUT}" opacity=".55"/>`}
 <g stroke="${OUT}" stroke-linejoin="round" stroke-linecap="round">
- <path d="${BIN}" fill="#2b4a40" stroke-width="7"/>
+${part === 'bird' ? '' : ` <path d="${BIN}" fill="#2b4a40" stroke-width="7"/>
  <g clip-path="url(#${id}k)" stroke="none">
   <path d="M236 282H320L306 424H228Z" fill="#172a23"/>
   <path d="M236 282H320L306 424H228Z" fill="url(#${id}d)" opacity=".55"/>
@@ -211,7 +213,7 @@
  <circle cx="112" cy="424" r="13" fill="#1a1424" stroke-width="5"/><circle cx="288" cy="424" r="13" fill="#1a1424" stroke-width="5"/>
  <g transform="translate(334 366) rotate(20)"><path d="M0 0H42L38 56H4Z" fill="#d8362a" stroke-width="4"/><path d="M22 2H40L36 54H24Z" fill="#a22216" stroke="none"/><path d="M6 18H36" stroke="#f1d9c8" stroke-width="5"/></g>
  <g stroke-width="3"><rect x="318" y="418" width="7" height="22" rx="1.5" fill="#ffd23f" transform="rotate(70 321 429)"/><rect x="298" y="424" width="7" height="20" rx="1.5" fill="#ffc21a" transform="rotate(100 301 434)"/></g>
- <path d="M122 220L74 246L98 248L134 230Z" fill="#e6e8ef" stroke-width="5"/>
+`}${part === 'bin' ? '' : ` <path d="M122 220L74 246L98 248L134 230Z" fill="#e6e8ef" stroke-width="5"/>
  <path d="M206 232L203 256H212L215 232Z" fill="#d98a92" stroke-width="4"/>
  <path d="M240 232L238 256H247L249 232Z" fill="#b8656f" stroke-width="4"/>
  <path d="M186 262Q206 248 224 262L214 266L206 260L198 266Z" fill="#d98a92" stroke-width="4"/>
@@ -249,7 +251,7 @@
  <circle cx="347" cy="86" r="4.5" fill="#d8342a" stroke="none"/>
  ${shadesC(id)}
  <path d="M210 36Q262 32 308 46" fill="none" stroke-width="8"/>
- ${hat ? hatOn(hat, id) : '<path d="M246 18L254 36M256 16L264 34" fill="none" stroke-width="3.5"/>'}
+ ${hat ? hatOn(hat, id) : '<path d="M246 18L254 36M256 16L264 34" fill="none" stroke-width="3.5"/>'}`}
 </g></svg>`;
   }
 

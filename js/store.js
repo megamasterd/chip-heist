@@ -42,7 +42,10 @@
   function resetShop() { Object.assign(shop, SHOP0()); try { localStorage.removeItem('gullyShop'); } catch (e) { /* private mode */ } }
 
   let zoo = read('gullyZoo', []);
-  const saveZoo = () => write('gullyZoo', zoo.slice(0, 40));
+  // My Zoo keeps one jar per animal-and-thing pair, all 210 (brief 13); older saves may hold a pair twice, so keep the newest
+  const onePerPair = z => { const seen = new Set(); return z.filter(j => { const k = j.a + '-' + j.o; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 210); };
+  zoo = onePerPair(zoo);
+  const saveZoo = () => { zoo = onePerPair(zoo); write('gullyZoo', zoo); };
 
   const LOG_MAX = 20000;
   // extra: the word ladder adds the rung and the week

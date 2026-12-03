@@ -2,7 +2,8 @@
    - Effects and the recorded voice both play through Web Audio, which keeps them in time and lets each have its own volume.
    - The voice is real recordings shipped with the game (audio/voice/<id>/). Sound effects duck while a word plays.
    - "Voice speed" stretches the recording without changing its pitch (WSOLA), so a slower word is not a deeper word.
-   - Words nobody recorded (school spellings, Brainrot names) use the iPad's own voice, choosing Fiona (Scottish) if installed. */
+   - Brainrot Lab's names have a voice of their own, nicola (brainrot/voice/nicola/): each half recorded, played back to back.
+   - Words nobody recorded (school spellings) use the iPad's own voice, choosing Fiona (Scottish) if installed. */
 (function () {
   const S = () => window.STORE.S;
   let ctx = null, master, fxBus, voiceBus, unlocked = false;
@@ -87,13 +88,15 @@
 
   /* ---------- voice ---------- */
   const slug = t => window.GCH_W.slug(t);
-  // a week's own recordings (weeks/<id>/voice/<voice>/) sit beside the main ones: key -> folder
+  // a week's own recordings (weeks/<id>/voice/<voice>/) sit beside the main ones: key -> folder.
+  // `fixed` names a voice that bank always uses, whatever the game's voice (Brainrot Lab's 'nicola').
   const bank = new Map(), bankDirs = new Set();
   const has = key => voiceKeys.has(key) || bank.has(key);
-  async function loadBank(dir) {
-    if (bankDirs.has(dir)) return;
-    bankDirs.add(dir);
-    try { (await (await fetch(`${dir}/${voiceId || 'E'}/index.json`)).json()).keys.forEach(k => { if (!bank.has(k)) bank.set(k, `${dir}/${voiceId || 'E'}`); }); } catch (e) { bankDirs.delete(dir); }
+  async function loadBank(dir, fixed) {
+    const at = `${dir}/${fixed || voiceId || 'E'}`;
+    if (bankDirs.has(at)) return;
+    bankDirs.add(at);
+    try { (await (await fetch(`${at}/index.json`)).json()).keys.forEach(k => { if (!bank.has(k)) bank.set(k, at); }); } catch (e) { bankDirs.delete(at); }
   }
 
   function clip(key) {
@@ -223,12 +226,20 @@
     return tts(w, opts);
   }
   async function line(key, text, opts) { if (has(key)) return sayKey(key, opts); return text ? tts(text, opts) : false; }
+  // recorded pieces played back to back (Brainrot Lab's two name halves), fetched first so no gap opens between them;
+  // the iPad's voice reads `text` whole if any piece is missing
+  async function halves(keys, text, { slow = false } = {}) {
+    const ks = keys.map(k => slow && has(k + '~slow') ? k + '~slow' : k);
+    if (!ks.every(has)) return tts(text, { slow });
+    try { await Promise.all(ks.map(clip)); } catch (e) { return tts(text, { slow }); }
+    return seq(ks.flatMap((k, i) => [...(i ? [slow ? 260 : 60] : []), () => sayKey(k)]));
+  }
   const sentence = w => { const t = window.GCH_W.D.sentences[w]; return t ? line('s-' + slug(w), t) : Promise.resolve(false); };
   const letter = l => line('l-' + l, window.GCH_W.D.letters[l]);
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
   window.AUDIO = {
-    makeCtx, unlock, loadVoices, useVoice, loadBank, applyVolumes, play, squawk, chip, stop, seq, word, line, sentence, letter, preload, has, wait,
+    makeCtx, unlock, loadVoices, useVoice, loadBank, applyVolumes, play, squawk, chip, stop, seq, word, line, halves, sentence, letter, preload, has, wait,
     get voices() { return voices; }, get voiceId() { return voiceId; }, get ttsName() { return ttsVoice ? ttsVoice.name : ''; }, pickTTS,
     hasRecording: w => has('w-' + slug(w)), slug,
   };

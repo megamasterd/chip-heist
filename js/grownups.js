@@ -124,6 +124,7 @@
       gp.innerHTML = `<h2>Credits</h2><div class="credits">
   <p><b>Gully's Chip Heist</b>: game, characters, art and sound effects made for this game.</p>
   <p><b>Voice.</b> ${v ? esc(v.credit) : 'None loaded.'} The licence is at creativecommons.org/licenses/by/4.0.</p>
+  <p><b>Brainrot Lab's names.</b> Voice made with Kokoro (the Italian voice nicola, im_nicola), by hexgrad. Apache Licence 2.0.</p>
   <p><b>Lexend</b> font by The Lexend Project Authors. SIL Open Font Licence 1.1.</p>
   <p><b>Russo One</b> font by Jovanny Lemonad. SIL Open Font Licence 1.1.</p>
   <p><b>Phaser</b> game engine by Phaser Studio (Photon Storm). MIT Licence.</p>

@@ -4,6 +4,7 @@
      1 Meet it (read in the story)   2 Build it (chunks in order, with fakes)   3 Fix it (type the missing tricky bit)
      4 Spell it whole (hear it, type every letter)   5 Use it (in a sentence: comes with Plan the heist; a slot for now)
    Two right-first-go answers on a rung move a word up; a miss moves it down one (never below Build once met).
+   A word caught into the story's jar is met at once (brief 10).
    A word is GOT when he has spelled it whole right on two different days. Boss of the week unlocks at about 10 of 14.
    Every answer goes in gullyLog: [time, game, word, right first go, tries, rung, week].
    Testing only: ?dayshift=N moves the clock on N days (kept for the session, so Rampage sees it too). */
@@ -111,6 +112,24 @@
   function beatBoss() { const { all, w } = wk(); w.boss = today(); write(all); }
   const storyDone = () => !!wk().w.story;
 
+  // the story's jar (brief 10, Rory: "Yes, into the jar"): a week's word caught in the story is met, so it's ready for
+  // Build it in Rampage. Kept with the week in gullyLadder: caught (the words, in the order caught), jar (the day the
+  // jar was first full and paid).
+  const caught = (id = cur && cur.id) => (wk(id).w.caught || []).slice();
+  function catchWord(word) {
+    const { all, w } = wk();
+    const list = w.caught || (w.caught = []);
+    if (list.includes(word)) return { fresh: false, n: list.length };
+    list.push(word);
+    const st = Object.assign({ rung: 1, streak: 0, days: [] }, w.words[word]);
+    if (st.rung < 2) st.rung = 2; // met
+    w.words[word] = st;
+    write(all);
+    return { fresh: true, n: list.length };
+  }
+  const jarPaid = () => !!wk().w.jar;
+  function payJar() { const { all, w } = wk(); if (w.jar) return false; w.jar = today(); write(all); return true; }
+
   // the words for a Rampage round, each at its own rung: the lowest rungs first, a got word now and then,
   // and once the week is complete, an old week's word now and then too
   function pickRound(n = 8) {
@@ -128,5 +147,5 @@
     return shuf(out.slice(0, n)).map(o => ({ w: o.w, rung: Math.min(TOP, Math.max(2, o.st.rung)), week: o.week || cur.id }));
   }
 
-  window.WEEK = { ready, get cur() { return cur; }, weeks, today, RUNGS, TOP, state, answer, storyRead, storyDone, gotCount, need, bossOpen, bossBeaten, beatBoss, pickRound, isGot, parseW };
+  window.WEEK = { ready, get cur() { return cur; }, weeks, today, RUNGS, TOP, state, answer, storyRead, storyDone, caught, catchWord, jarPaid, payJar, gotCount, need, bossOpen, bossBeaten, beatBoss, pickRound, isGot, parseW };
 })();
