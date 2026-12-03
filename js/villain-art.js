@@ -96,13 +96,21 @@
     lock: () => place(lock(200), 10, 6, 200),
   };
 
+  // a week's villain is its Boss (brief 16, 16-11): the mugshot is cropped from the Boss's own drawing (weeks/<id>/boss.js,
+  // its "mug" the viewBox round the head, in the kaiju frame's units); a file whose art is "boss:<week id>"
+  function bossMug(id) {
+    const b = ((window.GCH_WEEKS || {})[id] || {}).boss;
+    if (!b || !b.svg) return KIND.lock();
+    return place(b.svg.replace(/viewBox="[^"]*"/, `viewBox="${b.mug || '110 0 320 290'}"`), 0, 0, 220);
+  }
+
   // a mugshot, lit noir: the wall and height chart, the villain, the sign's pink key light, blind shadows across, the teal
   // rim from the lamp behind, then the case number on its board
   function mug(kind, caseNo, w = 220) {
     const id = uid('mg');
     const lines = [0, 1, 2, 3, 4].map(i => `<path class="k-chart" d="M0 ${26 + i * 34}H220" stroke-width="2"/>`).join('');
     const blinds = [0, 1, 2, 3, 4, 5].map(i => `<path class="k-blind" d="M${-40 + i * 52} 0L${-10 + i * 52} 0L${110 + i * 52} 200L${80 + i * 52} 200Z"/>`).join('');
-    const who = (KIND[kind] || KIND.lock)();
+    const who = /^boss:/.test(kind) ? bossMug(kind.slice(5)) : (KIND[kind] || KIND.lock)();
     const plate = caseNo == null ? '' : `<rect class="k-plate" x="62" y="170" width="96" height="26" rx="3" stroke-width="3"/><text class="k-platetext" x="110" y="190" text-anchor="middle" font-family="Lexend, sans-serif" font-weight="700" font-size="18" letter-spacing="1">${String(caseNo).padStart(2, '0')}</text>`;
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 200" width="${w}" height="${Math.round(w * 200 / 220)}" class="vf-mugsvg" aria-hidden="true">
 <defs><linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop class="k-s-top" offset="0"/><stop class="k-s-mid" offset=".6"/><stop class="k-s-low" offset="1"/></linearGradient>

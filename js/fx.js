@@ -11,9 +11,23 @@
   const FX = {};
 
   /* ---------- start ---------- */
+  // Phaser (1.2 MB) isn't needed for the home, so the home doesn't wait for it (brief 19): it's fetched and started the
+  // first time a game's screen opens (G.show). Until it's ready, every effect below does nothing, as before. If it can't
+  // be fetched, it's tried again (it's kept on the device for offline play, so it can only fail mid-download).
+  let phaser = null;
+  FX.load = () => phaser || (phaser = window.Phaser ? Promise.resolve() : new Promise(res => {
+    const go = n => {
+      const s = document.createElement('script');
+      s.src = 'lib/phaser.min.js'; s.async = true; s.onload = res;
+      s.onerror = () => { s.remove(); setTimeout(() => go(n + 1), Math.min(10000, 1000 * 2 ** n)); };
+      document.head.appendChild(s);
+    };
+    go(0);
+  }));
   FX.init = function () {
     if (ready) return ready;
     ready = new Promise(async res => {
+      await FX.load();
       // a page opened in the background can have no size yet; WebGL can't start at zero
       for (let i = 0; i < 50 && (innerWidth < 2 || innerHeight < 2); i++) await new Promise(r => setTimeout(r, 100));
       dpr = Math.min(2, window.devicePixelRatio || 1);

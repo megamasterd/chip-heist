@@ -6,7 +6,8 @@
      Tap any word to hear it; the week's words are in colour and show their chunks and meaning.
    - Crack the case: 3 questions. Pick the answer from three real ones, then tap the line in the file that proves it.
      A wrong answer: "Not quite. Look at page N." with that page shown. A wrong line twice: the proof is shown.
-   - Case cracked: the stamp, the weakness revealed, and +15 chips the first time.
+   - Case cracked: the stamp, the weakness revealed, and the first time, 5 chips for each question he got right first
+     go, answer and proof (brief 23-1: closing a case pays nothing on its own; all three right is the old 15).
    - Caught (Rory's 12-5): beating a week's Boss stamps that week's file, and Grumblor's (he is the Boss).
    Files that aren't tied to a week are game/villains/files.js; each week's own is weeks/<id>/villain.js, loaded here.
    Saved on this device only: gullyFiles { <id>: { read, cracked } }. Answers go in gullyLog as game "files".
@@ -15,7 +16,7 @@
   const { $, $$, esc, toast } = G;
   const I = ART.I;
   const D = window.GCH_FILES || { lines: {}, files: [] };
-  const CHIPS = 15;
+  const CHIPS = 5; // a question right first go: the answer and its proof line, no slips
   let files = [], tok = 0, readGen = 0, reading = false;
 
   const load = src => new Promise(res => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = res; document.head.appendChild(s); });
@@ -29,14 +30,18 @@
 
   /* ---------- the files: the newest week's first, then the rest by case number, Gold's old record last ---------- */
   async function allFiles() {
-    const ids = window.GCH_WEEK_IDS || [];
+    // the weeks in school-week order, this week last, none still waiting for its Monday (brief 16: WEEK's own order)
+    const ids = window.WEEK && WEEK.ready ? (await WEEK.ready, WEEK.ids) : (window.GCH_WEEK_IDS || []);
     const W = window.GCH_WEEKS || (window.GCH_WEEKS = {});
     for (const id of ids) {
       if (W[id] && 'villain' in W[id]) continue;
+      if (window.WEEK && WEEK.weeks[id] && WEEK.weeks[id].light) { W[id] = W[id] || {}; W[id].villain = null; continue; } // a catch-up week has no file
       await load(`weeks/${id}/villain.js`);
       W[id] = W[id] || {};
       if (!('villain' in W[id])) W[id].villain = null;
     }
+    // a villain drawn from its week's Boss (art "boss:<id>", brief 16) needs that week's Boss file
+    for (const id of ids) if (W[id] && W[id].villain && /^boss:/.test(W[id].villain.art || '') && window.WEEK && WEEK.extras) await WEEK.extras(id);
     const weekly = ids.slice().reverse().map(id => W[id] && W[id].villain ? Object.assign({}, W[id].villain, { week: id }) : null).filter(Boolean);
     const newest = ids.length && W[ids[ids.length - 1]] && W[ids[ids.length - 1]].villain ? weekly[0] : null;
     const rest = D.files.filter(f => !f.bonus).concat(weekly.filter(f => f !== newest)).sort((a, b) => a.case - b.case);
@@ -49,10 +54,12 @@
   const title = f => f.bonus ? f.name : `Case ${pad(f.case)}: ${f.name}`;
 
   // Caught: the week's Boss beaten (that week's file), or any Boss beaten (Grumblor's, since he is the Boss)
+  const ownBoss = id => ((((window.GCH_WEEKS || {})[id] || {}).words || {}).files || []).includes('boss');
   function caught(f) {
     const ladder = read('gullyLadder', {});
     if (f.week) return !!(ladder[f.week] || {}).boss;
-    if (f.id === 'grumblor') return Object.values(ladder).some(w => w && w.boss);
+    // Grumblor's own file: a week he stood in for as the Boss (a week without its own Boss, brief 16) beaten
+    if (f.id === 'grumblor') return Object.entries(ladder).some(([id, w]) => w && w.boss && !ownBoss(id));
     return false;
   }
 
@@ -115,6 +122,7 @@
   <div class="body vf-wall"><p class="vf-sub">Read a file. Crack the case. Find their weakness.</p>
    <div class="vf-grid">${files.map(card).join('')}<div class="vf-card lock"><span class="vf-mug">${VART.mug('lock', null, 170)}</span><span class="vf-ci"><b>Classified</b><span>Opens next week</span></span></div></div>
    <div class="vf-gb"><span class="vf-gg">${ART.gully(140, '40 10 340 256')}</span><span class="vf-bub">${esc(G.pickOne(WALL_LINES))}</span></div></div></div>`);
+    NAV.here('files', null, () => G.home()); // a step from the home (brief 20)
     $$('.vf-card[data-f]').forEach(b => b.onclick = () => { AUDIO.play('whoosh'); file(b.dataset.f, 0); });
   }
 
@@ -127,18 +135,18 @@
     stopReading();
     const last = page >= f.pages.length - 1, n0 = firstLine(f, page);
     G.show('story', `<div class="play vf"><div class="bgnight"></div>
-  <div class="topbar"><button class="btn sq" id="vfBack" aria-label="Back to the files">${I.back}</button><span class="title">${esc(title(f))}</span><span class="tright" style="margin-left:auto">${G.pill()}</span></div>
+  <div class="topbar">${G.backBtn()}<span class="title">${esc(title(f))}</span><span class="tright" style="margin-left:auto">${G.pill()}</span></div>
   <div class="body vf-file">
    <div class="vf-left"><span class="vf-mug big">${VART.mug(f.art, f.bonus ? null : f.case, 300)}</span>${facts(f, !!s.cracked)}</div>
    <div class="vf-paper">
     <div class="vf-ph"><span class="vf-pn">Page ${page + 1} of ${f.pages.length}</span><span class="vf-rb"><button class="btn yel small" id="vfRead">${I.speaker}<span>Read it to me</span></button><button class="btn small" id="vfStop" hidden>Stop</button></span></div>
     <div class="vf-text" id="vfText">${f.pages[page].map((t, i) => lineHTML(t, n0 + i)).join('')}</div>
-    <div class="vf-nav"><button class="btn big" id="vfPrev"${page === 0 ? ' disabled' : ''}>${I.back}<span>Back</span></button><button class="btn ${last ? 'hot' : 'yel'} big" id="vfNext">${last ? (s.cracked ? 'Crack it again' : 'Crack the case') : 'Next page'}</button></div>
+    <div class="vf-nav"><button class="btn big" id="vfPrev"${page === 0 ? ' disabled' : ''}>${I.prev}<span>Back</span></button><button class="btn ${last ? 'hot' : 'yel'} big" id="vfNext">${last ? (s.cracked ? 'Crack it again' : 'Crack the case') : 'Next page'}</button></div>
     <p class="vf-hint">${weekWords().length ? 'Coloured words are this week’s. ' : ''}Tap any word to hear it.</p>
     <div class="rdpop vf-pop" id="vfPop" hidden></div>
    </div></div></div>`);
     tok = G.tok;
-    $('#vfBack').onclick = () => { AUDIO.stop(); AUDIO.play('tap'); wall(); };
+    NAV.here('file', 'files', () => wall()); // a step up from the wall; turning its pages isn't a step
     $('#vfRead').onclick = () => readPage(f, page);
     $('#vfStop').onclick = stopReading;
     $('#vfPrev').onclick = () => { AUDIO.play('tap'); file(id, page - 1); };
@@ -173,7 +181,7 @@
     const order = G.shuf([0, 1, 2]);
     const all = lines(f);
     G.show('story', `<div class="play vf"><div class="bgnight"></div>
-  <div class="topbar"><button class="btn sq" id="vfBack" aria-label="Back to the file">${I.back}</button><span class="title">Crack the case</span><span class="tright" style="margin-left:auto">${G.pill()}</span></div>
+  <div class="topbar">${G.backBtn()}<span class="title">Crack the case</span><span class="tright" style="margin-left:auto">${G.pill()}</span></div>
   <div class="body vf-crack">
    <div class="vf-q"><span class="vf-qn">${esc(title(f))} · Question ${k + 1} of ${f.questions.length}</span><b id="vfQ">${esc(q.q)}</b></div>
    <div class="vf-qrow"><button class="btn yel small" id="vfHear">${I.speaker}<span>Hear it</span></button><span class="vf-say" id="vfSay"></span></div>
@@ -183,7 +191,9 @@
    <div class="vf-act" id="vfAct"></div>
   </div></div>`);
     const tell = (text, cls) => { const s = $('#vfSay'); s.textContent = text; s.className = 'vf-say ' + (cls || ''); };
-    $('#vfBack').onclick = () => { AUDIO.stop(); AUDIO.play('tap'); file(id, f.pages.length - 1); };
+    // a step up from the file, back to its last page; and a round from the first question to Case closed (brief 20)
+    NAV.here('crack', 'file', () => file(id, f.pages.length - 1));
+    if (k === 0) NAV.round(true, { pause: () => AUDIO.stop() });
     $('#vfHear').onclick = () => AUDIO.seq([() => say(`vf-${f.id}-q${k + 1}`, q.q), ...(R.step === 'answer' ? order.flatMap(j => [250, () => say(`vf-${f.id}-q${k + 1}-a${j}`, q.a[j])]) : [250, () => L('prove')])]);
     $$('#vfOpts .vf-opt').forEach(b => b.onclick = () => {
       if (R.step !== 'answer' || b.disabled) return;
@@ -236,23 +246,25 @@
   /* ================================================================ case cracked */
   function closed(id, run) {
     const f = byId(id), st = saved(), s = st[id] || (st[id] = {});
-    const firstTime = !s.cracked;
-    if (firstTime) { s.cracked = today(); save(st); G.addChips(CHIPS); }
+    const firstTime = !s.cracked, pay = firstTime ? CHIPS * run.first : 0;
+    if (firstTime) { s.cracked = today(); save(st); if (pay) G.addChips(pay); }
     const n = f.questions.length, c = caught(f);
     G.show('story', `<div class="play vf"><div class="bgnight"></div>
-  <div class="topbar"><button class="btn sq" id="vfBack" aria-label="Back to the files">${I.back}</button><span class="title">${esc(title(f))}</span><span class="tright" style="margin-left:auto">${G.pill()}</span></div>
+  <div class="topbar">${G.backBtn()}<span class="title">${esc(title(f))}</span><span class="tright" style="margin-left:auto">${G.pill()}</span></div>
   <div class="body vf-file">
    <div class="vf-left"><span class="vf-mug big">${VART.mug(f.art, f.bonus ? null : f.case, 300)}${c ? stamp('Caught', 'caught') : ''}</span>${facts(f, true)}</div>
    <div class="vf-paper vf-done"><span class="vf-bigstamp">Cracked</span>
     <p class="vf-dl"><b>${n} of ${n}</b> questions cracked, <b>${run.first}</b> right first go.</p>
     <p class="vf-dl">The weakness: <b class="vf-reveal">${esc(f.facts.weakness)}</b>.</p>
-    <p class="vf-chips">${I.chip}<span>${firstTime ? `<b>+${CHIPS}</b> chips` : 'Cracked before, so no chips this time.'}</span></p>
+    <p class="vf-chips">${I.chip}<span>${!firstTime ? 'Cracked before, so no chips this time.' : pay ? `<b>+${pay}</b> chips: ${CHIPS} for each one right first go` : 'No chips this time. They’re for answers right first go.'}</span></p>
     ${f.week || f.id === 'grumblor' ? `<p class="vf-note">${c ? 'Caught too: the Boss is beaten.' : `Beat ${f.week ? 'this week’s' : 'a week’s'} Boss and the file gets a second stamp: Caught.`}</p>` : ''}
     <div class="vf-nav"><button class="btn yel big" id="vfWall">Back to the files</button></div>
    </div></div></div>`);
-    $('#vfBack').onclick = $('#vfWall').onclick = () => { AUDIO.stop(); AUDIO.play('tap'); wall(); };
+    // Case closed takes the crack's place, and its way back is the wall (brief 20)
+    NAV.here('closed', 'file', () => wall());
+    $('#vfWall').onclick = () => { AUDIO.stop(); AUDIO.play('tap'); wall(); };
     AUDIO.play('win');
-    if (firstTime) G.bumpChips(CHIPS);
+    if (pay) G.bumpChips(pay);
     const here = G.tok;
     setTimeout(() => { if (G.tok === here) L('cracked'); }, 500);   // only if he's still on this screen
   }

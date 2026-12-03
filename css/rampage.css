@@ -48,7 +48,7 @@ body.rampage { background: #0c0910; }
 .wflash .big { font-size: 74px; font-weight: 700; line-height: 1.1; }
 .wflash .big .c:nth-child(even) { color: #8f2214; }
 .wflash .big .c + .c::before { content: "\00B7"; color: #6b5a3a; font-weight: 400; margin: 0 .06em; }
-.wflash .tr { color: #6b3fa0; box-shadow: inset 0 -.1em 0 rgba(0, 0, 0, 0); border: .06em solid #6b3fa0; border-radius: .14em; padding: 0 .04em; background: rgba(107, 63, 160, .12); }
+.wflash .tr { color: #6b3fa0; box-shadow: inset 0 -.1em 0 rgba(0, 0, 0, 0); border: .06em solid #6b3fa0; border-radius: .14em; padding: 0 .04em; background: #dfd2cc; } /* solid: the old 12% purple over the paper, as the story's pop-up */
 .wflash .tip { font-size: 26px; font-weight: 600; color: #4a3d66; }
 @media (prefers-reduced-motion: no-preference) { body:not(.calm) .wflash { animation: wpop .4s cubic-bezier(.2, 1.5, .4, 1); } }
 @keyframes wpop { from { transform: translateX(-50%) scale(.4); opacity: 0; } }
@@ -213,3 +213,17 @@ body.calm .hitw, .hitw.still { animation: hitfade 1s forwards; }
 .pz:active { transform: translate(3px, 4px); }
 .card2 .soft { color: var(--soft); font-size: 21px; }
 .card2 .prized { padding: 8px 14px; border: 3px solid var(--out); border-radius: 10px; background: var(--panel2); color: var(--loot); font-weight: 700; }
+
+/* week complete (brief 16, 16-5 and 16-16): the week's villain, case closed; the mystery crate; next week's villain as a
+   shadow. Every word on a solid card. */
+.card2.wkdone { width: min(980px, 94vw); }
+.wkboxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 14px; }
+.wkboxes .box { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-height: 330px; padding: 14px; text-align: left; background: #1b1530; border: 3px solid var(--out, #0b0710); border-radius: 14px; }
+.wkboxes .box b { font-size: calc(21px * var(--tb, 1)); }
+.wkboxes .box > span { font-size: calc(17px * var(--tb, 1)); line-height: 1.35; color: #c9bfe0; }
+.wkboxes .art { align-self: stretch; height: 190px; display: grid; place-items: center; }
+.wkboxes .art svg { max-height: 190px; width: auto; }
+.wkboxes .box .stamp { position: absolute; left: 50%; top: 92px; transform: translateX(-50%) rotate(-12deg); padding: 2px 14px; border: 5px solid #e0392a; border-radius: 8px; background: #1b1530; color: #ff5a48; font: 800 calc(28px * var(--tb, 1)) Lexend, system-ui, sans-serif; letter-spacing: .06em; white-space: nowrap; }
+.wkboxes .sil svg.shadow { filter: brightness(0); }
+.wkboxes .box .q { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); font: 400 64px 'Russo One', Impact, sans-serif; color: #ffd23f; }
+@media (orientation: portrait) { .wkboxes { grid-template-columns: 1fr; } .wkboxes .box { min-height: 0; } }

@@ -33,7 +33,11 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const now = () => performance.now();
-  const wait = ms => new Promise(r => setTimeout(r, ms));
+  // the leave card (brief 20) holds the round: the scene sleeps, the clock and the power-ups' timers hold, and a wait
+  // that comes due while it's up carries on only after Keep playing
+  let paused = false, pausedAt = 0;
+  const held = [];
+  const wait = ms => new Promise(r => setTimeout(() => (paused ? held.push(r) : r()), ms));
 
   /* ---------- a word in sound chunks, the tricky bit boxed in its own colour ---------- */
   function wordHTML(w, tricky = true) {
@@ -256,15 +260,15 @@
 
   /* ---------- the town ----------
      Words are the fuel (Rory, after playing: smashing paid better than spelling). So:
-     - ordinary blocks break to paws, but paw-smashing pays only a trickle of chips;
+     - ordinary blocks break to paws, but paw-smashing pays no chips (brief 23-1: every chip comes from a word);
      - ARMOURED buildings (a steel tower, the town hall) shrug off paws: only a word's power move breaks them, and they
        hold most of the chips;
      - anything a power move breaks pays, and a flattened town stays flat until a word calls in the next street. */
   const ARM = [ // armoured: a steel tower, and the town hall (stone with gold windows)
     { fill: 0x7d8a9c, side: 0x4f5a6a, win: 0x9fd3e6, band: 0xc9d3e0 }, { fill: 0xe0d4b4, side: 0xa89870, win: 0xffd23f, band: 0xffd23f },
   ];
-  // per armoured block; one per 8 blocks a power move breaks; one per 25 his paws break (so ranks don't race away)
-  const CHIPS = { armour: 1, powerEvery: 8, pawEvery: 25 };
+  // per armoured block; one per 8 blocks a power move breaks (a power move is a word's); his paws break blocks for none
+  const CHIPS = { armour: 1, powerEvery: 8 };
   function addBlock(x, y, pal, slot, safeMs = 0, armour = false, lm = null, angle = 0) {
     const body = sc.matter.add.rectangle(x, y, BW, BH, { friction: .9, frictionStatic: 1.2, restitution: .02, density: armour ? .006 : .0012, slop: .02,
       collisionFilter: { category: CAT.block, mask: CAT.world | CAT.block | CAT.mon }, label: 'blk' });
@@ -369,12 +373,12 @@
     if (now() - crumbleAt > 70) { crumbleAt = now(); AUDIO.play('crumble', { rate: rand(.9, 1.3), vol: .55 }); }
     R.smashed++;
     if (R.on || R.finale) {
-      // the chips are in the words: armour pays most, a power move's rubble pays some, paws a trickle
+      // the chips are in the words: armour pays most, a power move's rubble pays some, paws nothing (brief 23-1)
       // (while FIRE or INFERNO is burning, everything it breaks pays double)
       const mult = now() < (R.fireUntil || 0) ? 2 : 1;
       if (o.armour) { R.armourBroken++; addChips(CHIPS.armour * mult); emit.sparks.explode(calm() ? 3 : 10, p.x, p.y); }
       else if (now() < R.powerUntil) { const was = R.powerBroken; R.powerBroken += mult; if (Math.floor(R.powerBroken / CHIPS.powerEvery) > Math.floor(was / CHIPS.powerEvery)) addChips(1); }
-      else { R.pawBroken++; if (R.pawBroken % CHIPS.pawEvery === 0) addChips(1); }
+      else R.pawBroken++;
     }
     maybeDrop(p);
   }
@@ -390,19 +394,26 @@
   };
   // every monster he can pick (the Boss takes Grumblor out: he's the one you fight)
   function monsterList() {
-    const kaiju = BOSS ? W.monsters.filter(m => m.id !== 'grumblor') : W.monsters.slice();
-    const bought = window.SHOPDATA ? SHOPDATA.ITEMS.filter(i => i.kind === 'monster' && STORE.shop.owned.includes(i.id) && NEW_MON[i.id]) : [];
-    return kaiju.concat(bought.map(i => Object.assign({ id: i.id, shop: true, name: i.name }, NEW_MON[i.id])));
+    const kaiju = BOSS && !weekBoss() ? W.monsters.filter(m => m.id !== 'grumblor') : W.monsters.slice();
+    if (window.SHOPDATA && SHOPDATA.weekItems) SHOPDATA.weekItems();
+    const bought = window.SHOPDATA ? SHOPDATA.ITEMS.filter(i => i.kind === 'monster' && STORE.shop.owned.includes(i.id) && (NEW_MON[i.id] || i.boss)) : [];
+    return kaiju.concat(bought.map(i => Object.assign({ id: i.id, shop: true, name: i.name }, NEW_MON[i.id] || bossMon(i))));
   }
   // a monster's picture in a pose, with its viewBox size and where its feet are (in its own units, from the top)
+  // a week's Boss bought as a monster (brief 16, 16-12): its own drawing, in the kaiju frame, with a bob as it walks
+  function bossMon(i) {
+    const b = WEEK.boss(i.week) || {};
+    return { parts: b.parts || [[i.name]], glow: b.glow || '#ffd23f', w: 270, style: 'kaiju', bob: 5, svg: b.svg, walk: b.walk, poses: !!(b.walk && b.walk.length === 2) };
+  }
   function monArt(m, pose = 'stand') {
+    if (m.svg) return { svg: pose === 'a' && m.walk ? m.walk[0] : pose === 'b' && m.walk ? m.walk[1] : m.svg, w: 540, h: 490, foot: 470 };
     if (!m.shop) return { svg: ART.kaijuSVG(m, 'all', ART.KJ.w, pose), w: ART.KJ.w, h: ART.KJ.h, foot: .96 * ART.KJ.h };
     if (m.id === 'gold') return { svg: ART.gold(420, '0 -26 420 386', { lit: true, wear: STORE.shop.wear.gold }), w: 420, h: 386, foot: 346 + 26 };
     if (m.id === 'granite') return { svg: ART.granite(360), w: 360, h: 480, foot: 470 };
     const sp = SHOPART.MON[m.id], vb = sp.vb.trim().split(/\s+/).map(Number);
     return { svg: SHOPART[m.id](vb[2], pose), w: vb[2], h: vb[3], foot: sp.ground - vb[1] };
   }
-  const monPic = (m, w) => { try { if (!m.shop) return ART.kaijuSVG(m, 'all', w, 'stand'); return window.SHOPART && SHOPART.monIcon ? SHOPART.monIcon(m.id, w) : monArt(m).svg; } catch (e) { return ''; } };
+  const monPic = (m, w) => { try { if (m.svg) return m.svg.replace(/<svg/, `<svg width="${w}" height="${Math.round(w * 490 / 540)}"`); if (!m.shop) return ART.kaijuSVG(m, 'all', w, 'stand'); return window.SHOPART && SHOPART.monIcon ? SHOPART.monIcon(m.id, w) : monArt(m).svg; } catch (e) { return ''; } };
   async function makeMonster(m) {
     // the kaiju on crab legs (Rory, 2 Dec 2026): standing, each half of the scuttle, and tucked up for a leap.
     // A bought monster has its own walk: frames for the Haar and the Gull, a trot or a heavy plod for Gold and Granite.
@@ -417,10 +428,18 @@
     mon = { kind: 'mon', body, img, face: 1, tx: null, air: false, airAt: 0, land: null, walkT: 0, m, keys, style: m.style || 'kaiju' };
     body.gch = mon;
   }
-  // the Boss: Grumblor (the week's villain), standing on the street, facing the player
+  // the Boss: the week's own (brief 16: its villain, drawn whole in the kaiju frame, weeks/<id>/boss.js), or Grumblor for
+  // a week without one; standing on the street, facing the player
+  function weekBoss() { return window.WEEK && WEEK.boss ? WEEK.boss() : null; }
+  function bossM() {
+    const b = weekBoss();
+    return b ? { id: 'boss', parts: b.parts, glow: b.glow || '#ffd23f', svg: b.svg } : (W.monsters.find(x => x.id === 'grumblor') || W.monsters[0]);
+  }
+  // what the cards say about the Boss: Grumblor's own lines, or the week's (its boss.js may give its own, by the same keys)
+  function bossSays(k, grumblor, other) { const b = weekBoss(); return b ? ((b.lines || {})[k] || other(b.name)) : grumblor; }
   async function makeFoe() {
-    const g = W.monsters.find(x => x.id === 'grumblor') || W.monsters[0]; // (always the kaiju: he's the week's villain)
-    await svgTex('foe', ART.kaijuSVG(g, 'all', ART.KJ.w, 'stand'), 330 * q, 330 * q * ART.KJ.h / ART.KJ.w);
+    const g = bossM();
+    await svgTex('foe', g.svg || ART.kaijuSVG(g, 'all', ART.KJ.w, 'stand'), 330 * q, 330 * q * ART.KJ.h / ART.KJ.w);
     const img = sc.add.image(985, GROUND + 4, 'foe').setDisplaySize(330, 330 * ART.KJ.h / ART.KJ.w).setOrigin(.5, .96).setDepth(18).setFlipX(true);
     foe = { img, m: g, hp: 0, x: 985 };
     if (!calm()) foe.idle = sc.tweens.add({ targets: img, scaleY: img.scaleY * 1.02, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
@@ -860,7 +879,11 @@
       o.el.classList.remove('nope', 'new'); void o.el.offsetWidth; o.el.classList.add('nope');
       if (o.body) M.Body.setVelocity(o.body, { x: rand(-5, 5), y: -11 });
       AUDIO.play('back');
-      say(R.filled ? 'Not that one. It bounced off.' : 'Not the first chunk. It bounced off.');
+      // Build it (brief 23-1): catching the chunks IS the answer, so a wrong one is a slip, and a third slip on one
+      // word ends it as two wrong goes at typing do: shown in chunks, said, "It'll be back", no chips. Tapping every
+      // tile no longer finishes a word. (Fix it's typing is its answer, so its tiles only bounce, as before.)
+      if (R.rung === 2 && R.wrong >= 3) return missChunks();
+      say(R.rung === 2 && R.wrong === 2 ? 'Not that one. One more slip and it’ll be back.' : R.filled ? 'Not that one. It bounced off.' : 'Not the first chunk. It bounced off.');
       return;
     }
     o.caught = true;
@@ -875,6 +898,14 @@
     R.filled++;
     drawSlots();
     if (R.filled >= R.word.syl.length) setTimeout(() => R.rung === 3 ? openTyper('fix') : finishWord(true), 380);
+  }
+  // three slips on one Build it word: it's missed, and it comes back (finishWord shows it in chunks, the ladder logs it)
+  function missChunks() {
+    R.busy = true;
+    clearTiles();
+    say('');
+    AUDIO.seq([200, () => AUDIO.word(R.word.plain), 350, () => AUDIO.word(R.word.plain, { slow: true })]);
+    finishWord(false, 1600); // held a little longer, so the slow saying ends before the next word is said
   }
 
   /* ---------- typing: Fix it (the missing letters) and Spell it whole ---------- */
@@ -982,7 +1013,7 @@
       return `<span class="sl2${i < R.filled ? ' f' : i === R.filled ? ' next' : ''}">${i < R.filled ? gapHTML(t) : ''}</span>`;
     }).join('');
   }
-  function finishWord(right) {
+  function finishWord(right, hold = 0) {
     const w = R.word, rung = R.rung;
     R.busy = true;
     const first = right && (rung === 2 ? R.wrong === 0 : T.tries <= 1);
@@ -1008,7 +1039,7 @@
     if (kind) setTimeout(() => { if (R.on) unleash(kind); }, 900);
     if (combo) setTimeout(() => { if (R.on) { drawCombo(0); inferno(); } }, 2700);
     // (an INFERNO gets a few seconds to itself before the next word)
-    setTimeout(() => { $('#flash').innerHTML = ''; if (R.on) nextWord(); }, !right ? 2000 : combo ? 6400 : 3000);
+    setTimeout(() => { $('#flash').innerHTML = ''; if (R.on) nextWord(); }, !right ? 2000 + hold : combo ? 6400 : 3000);
   }
   // his bought moves, during the round: tap one and the next word after a slip sets it off
   function drawMoves() {
@@ -1159,8 +1190,8 @@
   /* ---------- the HUD, the start, the timer, the final rampage, the end ---------- */
   function hud() {
     $('#hud').innerHTML = `<div class="rhud">
-  <a class="btn sq" href="./" aria-label="Home">${I.back}</a>
-  ${BOSS ? `<div class="bossplate"><b>${(foe ? foe.m : W.monsters[0]).parts.map(p => `<span class="word">${p.map(c => `<span class="c">${esc(c)}</span>`).join('')}</span>`).join(' ')}</b><span class="hp" id="bhp"></span></div>`
+  <span class="outslot" aria-hidden="true"></span>
+  ${BOSS ? `<div class="bossplate"><b>${(foe ? foe.m : bossM()).parts.map(p => `<span class="word">${p.map(c => `<span class="c">${esc(c)}</span>`).join('')}</span>`).join(' ')}</b><span class="hp" id="bhp"></span></div>`
     : `<div class="wordbar"><button class="btn yel" id="rhear">${I.speaker} Hear it</button><div class="rungcol"><span class="rung" id="rung"></span><div class="slots2" id="slots"></div></div></div>`}
   <div class="rright"><span class="pill">${I.chip}<b id="rchips">${S.chips}</b></span>${BOSS ? '' : '<div class="ebox" id="renbox"><span class="elbl">Energy</span><div class="emeter"><i id="ren"></i></div></div><div class="ebox cbox" id="rcombo"><span class="elbl">Combo</span><span class="cpips"><i></i><i></i><i></i></span></div><div class="timer" aria-hidden="true"><i id="rtime"></i></div>'}</div>
 </div>
@@ -1191,7 +1222,7 @@
     const mixWeeks = MIX ? new Set(R.mixFirst.map(q => q.week)).size : 0;
     const pastNote = !BOSS && !MIX && WEEK.visiting ? `<span class="pastnote">Past week: ${esc(WEEK.cur.title)}</span>` : '';
     const head = BOSS
-      ? `<h1>Boss of the week</h1><p>Grumblor wants a rematch. Every word of the week, spelled whole. Hear it, type it, Fire!</p>`
+      ? `<h1>Boss of the week</h1><p>${esc(bossSays('start', 'Grumblor wants a rematch.', n => `${n} is waiting.`))} Every word of the week, spelled whole. Hear it, type it, Fire!</p>`
       : MIX ? `<h1>Mix it up</h1><p>${R.mixFirst.length} words from ${mixWeeks} week${mixWeeks === 1 ? '' : 's'}. The ones you need most.</p>
   <div class="mixlist">${R.mixFirst.map(q => `<span class="mi">${PAST.wordHTML(q.w)}<span class="wt">${esc(WEEK.weeks[q.week].title)}</span></span>`).join('')}</div>`
       : `${pastNote ? `<div class="pasthead"><h1>Rampage</h1>${pastNote}</div>` : '<h1>Rampage</h1>'}<p>You are the monster. Smashing burns energy. Catch a word's chunks, in order, to refuel and fire a power move. Right first time, you breathe FIRE. Only power moves break armour.</p>
@@ -1214,9 +1245,11 @@
     $('#hud').hidden = true;
     const got = WEEK.gotCount(), need = WEEK.need();
     $('#over').innerHTML = `<div class="card2"><h1>Boss of the week</h1>
-  <p>Grumblor is still asleep. Get ${need} words and he wakes up. You've got ${got}.</p>
+  <p>${esc(bossSays('asleep', `Grumblor is still asleep. Get ${need} words and he wakes up.`, n => `${n} is still asleep. Get ${need} words to wake the Boss.`))} You've got ${got}.</p>
   <p>A word is got when you spell it whole on two different days.</p>
-  <div class="row"><a class="btn hot big" href="rampage.html">Rampage</a><a class="btn big" href="./">Home</a></div></div>`;
+  <div class="row"><button class="btn hot big" id="toRp">Rampage</button><a class="btn big" href="./">Home</a></div></div>`;
+    // Rampage in this page's place, so the history doesn't stack (brief 20)
+    $('#toRp').onclick = () => { AUDIO.play('whoosh'); location.replace('rampage.html'); };
   }
   async function startRound() {
     $('#over').innerHTML = '';
@@ -1232,11 +1265,13 @@
     // town's landmark stands in the middle plot
     SLOTS.forEach((s, i) => { s.emptyAt = 0; if (!BOSS && i === 2 && addLandmark(i, false)) return; addBuilding(i, false, BOSS ? 0 : i === 1 ? 1 : i === 4 ? 2 : 0); });
     await makeMonster(R.monster);
-    if (BOSS) await makeFoe();
+    if (BOSS) { R.won = false; await makeFoe(); }
     Object.assign(R, { on: true, finale: false, queue: [], done: [], powers: [], smashed: 0, chips: 0, end: now() + ROUND_MS, word: null, item: null, typing: false,
       energy: EN.max, powerUntil: 0, armourBroken: 0, powerBroken: 0, pawBroken: 0, armourSwap: 0, toldArmour: false,
       burn: new Map(), combo: 0, firsts: 0, fireUntil: 0, infernos: 0, toldLandmark: false });
     hud(); drawTray(); drawMoves(); drawEnergy(); $('#hud').hidden = false;
+    // a round from here to the end card or Week complete: the arrow, a swipe or Escape asks first (brief 20)
+    NAV.round(true, { pause: holdRound, resume: freeRound });
     AUDIO.play('roar');
     if (BOSS) return bossStart();
     say('Drag to walk. Tap to smash.');
@@ -1244,6 +1279,22 @@
     nextWord();
     clearInterval(R.timer);
     R.timer = setInterval(tick, 200);
+  }
+  function holdRound() {
+    if (paused) return;
+    paused = true; pausedAt = now();
+    clearInterval(R.timer);
+    if (game) game.loop.sleep();
+  }
+  function freeRound() {
+    if (!paused) return;
+    const d = now() - pausedAt;
+    paused = false;
+    ['end', 'powerUntil', 'fireUntil'].forEach(k => { if (R[k]) R[k] += d; });
+    blocks.forEach(o => { if (o.safe) o.safe += d; });
+    if (game) game.loop.wake();
+    if (!BOSS && R.on) { clearInterval(R.timer); R.timer = setInterval(tick, 200); }
+    held.splice(0).forEach(r => r());
   }
   function tick() {
     const left = Math.max(0, R.end - now());
@@ -1269,6 +1320,7 @@
   }
   const DONE_LABEL = d => !d.right ? 'Shown' : d.first ? 'First time: FIRE' : d.rung >= 4 ? 'Spelled whole' : d.rung === 3 ? 'Fixed' : 'Built';
   function endCard() {
+    NAV.round(false);
     AUDIO.play('win');
     $('#hud').hidden = true;
     $('#over').innerHTML = `<div class="card2">
@@ -1334,6 +1386,8 @@
     if (R.on) bossNext();
   }
   async function bossWin() {
+    if (R.won) return; // a fight is won once (week complete gives its crate once: brief 16)
+    R.won = true;
     R.on = false;
     WEEK.beatBoss();
     addChips(15);
@@ -1355,36 +1409,69 @@
     const firsts = [...firstTry.values()].filter(Boolean).length;
     const winCard = prizeLine => `<div class="card2">
   <h1>Week complete.</h1>
-  <p>Grumblor is beaten. The puffins are thrilled. Every word of the week, spelled whole.</p>
+  <p>${esc(bossSays('beaten', 'Grumblor is beaten. The puffins are thrilled.', n => `${n} is beaten.`))} Every word of the week, spelled whole.</p>
   <div class="stats"><div><b>${WEEK.cur.words.length}</b><span>words spelled whole</span></div><div><b>${firsts}</b><span>right first go</span></div><div><b>+${R.chips}</b><span>chips</span></div></div>
   ${prizeLine ? `<p class="prized">${esc(prizeLine)}</p>` : ''}<p>The rest of the week is free play.</p>
   <div class="row"><a class="btn hot big" href="./">Home</a></div>
 </div>`;
-    // the prize (brief 6): his pick of a new monster or a new town, free, once a week. Owns everything? Chips.
+    // week complete (brief 16, 16-5 and 16-16), once a week: the week's villain, case closed; the mystery crate (a Chip
+    // Shop thing he doesn't own yet, any kind, or chips if he owns the lot), in place of picking one of two prizes; and
+    // next week's villain as a shadow. Then the score, as before.
     const sh = STORE.shop, wk = WEEK.cur.id;
     sh.prizes = Array.isArray(sh.prizes) ? sh.prizes : [];
-    const choices = window.SHOP && !sh.prizes.includes(wk) ? SHOP.prizeChoices() : undefined;
-    if (choices === undefined) { $('#over').innerHTML = winCard(''); return; }
-    if (choices === null) {
-      sh.prizes.push(wk); STORE.saveShop(); addChips(SHOPDATA.PRIZE_CHIPS);
-      $('#over').innerHTML = winCard(`Your prize: ${SHOPDATA.PRIZE_CHIPS} chips. You own the whole shop already.`);
-      return;
+    NAV.round(false); // Week complete: the round is over (brief 20)
+    if (!window.SHOP || sh.prizes.includes(wk)) { $('#over').innerHTML = winCard(''); return; }
+    const left = SHOPDATA.ITEMS.filter(i => !SHOP.owns(i.id));
+    const it = left.length ? left[Math.floor(Math.random() * left.length)] : null;
+    if (it) SHOP.givePrize(it.id); else addChips(SHOPDATA.PRIZE_CHIPS);
+    sh.prizes.push(wk); STORE.saveShop();
+    AUDIO.play('rankup');
+    const KIND = { monster: 'A new monster for Rampage.', town: 'A new town for Rampage.', move: 'A new power move.', outfit: `For ${it && it.who === 'gully' ? 'Gully' : 'Gordon'}.` };
+    const crate = it ? `${it.name}. ${KIND[it.kind] || ''} Yours now.` : `${SHOPDATA.PRIZE_CHIPS} chips. You own the whole shop already.`;
+    const v = await weekVillain(wk), name = WEEK.bossName();
+    const line = bossSays('liedown', 'Grumblor is having a lie-down.', n => `${n} is having a lie-down.`) + (v && v.name !== name ? ` ${v.name} is off the streets.` : '');
+    $('#over').innerHTML = `<div class="card2 wkdone"><h1>Week complete.</h1><p>${esc(line)}</p>
+  <div class="wkboxes">
+   <div class="box"><div class="art">${v ? await villainPic(v) : ''}</div><span class="stamp">CASE CLOSED</span><b>${esc(v ? v.name : name)}</b><span>The file is stamped Caught.</span></div>
+   <div class="box"><div class="art">${it ? SHOP.pic(it, it.kind === 'town' ? 220 : 170) : ART.I.chip}</div><b>From the mystery crate</b><span>${esc(crate)}</span></div>
+   <div class="box"><div class="art sil">${await nextShadow()}</div><span class="q" aria-hidden="true">?</span><b>Next week’s villain</b><span>Classified. Opens Monday.</span></div>
+  </div><div class="row"><button class="btn yel big" id="doneOk">Back to the street</button></div></div>`;
+    $('#doneOk').onclick = () => { AUDIO.play('tap'); $('#over').innerHTML = winCard(`From the mystery crate: ${it ? it.name : `${SHOPDATA.PRIZE_CHIPS} chips`}.`); };
+  }
+  // the week's villain file, its mugshot and the next week's shadow: loaded only for week complete (Rampage doesn't
+  // carry Villain Files' drawings otherwise)
+  const loadJS = src => new Promise(res => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = res; document.head.appendChild(s); });
+  const loadCSS = href => new Promise(res => { if (document.querySelector(`link[href="${href}"]`)) return res(); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.onload = res; l.onerror = res; document.head.appendChild(l); });
+  async function weekVillain(id) {
+    const W = window.GCH_WEEKS || {};
+    if (!(W[id] && 'villain' in W[id]) && !(WEEK.weeks[id] && WEEK.weeks[id].light)) await loadJS(`weeks/${id}/villain.js`);
+    return (W[id] || {}).villain || null;
+  }
+  async function villainPic(v) {
+    await loadCSS('css/files.css');
+    if (!window.IMP_ART) await loadJS('js/imposter-art.js');
+    if (!window.VART) await loadJS('js/villain-art.js');
+    return window.VART ? `<span class="vf">${VART.mug(v.art, null, 200)}</span>` : ''; // .vf: Villain Files' own noir tokens
+  }
+  // next week's villain: its own shape if next week is made already (its Boss, drawn whole), or a plain shadow
+  async function nextShadow() {
+    const cur = WEEK.cur, ids = window.GCH_WEEK_IDS || [];
+    const later = ids.map(id => ({ id, w: ((window.GCH_WEEKS || {})[id] || {}).words || {} })).filter(x => x.w.weekOf && cur.weekOf && x.w.weekOf > cur.weekOf).sort((a, b) => (a.w.weekOf < b.w.weekOf ? -1 : 1))[0];
+    if (later && (later.w.files || []).includes('boss')) {
+      await WEEK.extras(later.id);
+      const b = WEEK.boss(later.id);
+      if (b && b.svg) return b.svg.replace(/<svg\b/, '<svg class="shadow" width="190" height="172"');
     }
-    $('#over').innerHTML = `<div class="card2 prize"><h1>Week complete.</h1><p>Grumblor is having a lie-down. Pick your prize.</p>
-  <div class="prizes">${choices.map((it, k) => `${k ? '<span class="or">or</span>' : ''}<button class="pz" data-id="${it.id}">${SHOP.pic(it, it.kind === 'town' ? 260 : 190)}<b>${esc(it.name)}</b><span class="ln">${esc(it.line)}</span><span class="pzgo">Pick this</span></button>`).join('')}</div>
-  <p class="soft">The one you don't pick stays in the shop.</p></div>`;
-    $$('.pz').forEach(b => b.onclick = () => {
-      const it = choices.find(c => c.id === b.dataset.id);
-      if (!SHOP.givePrize(it.id)) return;
-      sh.prizes.push(wk); STORE.saveShop();
-      AUDIO.play('rankup');
-      $('#over').innerHTML = winCard(`${it.name} is yours. Pick it before your next Rampage. The other one stays in the shop.`);
-    });
+    return '<svg viewBox="0 0 200 200" width="172" height="172" aria-hidden="true"><path d="M44 192Q30 104 66 70Q70 34 92 52Q102 22 124 46Q150 34 146 72Q176 104 160 192Z" fill="#07050c" stroke="#3b3152" stroke-width="5" stroke-linejoin="round"/><ellipse cx="102" cy="194" rx="66" ry="6" fill="#07050c" opacity=".6"/></svg>';
   }
 
   // for testing: the round, and quick ways in
   window.RP = { R, blocks, tiles, EN, spend, next() { clearTiles(); $('#flash').innerHTML = ''; nextWord(); }, word: n => WEEK.cur.words.find(w => w.plain === n), get mon() { return mon; }, get foe() { return foe; }, startRound, finale, catchNeeded() { const need = needText(); const t = [...tiles].find(o => !o.caught && o.text === need); if (t) catchTile(t); return !!t; }, dropNeed() { popFromTown(needText(), true); }, setLeft(ms) { R.end = now() + ms; }, unleash, tap, swipe, type(s) { for (const ch of s) { T.typed += ch; } drawTyper(); }, fire: checkTyped, get T() { return T; }, useTown, loosen, get townNow() { return townNow; }, monsterList, bossWin, monsterCard };
 
+  // a card tall enough to reach the top corner keeps its first row clear of the back arrow (brief 20)
+  const clearCard = () => NAV.clearOf($('#over .card2 > :first-child'));
+  new MutationObserver(clearCard).observe($('#over'), { childList: true });
+  addEventListener('resize', clearCard);
   WEEK.ready.then(() => {
     AUDIO.loadVoices();
     hud();

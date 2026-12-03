@@ -19,7 +19,11 @@
   const rmq = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   const calm = () => S.motion === 'calm' || rmq.matches;
   const TESTX = Math.max(1, +(new URLSearchParams(location.search).get('test')) || 1);   // ?test=10: ten times faster, no voice (testing only)
-  const wait = ms => new Promise(r => setTimeout(r, ms / TESTX));
+  // the leave card (brief 20) holds a running plan: the scene sleeps, and a wait that comes due while it's up carries on
+  // only after Keep playing
+  let paused = false;
+  const held = [];
+  const wait = ms => new Promise(r => setTimeout(() => (paused ? held.push(r) : r()), ms / TESTX));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const DW = 1180, DH = 820, SH = 420;
   const sfx = (n, o) => { try { window.AUDIO && AUDIO.play(n, o); } catch (e) { /* no sound yet */ } };
@@ -34,7 +38,7 @@
 
   /* ================================================================ voice E (the toy's own recordings) */
   const VDIR = 'toys/voice/E/';
-  const V = { ctx: null, gain: null, keys: new Set(), cache: new Map(), cur: null, gen: 0, unl: false, tv: null, ready: null };
+  const V = { ctx: null, gain: null, keys: new Set(), cache: new Map(), cur: null, gen: 0, unl: false, tv: null, ready: null, dir: new Map() };
   V.ready = fetch(VDIR + 'index.json').then(r => r.json()).then(j => j.keys.forEach(k => V.keys.add(k))).catch(() => {});
   function vctx() {
     if (!V.ctx) {
@@ -51,7 +55,7 @@
   }, { capture: true, passive: true }));
   function clip(key) {
     if (!V.cache.has(key)) {
-      V.cache.set(key, fetch(VDIR + encodeURIComponent(key) + '.mp3')
+      V.cache.set(key, fetch((V.dir.get(key) || VDIR) + encodeURIComponent(key) + '.mp3')
         .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
         .then(b => new Promise((res, rej) => V.ctx.decodeAudioData(b, res, rej)))
         .catch(e => { V.cache.delete(key); throw e; }));
@@ -150,6 +154,29 @@
   /* ================================================================ the plan being built */
   let JOB = 0, toks = [], caret = 0, busy = false, lastTopic = null;
   const tries = {}, fails = {}, won = {}, runPlans = {};
+  // the jobs he's already been paid for: every finished plan is in the answer log already (game "plan", "<job id>: <the
+  // plan>", right or not), so a job pays its 5 chips once, even after a reload, with nothing new saved (brief 16)
+  function paidJobs() {
+    for (const e of (ST.readLog ? ST.readLog() : [])) {
+      if (e[1] !== 'plan' || e[3] !== 1) continue;
+      const id = String(e[2]).split(':')[0];
+      if (D.jobs.some(j => j.id === id) && !won[id]) won[id] = String(e[2]).slice(id.length + 2);
+    }
+  }
+  // the week on screen (this week, or a past one he's gone back to) may bring its own plan (brief 16, 16-7:
+  // weeks/<id>/plan.js), with its clips in the week's own voice folder; without one, the Geography plan as before
+  async function weekPlan() {
+    if (!window.WEEK) return;
+    await WEEK.ready;
+    const id = WEEK.cur && WEEK.cur.id;
+    if (!id) return;
+    await WEEK.extras(id);
+    if (!PW.useWeek(((window.GCH_WEEKS || {})[id] || {}).plan)) return;
+    try {
+      const j = await (await fetch(`weeks/${id}/voice/E/index.json`)).json();
+      j.keys.forEach(k => { V.keys.add(k); V.dir.set(k, `weeks/${id}/voice/E/`); });
+    } catch (e) { /* not recorded yet */ }
+  }
   const job = () => D.jobs[JOB];
 
   // subject and doing word agree: "Gully hurls", "the gulls hurl", "Gully and the crab hurl"
@@ -285,7 +312,7 @@
     <div id="jobbox"><div class="jobno" id="jobno"></div><div class="jobtitle" id="jobtitle"></div><button class="spk" id="jobhear" aria-label="Hear the job">${I.speaker}</button></div>
     <div id="sayline" hidden><span id="saytext"></span><button class="spk" id="sayhear" aria-label="Hear it again">${I.speaker}</button><span id="sayact"></span></div>
   </div>
-  <div id="hud"><a class="btn sq" id="homebtn" href="./" aria-label="Home">${I.back}</a><span class="pill" id="chipPill">${I.chip}<b id="chipN">${S.chips}</b></span><span id="pips"></span></div>
+  <div id="hud"><span class="pill" id="chipPill">${I.chip}<b id="chipN">${S.chips}</b></span><span id="pips"></span></div>
   <div id="card" hidden></div>
 </div>
 <div id="desk">
@@ -368,9 +395,13 @@
     $('#captool').setAttribute('aria-pressed', capOn ? 'true' : 'false');
     $('#go').disabled = busy || !toks.length;
   }
+  // a round from his first tile in a job to its end card: the arrow, a swipe or Escape asks first (brief 20)
+  function holdPlan() { paused = true; halt(); if (game) game.loop.sleep(); }
+  function freePlan() { paused = false; if (game) game.loop.wake(); held.splice(0).forEach(r => r()); }
   function addTile(id) {
     if (busy) return;
     if (toks.length >= 24) { line('too-long'); return; }
+    if (!NAV.inRound) NAV.round(true, { pause: holdPlan, resume: freePlan });
     const tile0 = TILE[id];
     let cap = false;
     if (caret === 0 && toks[0] && toks[0].cap && tile0.kind !== 'mark') { toks[0].cap = false; cap = true; }   // the capital moves to the new first word
@@ -1418,7 +1449,7 @@
     if (set.has('erosion')) await erode();
     const cl = plan.clauses.slice();
     for (let n = 1; n < cl.length; n++) if (cl[n].join === 'j-because') { const [b] = cl.splice(n, 1); cl.splice(n - 1, 0, b); }
-    const timeout = new Promise(res => setTimeout(() => res('late'), 45000 / TESTX));
+    const timeout = wait(45000).then(() => 'late'); // held while the leave card is up
     try {
       for (let n = 0; n < cl.length; n++) {
         if (n && cl[n].join === 'j-but' && !calm()) { sfx('cackle', { vol: .5 }); }
@@ -1460,6 +1491,7 @@
     bindHint();
     say(lineKeys.map(L));
     busy = false; setBank(true); renderPlan();
+    NAV.round(false); // the job's end card
     const nx = $('#next'); if (nx) nx.onclick = () => { hush(); if (last) finale(); else loadJob(JOB + 1); };
     const rp = $('#replay'); if (rp) rp.onclick = () => go();
   }
@@ -1483,6 +1515,7 @@
   }
   async function loadJob(i) {
     JOB = i; toks = []; caret = 0;
+    NAV.round(false); // a new job: no round until his first tile
     const j = job();
     $('#finale').hidden = true;
     $('#jobno').textContent = `Job ${i + 1} of ${D.jobs.length}`;
@@ -1502,13 +1535,14 @@
   }
   // the end of the heist: his five plans, the chips, and Play again
   function finale() {
+    NAV.round(false);
     const el = $('#finale');
     const done = D.jobs.filter(j => won[j.id]).length;
     const key = done === D.jobs.length ? 'all-done' : 'some-done';
     const rows = D.jobs.map((j, i) => (runPlans[j.id] || won[j.id]) ? `<div class="fl"><span class="fn">${i + 1}</span><span class="ft">${esc(runPlans[j.id] || won[j.id])}</span></div>` : '').join('');
     el.innerHTML = `<div class="fin panel"><h2>${esc(D.lines[key])}</h2>${rows}
       <div class="fchips">${I.chip}<b>+${done * 5}</b><span>chips</span></div>
-      <div class="row"><button class="btn yel big" id="restart">${I.again}<span>${esc(D.lines['play-again'])}</span></button><a class="btn big" href="./">${I.back}<span>Home</span></a></div></div>`;
+      <div class="row"><button class="btn yel big" id="restart">${I.again}<span>${esc(D.lines['play-again'])}</span></button><a class="btn big" href="./"><span>Home</span></a></div></div>`;
     el.hidden = false;
     sfx('rankup'); burstConfetti();
     say([L(key)]);
@@ -1517,6 +1551,8 @@
 
   /* ================================================================ start */
   async function start() {
+    await weekPlan();
+    paidJobs();
     // the Grown-ups' corner settings from stage 1: extra spacing, and calm (less motion)
     document.body.classList.toggle('wide', !!S.wide);
     document.body.classList.toggle('calm', S.motion === 'calm');

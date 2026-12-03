@@ -33,7 +33,7 @@
       press(b.dataset.k);
     });
     const keydown = e => {
-      if (!el.isConnected || el.hidden) return;
+      if (!el.isConnected || el.hidden || (window.NAV && NAV.held)) return; // the leave card is up (brief 20)
       if (/^[a-z]$/i.test(e.key)) { e.preventDefault(); press(e.key.toLowerCase()); }
       else if (e.key === 'Backspace') { e.preventDefault(); press('back'); }
       else if (e.key === 'Enter') { e.preventDefault(); press('fire'); }

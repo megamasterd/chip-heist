@@ -192,5 +192,16 @@ window.PLAN_WORDS = /*DATA*/{
   // file keys for the recorded voice (must match tools/toy_plan_voice.py)
   const slug = t => String(t).toLowerCase().replace(/'/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'x';
 
-  window.PLAN_W = { D, TOPIC, TILE, chunks, plain, say, slug };
+  // a week's own plan (brief 16, 16-7: new jobs every week, weeks/<id>/plan.js): its topic words and jobs take the place of
+  // these, its tiles and lines join them. The Geography plan above stays the one for a week without its own.
+  function useWeek(p) {
+    if (!p) return false;
+    if (p.topic) { D.topic = p.topic; Object.keys(TOPIC).forEach(k => delete TOPIC[k]); p.topic.words.forEach(w => { TOPIC[w.id] = w; }); }
+    (p.tiles || []).forEach(t => { const i = D.tiles.findIndex(x => x.id === t.id); if (i >= 0) D.tiles[i] = t; else D.tiles.push(t); TILE[t.id] = t; });
+    if (p.jobs) D.jobs = p.jobs;
+    if (p.lines) Object.assign(D.lines, p.lines);
+    return true;
+  }
+
+  window.PLAN_W = { D, TOPIC, TILE, chunks, plain, say, slug, useWeek };
 })();

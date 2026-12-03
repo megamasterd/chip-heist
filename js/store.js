@@ -19,12 +19,16 @@
   const read = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 
-  Object.assign(S, read('gully', {}));
-  // Rory's file stored the level as a list position and the voice rate for the iPad voice
-  if (typeof S.level === 'number') S.level = LEVEL_IDS[S.level] || 'sh';
-  if ('rate' in S) { delete S.rate; }
-  // chips ever earned starts at what he has (the shop's first day), and never falls below it
-  if (!(S.earned >= S.chips)) S.earned = Math.max(S.earned || 0, S.chips || 0);
+  function loadS() {
+    Object.keys(S).forEach(k => delete S[k]);
+    Object.assign(S, DEFAULTS, read('gully', {}));
+    // Rory's file stored the level as a list position and the voice rate for the iPad voice
+    if (typeof S.level === 'number') S.level = LEVEL_IDS[S.level] || 'sh';
+    if ('rate' in S) { delete S.rate; }
+    // chips ever earned starts at what he has (the shop's first day), and never falls below it
+    if (!(S.earned >= S.chips)) S.earned = Math.max(S.earned || 0, S.chips || 0);
+  }
+  loadS();
 
   // while a backup is being brought back (js/keep.js), nothing on this page may save over it before the reload
   let frozen = false;
@@ -34,10 +38,15 @@
 
   // the chip shop: owned item ids, what's worn, his picks for Rampage, and whether he's been in yet
   const SHOP0 = () => ({ owned: [], wear: { gully: '', gold: [] }, monster: '', town: 'monster', move: '', seen: false });
-  const shop = Object.assign(SHOP0(), read('gullyShop', {}));
-  if (!shop.wear || typeof shop.wear !== 'object') shop.wear = { gully: '', gold: [] };
-  if (!Array.isArray(shop.wear.gold)) shop.wear.gold = [];
-  if (!Array.isArray(shop.owned)) shop.owned = [];
+  const shop = {};
+  function loadShop() {
+    Object.keys(shop).forEach(k => delete shop[k]);
+    Object.assign(shop, SHOP0(), read('gullyShop', {}));
+    if (!shop.wear || typeof shop.wear !== 'object') shop.wear = { gully: '', gold: [] };
+    if (!Array.isArray(shop.wear.gold)) shop.wear.gold = [];
+    if (!Array.isArray(shop.owned)) shop.owned = [];
+  }
+  loadShop();
   const saveShop = () => (frozen ? false : write('gullyShop', shop));
   function resetShop() { Object.assign(shop, SHOP0()); try { localStorage.removeItem('gullyShop'); } catch (e) { /* private mode */ } }
 
@@ -45,6 +54,9 @@
   // My Zoo keeps one jar per animal-and-thing pair, all 210 (brief 13); older saves may hold a pair twice, so keep the newest
   const onePerPair = z => { const seen = new Set(); return z.filter(j => { const k = j.a + '-' + j.o; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 210); };
   zoo = onePerPair(zoo);
+  // brief 20: back from Rampage or Plan the heist through the browser's back-forward cache, this page still holds what it
+  // had before; read again what those pages saved (the ladder and the log are read fresh every time already)
+  function reload() { loadS(); loadShop(); zoo = onePerPair(read('gullyZoo', [])); }
   const saveZoo = () => { zoo = onePerPair(zoo); write('gullyZoo', zoo); };
 
   const LOG_MAX = 20000;
@@ -98,5 +110,5 @@
   }
 
   window.STORE = { S, save, get zoo() { return zoo; }, set zoo(z) { zoo = z; }, saveZoo, logAnswer, readLog: () => read('gullyLog', []), stamp, liveStreak, rank, RANKS, DEFAULTS, earn, shop, saveShop, resetShop,
-    keep, keepSet, freeze: () => { frozen = true; }, unfreeze: () => { frozen = false; } };
+    keep, keepSet, freeze: () => { frozen = true; }, unfreeze: () => { frozen = false; }, reload };
 })();

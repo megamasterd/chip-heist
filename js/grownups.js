@@ -12,11 +12,12 @@
   function open(t) {
     tab = t || tab;
     G.show('grown', `<div class="grown">
-  <div class="topbar" style="padding:max(16px,env(safe-area-inset-top)) 26px 0"><button class="btn" id="back">${I.back} Done</button><span class="title">Settings</span><span class="tright" style="margin-left:auto"><span class="hint">Saved on this device only</span></span></div>
+  <div class="topbar" style="padding:max(16px,env(safe-area-inset-top)) 26px 0">${G.backBtn()}<span class="title">Settings</span><span class="tright" style="margin-left:auto"><span class="hint">Saved on this device only</span></span></div>
   <div class="body">
     <div class="gnav" role="tablist">${[['week', 'This week'], ...(WEEK.ids && WEEK.ids.length > 1 ? [['all', 'All weeks']] : []), ['spell', 'Spellings'], ['read', 'Reading'], ['sound', 'Sound'], ['credits', 'Credits']].map(([k, n]) => `<button class="gt" role="tab" data-t="${k}" aria-selected="${k === tab}">${n}</button>`).join('')}</div>
     <div class="gpanel" id="gp"></div>
   </div></div>`);
+    NAV.here('grown', null, () => G.home()); // a step from the home: the arrow is its way back (brief 20)
     $$('.gt').forEach(b => b.onclick = () => { tab = b.dataset.t; AUDIO.play('tap'); $$('.gt').forEach(x => x.setAttribute('aria-selected', x === b)); draw(); });
     draw();
   }

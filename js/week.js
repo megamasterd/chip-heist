@@ -1,5 +1,7 @@
 /* Gully's Chip Heist: the week and the word ladder (brief 4).
-   The weeks live in weeks/<id>/ (words.js, story.js, voice/E/), listed in weeks/index.js; the game opens the last.
+   The weeks live in weeks/<id>/ (words.js, story.js, voice/E/), listed in weeks/index.js. Each week's words carry
+   weekOf, the Monday of his school week (brief 16): the weeks go in that order, this week is the newest week whose
+   Monday has come, and a week made early waits for its Monday. A week without weekOf keeps its place before the dated ones.
    Each word climbs its own ladder, saved on this iPad only (localStorage "gullyLadder"):
      1 Meet it (read in the story)   2 Build it (chunks in order, with fakes)   3 Fix it (type the missing tricky bit)
      4 Spell it whole (hear it, type every letter)   5 Use it (in a sentence: comes with Plan the heist; a slot for now)
@@ -53,10 +55,23 @@
   // a week's story and Imposter cases, loaded when the week is opened (an old week's only if he goes back to it)
   async function files(id) {
     const raw = () => (window.GCH_WEEKS || {})[id] || {};
+    await extras(id);
+    if (weeks[id] && weeks[id].light) return; // a catch-up week is words only (brief 16, 16-9): no story or Imposter to fetch
     if (!raw().story) await load(`weeks/${id}/story.js`);
     if (!raw().imposter) await load(`weeks/${id}/imposter.js`);
     if (weeks[id]) Object.assign(weeks[id], { story: raw().story || null, imposter: !!raw().imposter });
   }
+  // a week's own extra files, named in its words ("files": ["boss", ...], brief 16): its Boss, and more as they come.
+  // Only the files a week names are fetched, so a week without them asks for nothing.
+  async function extras(id) {
+    const raw = (window.GCH_WEEKS || {})[id] || {};
+    const want = ((raw.words || {}).files || []).filter(f => /^[a-z]+$/.test(f) && !(f in raw));
+    for (const f of want) await load(`weeks/${id}/${f}.js`);
+  }
+  // the week's Boss (brief 16, 16-4 and 16-11: the week's villain, drawn whole): its own, or Grumblor's for a week without one
+  const boss = (id = cur && cur.id) => ((window.GCH_WEEKS || {})[id] || {}).boss || null;
+  const bossName = id => (boss(id) || {}).name || 'Grumblor';
+  window.GCH_WEEK_DROP = { boss, bossName, extras };
   // a visit to a past week lasts while the game is open in this tab (sessionStorage, so rampage.html opens the same
   // week). It isn't progress, so it's never backed up, and after three hours without a page change it lapses: the game
   // always opens on this week.
@@ -65,18 +80,34 @@
   const keepVisit = id => { try { if (id) sessionStorage.setItem(VISIT, JSON.stringify({ id, at: Date.now() })); else sessionStorage.removeItem(VISIT); } catch (e) { /* no storage */ } };
   const ready = (async () => {
     const ids = window.GCH_WEEK_IDS || [];
-    for (const id of ids) await load(`weeks/${id}/words.js`);
+    // everything the home needs from the weeks is asked for at once (brief 19): every week's words, this week's story
+    // and Imposter cases (and a visited past week's), and the recordings lists. One after another they were four round
+    // trips, the last wait before the home. files() and loadBank() below then find them already here.
+    const last = ids[ids.length - 1], v0 = visit();
+    const banks = window.AUDIO && AUDIO.loadBank ? Promise.all(ids.map(id => AUDIO.loadBank(`weeks/${id}/voice`))) : null;
+    // the story and Imposter cases wait for their own week's words (a few hundred bytes), never for the others': a
+    // catch-up week has neither (brief 16, 16-9), and one sent late can be the last id, so it mustn't ask for them
+    const early = new Set([last, v0].filter(id => id && ids.includes(id)));
+    await Promise.all(ids.map(id => load(`weeks/${id}/words.js`).then(() => {
+      if (!early.has(id) || (((window.GCH_WEEKS || {})[id] || {}).words || {}).light) return null;
+      return Promise.all([load(`weeks/${id}/story.js`), load(`weeks/${id}/imposter.js`)]);
+    })));
     for (const id of ids) {
       const raw = (window.GCH_WEEKS || {})[id];
       if (!raw || !raw.words) continue;
-      weeks[id] = { id, title: raw.words.title || id, words: raw.words.words.map(parseW), story: null, imposter: false };
+      const weekOf = /^\d{4}-\d{2}-\d{2}$/.test(raw.words.weekOf || '') ? raw.words.weekOf : '';
+      if (weekOf && weekOf > today()) continue; // made early: it waits for its own Monday (brief 16)
+      weeks[id] = { id, title: raw.words.title || id, words: raw.words.words.map(parseW), story: null, imposter: false, weekOf, light: !!raw.words.light };
       order.push(id);
     }
+    // oldest first by school week, so a week sent late to catch up never takes over the home (brief 16)
+    order.sort((a, b) => (weeks[a].weekOf ? 1 : 0) - (weeks[b].weekOf ? 1 : 0) || (weeks[a].weekOf < weeks[b].weekOf ? -1 : weeks[a].weekOf > weeks[b].weekOf ? 1 : 0));
     latest = cur = weeks[order[order.length - 1]] || null;
     if (latest) await files(latest.id);
+    for (const id of order) await extras(id); // every week's own files: its Boss, lines, plan and shop things (brief 16)
     const v = visit();
     if (v && weeks[v] && latest && v !== latest.id) { await files(v); cur = weeks[v]; keepVisit(v); } else keepVisit(null);
-    if (window.AUDIO && AUDIO.loadBank) await Promise.all(ids.map(id => AUDIO.loadBank(`weeks/${id}/voice`)));
+    if (banks) await banks;
     return cur;
   })();
   // back to a past week, or forward to this one (no id, or this week's)
@@ -170,7 +201,7 @@
     }
     return order.map(id => {
       const w = all[id] || {}, s = seen[id] || {};
-      return { id, title: weeks[id].title, total: weeks[id].words.length, got: gotOf(id), need: needOf(id), boss: w.boss || '', story: w.story || '',
+      return { id, title: weeks[id].title, weekOf: weeks[id].weekOf, light: weeks[id].light, total: weeks[id].words.length, got: gotOf(id), need: needOf(id), boss: w.boss || '', story: w.story || '',
         start: w.start || s.first || w.story || '', last: [s.last || '', w.story || '', w.boss || ''].sort().pop(), latest: weeks[id] === latest };
     });
   }
@@ -244,7 +275,7 @@
   const bossOpen = () => gotCount() >= need();
   const bossBeaten = () => !!wk().w.boss;
   function beatBoss() { const { all, w } = wk(); if (!w.boss) w.boss = today(); write(all); } // the first win's day stays (a replay can't move it)
-  const storyDone = () => !!wk().w.story;
+  const storyDone = () => !!wk().w.story || !!(cur && cur.light); // a catch-up week has no story to wait on (brief 16, 16-9)
 
   // the story's jar (brief 10, Rory: "Yes, into the jar"): a week's word caught in the story is met, so it's ready for
   // Build it in Rampage. Kept with the week in gullyLadder: caught (the words, in the order caught), jar (the day the
@@ -290,3 +321,6 @@
 // brief 9's part of WEEK, added here so the export line above stays as other briefs extend it
 Object.defineProperties(window.WEEK, Object.getOwnPropertyDescriptors(window.GCH_WEEK_MORE));
 delete window.GCH_WEEK_MORE;
+// brief 16's part (the weekly drop): the week's Boss, and a week's own extra files
+Object.assign(window.WEEK, window.GCH_WEEK_DROP);
+delete window.GCH_WEEK_DROP;

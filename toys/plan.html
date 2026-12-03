@@ -51,7 +51,7 @@ html, body { background: #0c0912; }
 .tag { position: absolute; transform: translate(-50%, -100%); background: var(--loot); color: var(--dark); border: 3px solid var(--out); border-radius: 3px; padding: 2px 12px 4px; font-weight: 700; font-size: 26px; line-height: 1.2; white-space: nowrap; box-shadow: 3px 4px 0 var(--out); }
 
 /* the job, the chips, the jobs done */
-#topleft { position: absolute; left: 14px; top: 12px; z-index: 6; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; max-width: 700px; }
+#topleft { position: absolute; left: 104px; top: 12px; z-index: 6; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; max-width: 700px; }
 #jobbox { position: relative; background: var(--loot); color: var(--dark); border: 4px solid var(--out); border-radius: 4px; padding: 6px 60px 8px 16px; box-shadow: 4px 5px 0 var(--out); }
 .jobno { font-size: 20px; font-weight: 700; color: #6a4a00; }
 .jobtitle { font-size: 25px; font-weight: 700; line-height: 1.3; }
@@ -60,8 +60,6 @@ html, body { background: #0c0912; }
 #jobbox .spk { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); }
 #hud { position: absolute; right: 14px; top: 12px; z-index: 6; display: flex; gap: 12px; align-items: center; }
 #hud .pill { height: 56px; font-size: 24px; }
-#homebtn { width: 56px; height: 56px; min-height: 0; }
-#homebtn svg { width: 30px; height: 30px; }
 #pips { display: flex; gap: 8px; background: var(--panel); border: 4px solid var(--out); border-radius: 10px; padding: 8px 10px; box-shadow: 4px 5px 0 var(--out); }
 #pips .pip { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--out); background: var(--panel2); }
 #pips .pip.done { background: var(--ok); }
@@ -163,6 +161,9 @@ body.playing #bank, body.playing #tools { filter: saturate(.3) brightness(.65); 
 <script src="js/store.js"></script>
 <script src="js/art.js"></script>
 <script src="js/audio.js"></script>
+<script src="weeks/index.js"></script>
+<script src="js/week.js"></script>
+<script src="js/nav.js"></script>
 <script src="toys/plan-words.js"></script>
 <script src="toys/plan-art.js"></script>
 <script src="toys/plan.js"></script>

@@ -23,6 +23,8 @@
   --ts: 1;                    /* text size setting, 0.85 to 1.4 */
   --tt: min(var(--ts), 1.2);  /* tiles and slots grow less, so a round always fits on screen */
   --tb: min(var(--ts), 1.1);
+  /* the noir look's button and panel (the shop-window home, brief 15), shared by the arrow and the leave card (brief 20) */
+  --noir-hi: #24306a; --noir-lo: #18203f; --noir-panel: #18203f; --noir-teal: #2fe3d3; --noir-drop: #05070f; --noir-dim: rgba(5, 7, 15, .74);
 }
 body.wide { --ls: .12em; --ws: .32em; }
 
@@ -68,6 +70,26 @@ svg { display: block; overflow: visible; }
 .btn.huge { min-height: 116px; font-size: 44px; padding: 16px 50px; border-width: 5px; box-shadow: 6px 8px 0 var(--out); }
 .btn.sq { width: 68px; height: 68px; padding: 0; justify-content: center; }
 .btn.small { min-height: 56px; font-size: 20px; padding: 6px 16px; gap: 8px; }
+/* backing out (brief 20, js/nav.js): one arrow, top left, the same 68 px box on every screen but the home, in the
+   shop-window home's noir button. A screen keeps an empty slot where its own button sat, so nothing else on it moves. */
+.btn.sq.out { position: fixed; z-index: 40; left: max(22px, env(safe-area-inset-left)); top: max(16px, env(safe-area-inset-top)); margin: 0;
+  background: linear-gradient(var(--noir-hi) 0 50%, var(--noir-lo) 50%); color: var(--ink); box-shadow: 5px 6px 0 var(--noir-drop); }
+.btn.sq.out[hidden] { display: none; }
+.outslot { flex: none; display: inline-block; width: 68px; height: 68px; }
+/* the leave card (20-3): the game dimmed and still behind it, a solid panel with a teal edge; the only words on screen
+   are its own */
+.navdim { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: var(--noir-dim); }
+.navcard { box-sizing: border-box; display: grid; grid-template-columns: auto 1fr; gap: 18px 22px; align-items: center; width: min(720px, 100%); padding: 26px 30px;
+  border: 5px solid var(--out); border-radius: 16px; background: var(--noir-panel); color: var(--ink); text-align: left;
+  box-shadow: 0 0 0 4px var(--noir-teal), 8px 10px 0 4px var(--noir-drop); }
+.navcard .cf svg { display: block; width: 150px; height: auto; overflow: hidden; } /* his face only: the game's drawings may spill past their frame, not here */
+.navcard .cb .btn:not(.hot) { background: linear-gradient(var(--noir-hi) 0 50%, var(--noir-lo) 50%); }
+.navcard .ct { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.navcard .ct b { font-size: calc(34px * var(--tb)); line-height: 1.2; }
+.navcard .ct span { font-size: calc(24px * var(--tb)); line-height: 1.3; color: var(--soft); }
+.navcard .cb { grid-column: 1 / 3; display: flex; flex-wrap: wrap; gap: 16px; }
+.navcard .cb .btn.hot { flex: 1; justify-content: center; }
+@media (max-width: 640px) { .navcard { grid-template-columns: 1fr; padding: 20px; } .navcard .cf svg { width: 110px; } .navcard .cb { grid-column: 1; } }
 .btn.small svg { width: 26px; height: 26px; }
 /* disabled, locked and wrong: solid, dimmed by colour, never faded (words always sit on a flat, solid colour; a faded
    panel lets the art behind show through the words) */
@@ -239,7 +261,7 @@ body.bigtext .side .gullyart, body.bigtext .side .bubble .tail { display: none; 
 /* ---------- round end ---------- */
 .end { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr minmax(380px, 44%); gap: 30px; padding: max(24px, env(safe-area-inset-top)) max(30px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(30px, env(safe-area-inset-left)); }
 .end > * { position: relative; }
-.end .lhs { position: relative; display: flex; flex-direction: column; gap: 20px; }
+.end .lhs { position: relative; display: flex; flex-direction: column; gap: 20px; padding-top: 74px; } /* below the corner arrow (brief 20) */
 .end .hitrow { display: flex; gap: 26px; align-items: center; }
 .end .burst { flex: none; }
 .end .burst svg { width: 220px; height: 220px; }
@@ -377,6 +399,17 @@ body.bigtext .side .gullyart, body.bigtext .side .bubble .tail { display: none; 
 .wkhead .caption { font-size: calc(20px * var(--tb)); padding: 4px 12px; }
 .gotrow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .gotpips { display: flex; gap: 5px; }
+/* the rule of the week (brief 16, 16-15): a chip on the progress line, and its card */
+.rulechip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px 3px 8px; border: 3px solid var(--out); border-radius: 999px; background: var(--loot, #ffd23f); color: #1a1424; font: 700 calc(16px * var(--tb)) Lexend, system-ui, sans-serif; box-shadow: 2px 3px 0 var(--out); cursor: pointer; min-height: 44px; }
+.rulechip svg { width: 20px; height: 20px; }
+.rulescrim { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(8, 6, 14, .7); }
+.rulecard { width: min(620px, 92vw); display: flex; flex-direction: column; gap: 16px; padding: 22px 26px; border: 4px solid var(--out); border-radius: 18px; background: #241d33; box-shadow: 6px 8px 0 var(--out); color: #f4effc; }
+.rulecard .tag { align-self: flex-start; padding: 2px 10px; border-radius: 6px; background: var(--loot, #ffd23f); color: #1a1424; font-weight: 800; font-size: calc(17px * var(--tb)); }
+.rulecard > b { font-size: calc(32px * var(--tb)); line-height: 1.25; }
+.rulecard .ex { display: flex; flex-wrap: wrap; gap: 14px 22px; font-size: calc(34px * var(--tb)); font-weight: 700; }
+.rulecard .ex i { font-style: normal; border: 3px solid #ff8a3d; border-radius: 6px; padding: 0 3px; }
+.rulecard .row { display: flex; gap: 14px; flex-wrap: wrap; }
+.rulecard .btn svg { width: 28px; height: 28px; }
 .gotpips i { width: 22px; height: 14px; border: 3px solid var(--out); border-radius: 3px; background: #3a2f4f; }
 .gotpips i.on { background: var(--ok); }
 .gotn { font-size: calc(20px * var(--tb)); font-weight: 600; color: var(--soft); }
@@ -563,7 +596,7 @@ body.bigtext .side .gullyart, body.bigtext .side .bubble .tail { display: none; 
 .home.noir .step { background: linear-gradient(160deg, #1f2a52, #131a36); }
 .home.noir .step .num, .home.noir .gotpips i { background: #2a3566; }
 .home.noir .gotpips i.on { background: var(--ok); }
-.home.noir .step .go, .home.noir .hud .btn { background: linear-gradient(#24306a 0 50%, #18203f 50%); }
+.home.noir .step .go, .home.noir .hud .btn { background: linear-gradient(var(--noir-hi) 0 50%, var(--noir-lo) 50%); }
 .home.noir .step.locked { background: #121831; }
 .home.noir .step.locked .num { background: #1d2547; }
 .home.noir .step.locked .go { background: #1a2140; }

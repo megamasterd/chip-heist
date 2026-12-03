@@ -45,5 +45,56 @@
   // the Boss prize: if he owns everything, chips instead
   const PRIZE_CHIPS = 200;
 
-  window.SHOPDATA = { PRICE, ITEMS, START, TABS, PRIZE_CHIPS, byId: id => ITEMS.find(i => i.id === id) };
+  /* ---------- every price up a little each week he plays (brief 16, 16-13 B, Rory 3 Dec) ----------
+     5% of a thing's starting price for every week he has played, rounded to 5 chips, never more than double (reached
+     after 21 played weeks). A played week is a Monday-to-Sunday week with progress in it, read from what's already
+     saved: the answer log (not the shop's own entries), the ladder (his first day of a week, the story, the Boss, the
+     days he spelled a word whole) and Villain Files (read, cracked). Nothing new is saved: a restored backup gives the
+     same prices. A thing that arrives with a week (weekOf) counts its weeks from its own arrival. */
+  const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const mondayOf = s => { const d = new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d); };
+  const saved = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
+  const today = () => (window.WEEK && WEEK.today ? WEEK.today() : ymd(new Date()));
+  function playedWeeks() {
+    const set = new Set(), add = s => { if (/^\d{4}-\d{2}-\d{2}/.test(String(s || ''))) set.add(mondayOf(String(s).slice(0, 10))); };
+    for (const e of saved('gullyLog', [])) if (e && e[1] !== 'shop') add(e[0]);
+    for (const w of Object.values(saved('gullyLadder', {}))) {
+      if (!w) continue;
+      [w.start, w.story, w.boss].forEach(add);
+      for (const st of Object.values(w.words || {})) (st && st.days || []).forEach(add);
+    }
+    for (const f of Object.values(saved('gullyFiles', {}))) if (f) [f.read, f.cracked].forEach(add);
+    const now = today();
+    return [...set].filter(m => m <= now).sort();
+  }
+  const priceAt = (start, n) => (n < 1 ? start : Math.min(start * 2, Math.round(start * (1 + 0.05 * (n - 1)) / 5) * 5));
+  // a week's own things (brief 16, 16-12: weeks/<id>/shop.js): the week's Boss as a monster, in the shop once he's beaten
+  // that Boss, and one small thing. Each arrives with its week (weekOf: its price counts from there) and is new that week.
+  function weekItems() {
+    if (!window.WEEK || !WEEK.ids) return;
+    const ladder = saved('gullyLadder', {});
+    for (const id of WEEK.ids) {
+      const wk = (window.GCH_WEEKS || {})[id] || {}, w = WEEK.weeks[id] || {};
+      for (const x of ((wk.shop || {}).items || [])) {
+        let it = ITEMS.find(i => i.id === x.id);
+        if (!it) { it = Object.assign({ price: PRICE[x.kind] }, x, { week: id, weekOf: w.weekOf || '' }); ITEMS.push(it); }
+        it.hidden = !!it.boss && !(ladder[id] || {}).boss;
+        it.isNew = !!(WEEK.latest && id === WEEK.latest.id);
+      }
+    }
+  }
+  // each thing's price now, and how much it went up this week (0 unless this week is a played week and it rose)
+  function reprice() {
+    weekItems();
+    const played = playedWeeks(), thisWeek = mondayOf(today());
+    for (const it of ITEMS) {
+      if (it.start == null) it.start = it.price;
+      const ms = played.filter(m => !it.weekOf || m >= it.weekOf), n = ms.length;
+      it.price = priceAt(it.start, n);
+      it.rise = ms.includes(thisWeek) ? it.price - priceAt(it.start, n - 1) : 0;
+    }
+    return played.length;
+  }
+
+  window.SHOPDATA = { PRICE, ITEMS, START, TABS, PRIZE_CHIPS, byId: id => ITEMS.find(i => i.id === id), reprice, playedWeeks, priceAt, weekItems };
 })();

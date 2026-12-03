@@ -6,6 +6,15 @@
 .wkhead.hasgo > * { grid-column: 1; }
 .wkhead.hasgo > .wkgo { grid-column: 2; grid-row: 1 / span 3; }
 .wkgo .arr { font-size: 1.5em; line-height: 1; margin-left: 2px; }
+/* the shop-window board (brief 15) is narrow: beside a full-height button the week's title went onto two lines, and with
+   a second week the Boss step fell off the bottom of an iPad held sideways (brief 16). There the button sits in the
+   caption's row, and the title and its count keep the board's whole width. */
+.home.shopfront .board .wkhead.hasgo > .wkgo { grid-row: 1; min-height: 44px; padding-block: 2px; }
+.home.shopfront .board .wkhead.hasgo > b, .home.shopfront .board .wkhead.hasgo > .gotrow { grid-column: 1 / 3; }
+.home.shopfront .board .wkhead.hasgo { row-gap: 2px; }
+.home.shopfront .board .wkhead.hasgo + .path { gap: 6px; }
+/* a catch-up week (brief 16, 16-9): words only, tagged on its card in Your weeks */
+.wkc .ctag { display: inline-block; margin-top: 4px; padding: 0 8px; border: 2px solid var(--out, #0b0710); border-radius: 6px; background: #3a2f5a; color: #d9cfee; font-size: calc(16px * var(--tb, 1)); font-weight: 700; }
 /* a past week: warm and old, but every word as clear as ever */
 .wkhead.past { background: linear-gradient(160deg, #6e5418, #3a2b0c); }
 .home.past .bgnight { background: radial-gradient(ellipse at 26% 16%, #4a3a22 0%, #2a2116 48%, #15110b 86%); }

@@ -1,5 +1,5 @@
 /* Gully's Chip Heist: past weeks (brief 9; Rory took every pick on the question board, 3 Dec 2026).
-   - Your weeks: Mix it up first, then every week as a card, opening on this week, with ‹ › to go back and forward.
+   - Your weeks: Mix it up first, then every week as a card, opening on this week, with ◀ ▶ to go back and forward.
    - The home on a past week: its caption, This week › to come forward, and Gully's lines for an old week.
    - Settings, All weeks: Keeps tripping him (with Bring it back more) and Every week.
    The rules (the visit, comebacks, wobbles, the mix, the switch) are in week.js. It all stays on this iPad, in
@@ -51,7 +51,7 @@
     if (WEEK.visiting) return `<button class="btn yel small wkgo" id="thisWeek">This week<span class="arr" aria-hidden="true">›</span></button>`;
     return WEEK.ids.length > 1 ? `<button class="btn small wkgo" id="pastBtn">${CAL}<span>Past weeks</span></button>` : '';
   }
-  const line = next => pick(next === 'story' ? LINES.story(WEEK.cur.title) : next === 'boss' ? LINES.boss : next === 'done' ? LINES.done : LINES.play(WEEK.cur.title));
+  const line = next => pick(next === 'story' ? LINES.story(WEEK.cur.title) : next === 'boss' ? LINES.boss : next === 'done' ? LINES.done : LINES.play(WEEK.cur.title)).replace(/Grumblor/g, WEEK.bossName()); // that week's own Boss (brief 16)
   function wireHome() {
     const p = G.$('#pastBtn'); if (p) p.onclick = () => { AUDIO.play('whoosh'); open(); };
     const t = G.$('#thisWeek'); if (t) t.onclick = async () => { AUDIO.play('whoosh'); await WEEK.go(); G.home(); };
@@ -61,21 +61,22 @@
   function open() {
     const list = WEEK.weekList();
     const card = s => `<button class="wkc${s.latest ? ' now' : ''}" data-w="${esc(s.id)}">
-  <span class="when">${s.start ? `Week of ${esc(monday(s.start))}` : 'Not started yet'}</span><b>${esc(s.title)}</b>
+  <span class="when">${s.weekOf || s.start ? `Week of ${esc(monday(s.weekOf || s.start))}` : 'Not started yet'}</span><b>${esc(s.title)}</b>${s.light ? '<span class="ctag">Catch-up</span>' : ''}
   <span class="bar" aria-hidden="true"><i style="width:${Math.round(s.got / Math.max(1, s.total) * 100)}%"></i></span><span class="wn">${s.got} of ${s.total} got</span>
   <span class="boss${s.boss ? ' won' : ''}">${ART.CARD.boss}<span>${s.boss ? 'Boss beaten' : `Boss at ${s.need} got`}</span></span>
   <span class="btn small${s.latest ? ' yel' : ''} go">${s.latest ? 'This week' : 'Go back'}</span></button>`;
     G.show('weeks', `<div class="play pastpick"><div class="bgnight"></div><div class="city" aria-hidden="true">${ART.nightCity()}</div>
   <div class="topbar">${G.backBtn()}<span class="title">Your weeks</span><span class="tright" style="margin-left:auto"><span class="hint">Swipe for more weeks</span>${G.pill()}</span></div>
   <div class="body"><div class="wkpick">
-    <button class="btn sq arr" id="wkPrev" aria-label="Back a week">‹</button>
+    <button class="btn sq arr" id="wkPrev" aria-label="Back a week">${ART.I.prev}</button>
     <div class="wkrow" id="wkRow">
       <button class="wkc mixc" id="mixGo"><span class="mixic">${MIX}</span><b>Mix it up</b><span class="mixt">8 words from every week. The ones you need most.</span><span class="btn small go">Play</span></button>
       ${list.map(card).join('')}
     </div>
-    <button class="btn sq arr" id="wkNext" aria-label="Forward a week">›</button>
+    <button class="btn sq arr" id="wkNext" aria-label="Forward a week">${ART.I.next}</button>
   </div>
   <div class="pgl"><div class="pg">${ART.gully(150, '40 10 340 256')}</div><div class="bubble">${esc(pick(LINES.pick))}</div></div></div></div>`);
+    NAV.here('weeks', null, () => G.home()); // a step from the home (brief 20)
     const row = G.$('#wkRow');
     row.scrollLeft = row.scrollWidth; // opens on this week
     const step = dir => {
@@ -85,7 +86,7 @@
     };
     G.$('#wkPrev').onclick = () => step(-1);
     G.$('#wkNext').onclick = () => step(1);
-    G.$('#mixGo').onclick = () => { AUDIO.play('whoosh'); location.href = 'rampage.html?mix'; };
+    G.$('#mixGo').onclick = () => { AUDIO.play('whoosh'); NAV.away('rampage.html?mix', 'weeks'); };
     G.$$('.wkc[data-w]').forEach(b => b.onclick = async () => { AUDIO.play('whoosh'); await WEEK.go(b.dataset.w); G.home(); });
   }
 

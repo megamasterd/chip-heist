@@ -14,13 +14,17 @@
   const I = ART.I;
   const A = () => window.SHOPART || {};
   const owns = id => sh.owned.includes(id);
-  const kindOf = tab => D.ITEMS.filter(i => i.kind === tab);
+  const kindOf = tab => D.ITEMS.filter(i => i.kind === tab && !i.hidden).sort((a, b) => (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0)); // the week's new things first
 
   /* ---------- pictures ---------- */
   const blank = w => `<svg viewBox="0 0 90 80" width="${w}" height="${Math.round(w * 80 / 90)}">${I.chip.replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>`;
   function pic(it, w) {
     const a = A();
     try {
+      // a week's own thing (brief 16): its Boss from the Boss's own drawing, a small thing from the picture it brings
+      const b = it.boss && window.WEEK && WEEK.boss ? WEEK.boss(it.week) : null;
+      if (b && b.svg) return b.svg.replace(/<svg/, `<svg width="${w}" height="${Math.round(w * 490 / 540)}"`);
+      if (it.svg) return it.svg.replace(/<svg/, `<svg width="${w}"`);
       if (it.kind === 'monster') return a.monIcon ? a.monIcon(it.id, w) : blank(w);
       if (it.kind === 'town') return a.town ? a.town(it.art, w) : blank(w);
       if (it.kind === 'move') return a.move ? a.move(it.id, w) : blank(w);
@@ -61,6 +65,7 @@
   let tab = 'monster', sel = null, tryOn = null, here = 0;
   function open(t) {
     tab = t || tab;
+    if (D.reprice) D.reprice(); // today's prices: up a little each week he plays (brief 16, 16-13)
     sel = null; tryOn = { gully: sh.wear.gully, gold: sh.wear.gold.slice() };
     const first = !sh.seen;
     if (first) { sh.seen = true; STORE.saveShop(); }
@@ -71,10 +76,11 @@
     const tabs = D.TABS.map(([k, n]) => `<button class="shtab${k === tab ? ' on' : ''}" data-t="${k}" aria-pressed="${k === tab}">${esc(n)}</button>`).join('');
     const body = tab === 'outfit' ? outfitsHTML() : `<div class="shgrid g-${tab}">${gridHTML()}</div>${tab === 'move' ? `<p class="shnote">Yours already: ${D.START.moves.join(', ')}. Bought moves join them, and you choose which one a word sets off.</p>` : ''}`;
     G.show('shop', `<div class="bgnight"></div><div class="shop t-${tab}">
-  <div class="shtop"><button class="btn sq" id="back" aria-label="Home">${I.back}</button><div class="shtitle"><b>The Chip Shop</b><span>Spend your chips. Your rank stays.</span></div>${G.pill()}</div>
+  <div class="shtop">${G.backBtn()}<div class="shtitle"><b>The Chip Shop</b><span>Spend your chips. Your rank stays.</span></div>${G.pill()}</div>
   <div class="shside">${tab === 'outfit' ? mirrorHTML() : counterHTML()}<div class="shbubble" id="shsay">${esc(line || HELLO.tab[tab])}</div></div>
-  <div class="shmain"><div class="shtabs" role="tablist">${tabs}</div>${body}</div>
+  <div class="shmain"><div class="shtabs" role="tablist">${tabs}</div>${body}${D.ITEMS.some(i => i.start != null && i.price < i.start * 2) ? '<p class="shfoot">Prices go up a little each week you play.</p>' : ''}</div>
 </div>`);
+    NAV.here('shop', null, () => G.home()); // a step from the home; its tabs aren't steps (brief 20)
     $$('.shtab').forEach(b => b.onclick = () => { if (b.dataset.t === tab) return; AUDIO.play('tap'); tab = b.dataset.t; sel = null; draw(HELLO.tab[tab]); });
     $$('.shcard').forEach(c => c.onclick = e => pickCard(c.dataset.id, e));
     $$('.shmini').forEach(c => c.onclick = () => pickMini(c.dataset.id));
@@ -89,11 +95,12 @@
   function inUse(it) { return it.kind === 'monster' ? sh.monster === it.id : it.kind === 'town' ? sh.town === it.id : it.kind === 'move' ? sh.move === it.id : false; }
   function tagHTML(it) {
     if (owns(it.id)) return `<span class="shown2">${I.tick}<b>Yours</b></span>${inUse(it) ? '<span class="shuse on">In use</span>' : `<span class="shuse">Use</span>`}`;
-    return `<span class="shprice${it.price > S.chips ? ' dear' : ''}">${I.chip}<b>${it.price}</b></span>`;
+    // a price that went up this week says so, quietly: a small grey note beside it, no sound, no pop-up (brief 16)
+    return `<span class="shprice${it.price > S.chips ? ' dear' : ''}">${I.chip}<b>${it.price}</b></span>${it.rise > 0 ? `<span class="shup">up ${it.rise}</span>` : ''}`;
   }
   function cardHTML(it) {
     return `<button class="shcard${owns(it.id) ? ' owned' : ''}${sel === it.id ? ' sel' : ''}${!owns(it.id) && it.price > S.chips ? ' far' : ''}" data-id="${it.id}">
-  <span class="shpic">${pic(it, it.kind === 'town' ? 220 : 150)}</span><b class="shname">${esc(it.name)}</b><span class="shline">${esc(it.line)}</span><span class="shtag">${tagHTML(it)}</span></button>`;
+  <span class="shpic">${pic(it, it.kind === 'town' ? 220 : 150)}</span><b class="shname">${esc(it.name)}</b><span class="shline">${esc(it.line)}</span><span class="shtag">${tagHTML(it)}</span>${it.isNew && !owns(it.id) ? '<span class="shnew">New this week</span>' : ''}</button>`;
   }
   function gridHTML() {
     let html = kindOf(tab).map(cardHTML).join('');
@@ -149,7 +156,7 @@
     box.className = 'shsure';
     box.innerHTML = `<div class="shsurecard" role="dialog" aria-label="Buy ${esc(it.name)}"><span class="shpic">${pic(it, it.kind === 'town' ? 240 : 170)}</span>
   <div class="shsuretext"><b>Sure?</b><span>${esc(it.name)} for ${it.price} chips.</span><span class="after">You'll have ${S.chips - it.price} left. Your rank stays the same.</span></div>
-  <div class="row"><button class="btn yel big" id="shyes">${I.chip}<span>Yes, buy it</span></button><button class="btn big" id="shno">Not yet</button></div></div>`;
+  <div class="row"><button class="btn yel big" id="shyes">${I.chip}<span>Yes, buy it</span></button><button class="btn big" id="shno" data-no>Not yet</button></div></div>`;
     $('.shop').appendChild(box); $('.shop').classList.add('asking');
     const close = () => { box.remove(); const sh = $('.shop'); if (sh) sh.classList.remove('asking'); };
     $('#shno').onclick = () => { AUDIO.play('back'); close(); say('No rush. It’ll be here.'); };
@@ -204,7 +211,7 @@
   function outfitsHTML() {
     const row = who => kindOf('outfit').filter(i => i.who === who).map(it => {
       const on = who === 'gully' ? tryOn.gully === it.piece : tryOn.gold.includes(it.piece);
-      return `<button class="shmini${on ? ' on' : ''}${sel === it.id ? ' sel' : ''}${owns(it.id) ? ' owned' : ''}" data-id="${it.id}" aria-pressed="${on}"><span class="shpic">${pic(it, 84)}</span><span class="nm">${esc(it.name)}</span>${owns(it.id) ? `<span class="shown2 sm">${I.tick}<b>${worn(it) ? 'On' : 'Yours'}</b></span>` : `<span class="shprice sm${it.price > S.chips ? ' dear' : ''}">${I.chip}<b>${it.price}</b></span>`}</button>`;
+      return `<button class="shmini${on ? ' on' : ''}${sel === it.id ? ' sel' : ''}${owns(it.id) ? ' owned' : ''}" data-id="${it.id}" aria-pressed="${on}"><span class="shpic">${pic(it, 84)}</span><span class="nm">${esc(it.name)}</span>${owns(it.id) ? `<span class="shown2 sm">${I.tick}<b>${worn(it) ? 'On' : 'Yours'}</b></span>` : `<span class="shprice sm${it.price > S.chips ? ' dear' : ''}">${I.chip}<b>${it.price}</b></span>`}${it.isNew && !owns(it.id) ? '<span class="shnew">New this week</span>' : ''}</button>`;
     }).join('');
     return `<div class="shracks"><b class="rack">Gully</b><div class="shrow">${row('gully')}</div><b class="rack">Gordon</b><div class="shrow">${row('gold')}</div></div>`;
   }

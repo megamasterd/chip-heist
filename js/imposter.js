@@ -149,6 +149,9 @@ window.IMPOSTER = {};
   <div class="body" id="ib"></div>
 </div>`);
     R.tok = G.tok;
+    // a step from the home, and a round from the first case to its round end (brief 20)
+    NAV.here('imposter', null, () => G.home());
+    NAV.round(true, { pause: () => AUDIO.stop() });
     STORE.stamp();
     next();
   }

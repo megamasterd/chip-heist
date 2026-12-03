@@ -11,13 +11,14 @@
      what it means.
    - The jar (brief 10, Rory: "Yes, into the jar"): a tap on one of the week's words also catches it. It flies into the
      jar in the top bar and is met on the word ladder (WEEK.catchWord). After Gully reads a paragraph, its words not yet
-     caught glow, with a hint under the page number. A full jar (every week's word in the story) pays ten chips, once a
-     week. On each page, Next glows once that page's yellow words are all in the jar (a nudge, not a lock).
+     caught glow, with a hint under the page number. A full jar (every week's word in the story) is cheered, once a
+     week, but pays no chips: tapping a glowing word isn't reading it (brief 23-1). On each page, Next glows once that page's yellow words are all in the jar (a nudge, not a lock).
    - A question at the end of each chapter (Rory, 3 Dec: "yes questions", and no timer): pick the answer, then tap the
      line that proves it, Villain Files' way. Next opens into the next chapter once it's done. See "the chapter
      questions" below.
    - In landscape a small note says it may be easier with the iPad turned round (a tall page of text).
-   - Finishing it meets every word (they move on to Build it), opens the week's play, and pays chips. */
+   - Finishing it meets every word (they move on to Build it) and opens the week's play. It pays no chips on its own
+     (brief 23-1): the chapter answers are the story's chips. */
 (function () {
   const { $, $$, esc, toast } = G;
   const S = STORE.S, I = ART.I;
@@ -56,15 +57,15 @@
     // the hint is for his first visit only (Rory: keep the help discreet); kept on this iPad, like the rest
     try { hintOn = !localStorage.getItem('gullyHelpHint'); if (hintOn) localStorage.setItem('gullyHelpHint', '1'); } catch (e) { hintOn = false; }
     G.show('story', `<div class="rd">
-  <div class="rdtop"><button class="btn sq" id="rdHome" aria-label="Home">${I.back}</button><span class="title">${esc(story.title)}</span>
+  <div class="rdtop">${G.backBtn()}<span class="title">${esc(story.title)}</span>
     <span class="rdbtns"><span class="rdjar" id="rdJar" role="status"><span class="jarpic" id="rdJarPic"></span><span class="jartxt"><b id="rdJarN"></b><small>words caught</small></span></span></span></div>
   <div class="rdturn" id="rdTurn" hidden><span>Easier to read? Turn the iPad round.</span><button class="btn small" id="rdTurnX">OK</button></div>
   <div class="rdpage" id="rdPage"></div>
-  <div class="rdnav"><button class="btn big" id="rdPrev">${I.back} Back</button><span class="rdmid"><span class="rdpn" id="rdPn"></span><span class="rdtips"><span class="rdtip soft" id="rdHint"><span class="tipface" aria-hidden="true">${face}</span><span>${esc(HINT)}</span></span><span class="rdtip" id="rdTip">Tap the glowing words to catch them.</span><span class="rdtip soft" id="rdLook">${esc(QL('look'))}</span></span></span><button class="btn hot big" id="rdNext">Next</button></div>
+  <div class="rdnav"><button class="btn big" id="rdPrev">${I.prev} Back</button><span class="rdmid"><span class="rdpn" id="rdPn"></span><span class="rdtips"><span class="rdtip soft" id="rdHint"><span class="tipface" aria-hidden="true">${face}</span><span>${esc(HINT)}</span></span><span class="rdtip" id="rdTip">Tap the glowing words to catch them.</span><span class="rdtip soft" id="rdLook">${esc(QL('look'))}</span></span></span><button class="btn hot big" id="rdNext">Next</button></div>
   <div class="rdpop" id="rdPop" hidden></div>
 </div>`);
     tok = G.tok;
-    $('#rdHome').onclick = () => { AUDIO.stop(); AUDIO.play('tap'); G.home(); };
+    NAV.here('story', null, () => G.home()); // a step from the home: the arrow, a swipe or Escape (brief 20)
     $('#rdPrev').onclick = () => { hush(); AUDIO.play('tap'); go(at - 1); };
     $('#rdNext').onclick = () => {
       hush(); AUDIO.play('tap');
@@ -108,7 +109,7 @@
     }
     jar();
     paginate();
-    go(0);
+    go(startPage());
     // re-lay the pages when the iPad turns (the same line stays on screen)
     onResize = () => { if (G.screen !== 'story' || G.tok !== tok) return removeEventListener('resize', onResize); const h = helping, qz = pages[at] && pages[at].quiz ? pages[at].chap : -1, line = h >= 0 ? h : firstLine(); turn(); paginate(); go(qz >= 0 ? quizPage(qz) : Math.max(0, pages.findIndex(p => p.lines.some(l => l.line === line)))); if (h >= 0) { helping = h; hl(h); mark(); } };
     addEventListener('resize', onResize);
@@ -139,6 +140,26 @@
         return placeArt(art, x, y - (gy - vb[1]) * k, vb[2] * k, !!flip);
       } catch (e) { return m; }
     });
+  }
+
+  /* ---------- where it opens (brief 20, Rory's 20-5: "Open at the chapter he was on") ----------
+     Not read yet: the first page of the chapter after the last one he's finished. A chapter is finished when its
+     question is (right or shown), and every finished question is already in his log (gullyLog: story, "<week> chapter
+     N"), so this saves nothing new. A chapter without a question counts with the next one that has one. All of them
+     finished, but he left before the last Next: the last page, so one Next finishes it. Read already: page 1. The
+     questions before it open as done, so a look back never shuts Next. */
+  function startPage() {
+    if (WEEK.storyDone()) return 0;
+    const pre = `${week.id} chapter `;
+    const done = new Set(STORE.readLog().filter(r => r[1] === 'story' && typeof r[2] === 'string' && r[2].startsWith(pre)).map(r => +r[2].slice(pre.length) - 1));
+    let last = -1;
+    story.chapters.forEach((ch, c) => { if (ch.question && done.has(c)) last = c; });
+    if (last < 0) return 0;
+    let right = {};
+    try { right = ((JSON.parse(localStorage.getItem('gullyLadder') || '{}')[week.id]) || {}).quiz || {}; } catch (e) { /* none */ }
+    story.chapters.forEach((ch, c) => { if (ch.question && c <= last) Object.assign(qState(c), { step: 'done', right: !!right[c], shown: !right[c] }); });
+    const next = pages.findIndex(p => p.chap > last);
+    return next >= 0 ? next : pages.length - 1;
   }
 
   /* ---------- pages that fit the screen ---------- */
@@ -326,7 +347,7 @@
     l.classList.toggle('on', looking >= 0); // a wrong answer sent him here to look again
     t.classList.toggle('on', catching && looking < 0); h.classList.toggle('on', !catching && looking < 0 && hintOn);
   }
-  // a tap on a week's word catches it (once): it flies into the jar and is met on the ladder; a full jar pays
+  // a tap on a week's word catches it (once): it flies into the jar and is met on the ladder; a full jar is cheered
   function catchIt(w, el) {
     if (got.has(w.plain)) return;
     WEEK.catchWord(w.plain);
@@ -335,9 +356,8 @@
     if (!$$('#rdPage .ww.glow').length) tips(false);
     nextBtn(); // every yellow word on the page caught: Next glows
     fly(el, () => jar(true));
-    if (inStory.every(x => got.has(x.plain)) && WEEK.payJar()) {
-      G.addChips(10);
-      setTimeout(() => { AUDIO.play('win'); toast(`All ${inStory.length} words caught. Ten chips.`); }, 1000);
+    if (inStory.every(x => got.has(x.plain)) && WEEK.payJar()) { // (still marks the week's jar full; no chips: brief 23-1)
+      setTimeout(() => { AUDIO.play('win'); toast(`All ${inStory.length} words caught.`); }, 1000);
     }
   }
   // the caught word flies from the page into the jar (straight in when motion is calmed)
@@ -389,10 +409,10 @@
   function finish() {
     const first = WEEK.storyRead();
     AUDIO.play('win');
-    if (first) { G.addChips(10); toast('Story read. Ten chips. Rampage is open.'); }
+    if (first) toast('Story read. Rampage is open.'); // no chips for finishing (brief 23-1)
     else toast('Read it again. Nice.');
     G.home();
   }
 
-  window.STORY = { open, get pages() { return pages; }, get helping() { return helping; }, get reading() { return reading; }, get caught() { return [...got]; }, get total() { return inStory.length; } };
+  window.STORY = { open, get pages() { return pages; }, get at() { return at; }, get helping() { return helping; }, get reading() { return reading; }, get caught() { return [...got]; }, get total() { return inStory.length; } };
 })();

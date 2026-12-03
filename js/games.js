@@ -455,6 +455,7 @@ window.GAMES = {};
     G.show('lab', `<div class="play"><div class="bgnight"></div>
   <div class="topbar">${backBtn()}<span class="title">Brainrot Lab</span><span class="tright" style="margin-left:auto">${pill()}</span></div>
   <div class="body"><div class="board panel" id="board"></div></div></div>`);
+    NAV.here('lab', null, () => G.home()); // a step from the home (brief 20)
     const N = AN.length * OB.length;
     // the board is drawn once; a tap on a picker redraws only the creature on the bench, and saving redraws only the Zoo
     // (redrawing every drawing on each tap kept the iPad busy painting, and held up the second half of the name)
@@ -479,7 +480,7 @@ window.GAMES = {};
         if (at >= 0 && mk(L.a, L.o, STORE.zoo[at].s1, STORE.zoo[at].s2).name === c.name) return toast('Already in the Zoo.');
         if (at >= 0) { STORE.zoo[at] = { a: L.a, o: L.o, s1: L.s1, s2: L.s2 }; STORE.saveZoo(); AUDIO.play('tap'); toast(`Same jar, new name: ${c.name}.`); return zooDraw(); }
         STORE.zoo = [{ a: L.a, o: L.o, s1: L.s1, s2: L.s2 }, ...STORE.zoo]; STORE.saveZoo();
-        AUDIO.play('right'); addChips(1); toast(`${c.name} joins the Zoo. One chip.`); zooDraw();
+        AUDIO.play('right'); toast(`${c.name} joins the Zoo.`); zooDraw(); // no chip for saving (brief 23-1): reading pays
       };
     };
     const zooDraw = () => {
@@ -502,10 +503,12 @@ window.GAMES = {};
   function labRead() {
     const R = newRound('brain', Array.from({ length: 5 }, combo));
     G.show('lab', `<div class="play"><div class="bgnight"></div>
-  <div class="topbar"><button class="btn sq" id="toLab" aria-label="Back to the Lab">${I.back}</button><span class="title">Brainrot Lab</span><span id="pips"></span><span class="tright">${pill()}</span></div>
+  <div class="topbar">${backBtn()}<span class="title">Brainrot Lab</span><span id="pips"></span><span class="tright">${pill()}</span></div>
   <div class="body"><div class="board panel" id="board"></div></div></div>`);
     R.tok = G.tok;
-    $('#toLab').onclick = () => { AUDIO.play('tap'); labHome(); };
+    // a step up from the Lab, and a round from the first name to its round end (brief 20)
+    NAV.here('labround', 'lab', () => labHome());
+    NAV.round(true, { pause: () => AUDIO.stop() });
     const ask = () => {
       if (!alive(R)) return;
       if (R.i >= R.qs.length) return G.roundEnd(R);

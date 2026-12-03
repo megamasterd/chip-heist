@@ -74,6 +74,7 @@ window.SPRAY = {};
   </div>
   ${crew('home')}
 </div>`);
+    NAV.here('sprwall', null, () => G.home()); // a step from the home (brief 20)
     fitWall();
     $('#go').onclick = () => { AUDIO.play('whoosh'); startRound(); };
   }
@@ -107,6 +108,10 @@ window.SPRAY = {};
   <div class="spr-bottom" id="sprBottom"></div>
 </div>`);
     R.tok = G.tok;
+    // a step up from the wall, and a round from its first word: the arrow, a swipe or Escape asks first, and the
+    // guard's torch holds while the card is up (brief 20)
+    NAV.here('spray', 'sprwall', () => open());
+    NAV.round(true, { pause: holdTorch, resume: freeTorch });
     STORE.stamp();
     next();
   }
@@ -145,7 +150,7 @@ window.SPRAY = {};
     $('#ragBtn').onclick = wipe;
     const here = R;
     AUDIO.word(W.w.plain);
-    setTimeout(() => { if (alive(here) && W && !W.done) startTorch(); }, 900);
+    setTimeout(() => { if (alive(here) && W && !W.done) { if (NAV.held) W.torchWaits = true; else startTorch(); } }, 900);
   }
   // the word on the patch: sprayed letters in their colours, wet ones dripping, gaps dashed, typed letters on them
   function drawWord() {
@@ -298,6 +303,17 @@ window.SPRAY = {};
   function startTorch() {
     stopTorch();
     W.t0 = performance.now(); W.dur = torchSecs() * 1000 / (STORE.S.torchSpeed || 1) * (SPRAY.torchScale || 1);
+    runTorch();
+  }
+  // the leave card holds the torch where it is, and lets it carry on from there (brief 20)
+  let heldAt = 0;
+  function holdTorch() { heldAt = performance.now(); if (W && torchT) { stopTorch(); W.torchHeld = true; } }
+  function freeTorch() {
+    if (!W || W.done || !alive(R)) return;
+    if (W.torchHeld) { W.torchHeld = false; W.t0 += performance.now() - heldAt; runTorch(); }
+    else if (W.torchWaits) { W.torchWaits = false; startTorch(); }
+  }
+  function runTorch() {
     const here = R;
     torchT = setInterval(() => {
       if (!alive(here) || !W || W.done) return stopTorch();
@@ -398,15 +414,15 @@ window.SPRAY = {};
     const again = $('#again'); if (again) again.onclick = () => { AUDIO.play('whoosh'); startRound(); };
   }
 
-  // a real keyboard, even where the big one isn't showing: Enter for the main button, Escape to go back
-  // (the laptop branch's desk.js does the same for every screen; whichever comes first wins, never both)
+  // a real keyboard, even where the big one isn't showing: Enter for the main button (Escape is desk.js's, the same as
+  // the arrow: brief 20)
   let viaTab = false;
   addEventListener('pointerdown', () => { viaTab = false; }, true);
   addEventListener('keydown', e => { if (e.key === 'Tab') viaTab = true; }, true);
   addEventListener('keydown', e => {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
     if (G.screen !== 'spray' && G.screen !== 'sprwall') return;
-    if (e.key === 'Escape') { const b = $('#back'); if (b) { e.preventDefault(); b.click(); } return; }
+    if (NAV.held) return; // the leave card is up: its own buttons
     if (e.key === 'Enter' && !(SPRAY.kb && SPRAY.kb.el.isConnected)) {
       const a = document.activeElement;
       if (viaTab && a && a !== document.body && /^(BUTTON|A)$/.test(a.tagName)) return; // he chose that one with Tab

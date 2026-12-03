@@ -2,7 +2,7 @@
    - On a computer with a mouse or trackpad (not the iPad, not a touch screen), the page is marked html.desk: buttons
      light up under the mouse, the pointer shows what can be clicked, and the story's iPad-only "turn it round" tip
      is hidden (you can't turn a laptop round).
-   - With a real keyboard, anywhere: Escape goes back (home, or out of the story or the Grown-ups' corner), the arrow
+   - With a real keyboard, anywhere: Escape goes back, as the corner arrow does (js/nav.js), the arrow
      keys turn the story's pages, and Enter presses the screen's main button (Go, Rampage, Next case) when nothing
      else has it. Typing (Rampage, the Boss, the Imposter) belongs to keyboard.js, which already takes letters,
      Backspace and Enter; the on-screen keyboard stays, but it's never the only way.
@@ -32,11 +32,15 @@ html.desk .rdturn { display: none !important; }`;
 
   addEventListener('keydown', e => {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    // Escape does what the arrow does (brief 20, js/nav.js): with a card up, the card's "no"; mid-round, the leave card;
+    // otherwise one step back. While he's typing too.
     if (e.key === 'Escape') {
+      if (window.NAV) { e.preventDefault(); NAV.escape(); return; }
       const b = first(['#rdHome', '#back', '#homebtn', '[aria-label="Home"]']);
       if (b) { e.preventDefault(); b.click(); }
       return;
     }
+    if (window.NAV && NAV.held) return; // the leave card is up: Tab and Enter press its own buttons
     const kb = document.querySelector('.kb');
     if (kb && kb.getClientRects().length) return; // typing: keyboard.js has it
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {

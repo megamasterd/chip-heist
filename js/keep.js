@@ -133,7 +133,7 @@
     box.className = 'kcardwrap';
     box.innerHTML = `<div class="kcard" role="dialog" aria-label="Keep your game safe"><div class="kch"><b>Keep your game safe</b><span>Put Chip Heist on the Home Screen. Safari can clear a game that isn't played for a week; on the Home Screen it stays.</span></div>
   ${STEPS}
-  <div class="krow"><button class="btn yel" id="kDone">Done it</button><button class="btn" id="kLater">Later</button></div>
+  <div class="krow"><button class="btn yel" id="kDone">Done it</button><button class="btn" id="kLater" data-no>Later</button></div>
   <p class="ksmall">Got a game going in Safari already? Save a backup first, and bring it back in the new icon (in Settings).</p></div>
   <div class="karrow" aria-hidden="true">↑</div>`;
     $('#screen').appendChild(box); $('#screen').classList.add('kasking');
@@ -192,7 +192,7 @@
     box.innerHTML = `<div class="kcard ksure" role="dialog" aria-label="Bring this game back?"><div class="kch"><b>Bring this game back?</b><span>From the backup saved on ${esc(s.when)}.</span></div>
   <div class="kfacts"><span>${I.chip}<span><b>${s.chips} chips</b> · ${esc(s.rank)}</span></span><span>${I.tick}<span><b>${s.got} word${s.got === 1 ? '' : 's'} got</b>, ${s.weeks} week${s.weeks === 1 ? '' : 's'}</span></span><span>${FILE}<span><b>${s.things} thing${s.things === 1 ? '' : 's'}</b> from the Chip Shop</span></span></div>
   <p class="kwarn">The game on this iPad now is replaced.</p>
-  <div class="krow"><button class="btn yel" id="kYes">Bring it back</button><button class="btn" id="kNo">Not this one</button></div></div>`;
+  <div class="krow"><button class="btn yel" id="kYes">Bring it back</button><button class="btn" id="kNo" data-no>Not this one</button></div></div>`;
     $('#screen').appendChild(box); $('#screen').classList.add('kasking');
     const close = () => { box.remove(); $('#screen').classList.remove('kasking'); };
     $('#kNo').onclick = () => { AUDIO.play('back'); close(); msg('Nothing changed.'); };
