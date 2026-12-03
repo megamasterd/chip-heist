@@ -54,9 +54,18 @@
   // My Zoo keeps one jar per animal-and-thing pair, all 210 (brief 13); older saves may hold a pair twice, so keep the newest
   const onePerPair = z => { const seen = new Set(); return z.filter(j => { const k = j.a + '-' + j.o; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 210); };
   zoo = onePerPair(zoo);
+  // brief 23-17: each jar keeps d (the day it was bottled or last mended) and n (times mended), for its cracks. A jar from
+  // before has no date: it gets today's, saved at once, so its first crack comes a few days on (never more than 3 at once).
+  function dateJars() {
+    const t = new Date(), day = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+    let changed = false;
+    zoo.forEach(z => { if (!z.d) { z.d = day; z.n = z.n || 0; changed = true; } });
+    if (changed && !frozen) write('gullyZoo', zoo);
+  }
+  dateJars();
   // brief 20: back from Rampage or Plan the heist through the browser's back-forward cache, this page still holds what it
   // had before; read again what those pages saved (the ladder and the log are read fresh every time already)
-  function reload() { loadS(); loadShop(); zoo = onePerPair(read('gullyZoo', [])); }
+  function reload() { loadS(); loadShop(); zoo = onePerPair(read('gullyZoo', [])); dateJars(); }
   const saveZoo = () => { zoo = onePerPair(zoo); write('gullyZoo', zoo); };
 
   const LOG_MAX = 20000;

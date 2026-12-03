@@ -50,22 +50,16 @@
      after 21 played weeks). A played week is a Monday-to-Sunday week with progress in it, read from what's already
      saved: the answer log (not the shop's own entries), the ladder (his first day of a week, the story, the Boss, the
      days he spelled a word whole) and Villain Files (read, cracked). Nothing new is saved: a restored backup gives the
-     same prices. A thing that arrives with a week (weekOf) counts its weeks from its own arrival. */
+     same prices. A thing that arrives with a week (weekOf) counts its weeks from its own arrival.
+     The days he played are read by WEEK.played (js/week.js, brief 21), the one copy of that rule; every page that loads
+     this file loads week.js first. */
   const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const mondayOf = s => { const d = new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d); };
   const saved = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
   const today = () => (window.WEEK && WEEK.today ? WEEK.today() : ymd(new Date()));
   function playedWeeks() {
-    const set = new Set(), add = s => { if (/^\d{4}-\d{2}-\d{2}/.test(String(s || ''))) set.add(mondayOf(String(s).slice(0, 10))); };
-    for (const e of saved('gullyLog', [])) if (e && e[1] !== 'shop') add(e[0]);
-    for (const w of Object.values(saved('gullyLadder', {}))) {
-      if (!w) continue;
-      [w.start, w.story, w.boss].forEach(add);
-      for (const st of Object.values(w.words || {})) (st && st.days || []).forEach(add);
-    }
-    for (const f of Object.values(saved('gullyFiles', {}))) if (f) [f.read, f.cracked].forEach(add);
     const now = today();
-    return [...set].filter(m => m <= now).sort();
+    return [...new Set(WEEK.played().days.map(mondayOf))].filter(m => m <= now).sort();
   }
   const priceAt = (start, n) => (n < 1 ? start : Math.min(start * 2, Math.round(start * (1 + 0.05 * (n - 1)) / 5) * 5));
   // a week's own things (brief 16, 16-12: weeks/<id>/shop.js): the week's Boss as a monster, in the shop once he's beaten

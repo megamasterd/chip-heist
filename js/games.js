@@ -435,7 +435,9 @@ window.GAMES = {};
   function files() { FILES.open(); }
 
   /* ================= Brainrot Lab ================= */
-  // Rory's made-up creature names: they force real decoding, not guessing from memory
+  // What the Lab is for (brief 23): reading long made-up names by their chunks. A name he has never seen can't be guessed
+  // from its first letters or its shape, so he has to work through every chunk to the very end. Rory's made-up creature
+  // names force that: a root he knows (croc, trumpet) and an ending that doesn't help him guess (-ello, -issimo).
   const AN = [['shark', '🦈'], ['croc', '🐊'], ['frog', '🐸'], ['goat', '🐐'], ['crab', '🦀'], ['snail', '🐌'], ['duck', '🦆'], ['pig', '🐷'], ['squid', '🦑'], ['owl', '🦉'], ['mon.key', '🐒'], ['rab.bit', '🐇'], ['sloth', '🦥'], ['hip.po', '🦛']];
   const OB = [['ba.nan', '🍌'], ['pizz', '🍕'], ['rock.et', '🚀'], ['trum.pet', '🎺'], ['cheese', '🧀'], ['lem.on', '🍋'], ['car.rot', '🥕'], ['sock', '🧦'], ['spoon', '🥄'], ['drum', '🥁'], ['boot', '🥾'], ['toast', '🍞'], ['cup.cake', '🧁'], ['to.mat', '🍅'], ['chip', '🍟']];
   const OBW = r => { r = r.replace(/\./g, ''); return { pizz: 'pizza', banan: 'banana', tomat: 'tomato' }[r] || r; };
@@ -443,23 +445,120 @@ window.GAMES = {};
   const cap = x => x[0].toUpperCase() + x.slice(1);
   function part(root, suf) { const r = root.split('.'); const last = r[r.length - 1]; if (/e$/.test(last) && /^[aeiou]/.test(suf)) r[r.length - 1] = last.slice(0, -1); r[0] = cap(r[0]); return [...r, suf]; }
   function mk(a, o, s1, s2) { const w1 = part(AN[a][0], s1), w2 = part(OB[o][0], s2); return { a, o, s1, s2, w1, w2, name: w1.join('') + ' ' + w2.join('') }; }
-  function combo() { const r = n => Math.random() * n | 0; return mk(r(AN.length), r(OB.length), S1[r(S1.length)], S2[r(S2.length)]); }
+  const rnd = n => Math.random() * n | 0;
   // drawn, not emoji (brief 13): the thing takes the place of one part of the animal (js/lab-art.js)
   const pic = (c, w = 260) => `<span class="cr">${LAB_ART.creature(c.a, c.o, w)}</span>`;
   const nameHTML = c => `<span class="names">${wordHTML({ parts: c.w1 })}${wordHTML({ parts: c.w2 })}</span>`;
   // the names in nicola's voice (Rory's pick, voice-1): each half recorded on its own (tools/brainrot_voice.py), played back to back
   const sayName = async (c, opts) => { await AUDIO.loadBank('brainrot/voice', 'nicola'); return AUDIO.halves([c.w1, c.w2].map(w => 'br-' + AUDIO.slug(w.join(''))), c.name, opts); };
+  const N = AN.length * OB.length;
+
+  /* ---------- the limit (23-15): ONE line. Rory picked 'words' (14:49) ----------
+     'none': no limit. 'words': each week word he spells right first go today, in any other game,
+     opens a jar, up to 3 a day. 'day3', 'day4': that many new jars a day. Making creatures, hearing their names and
+     mending jars are never limited; only new jars are. Nothing new is saved: today's jars come from the jars' own dates,
+     today's words from the log. */
+  const LAB_LIMIT = 'words'; // Rory, 23-15 A, 3 Dec 14:49: "Earned by today's words, up to 3"
+  const labToday = () => WEEK.today();
+  function jarsAllowed(mode = LAB_LIMIT) {
+    if (mode === 'day3') return 3;
+    if (mode === 'day4') return 4;
+    if (mode !== 'words') return Infinity;
+    const day = labToday(), mine = new Set((WEEK.cur ? WEEK.cur.words : []).map(w => w.plain)), got = new Set();
+    for (const e of STORE.readLog()) if (e[0].slice(0, 10) === day && e[3] && e[1] !== 'brain' && mine.has(e[2])) got.add(e[2]);
+    return Math.min(3, got.size);
+  }
+  const jarsToday = () => STORE.zoo.filter(z => z.d === labToday() && !z.n).length;
+  const jarsLeft = () => Math.max(0, jarsAllowed() - jarsToday());
+  const fullLine = () => LAB_LIMIT === 'words' ? 'Spell a week word right first go to open a jar.' : 'No more new jars today. More tomorrow.';
+
+  /* ---------- cracks (23-17): a jar cracks a few days after it's bottled, and finding its name again mends it ----------
+     Each jar keeps d (the day it was bottled or last mended) and n (times mended): its next crack waits 3 days, then
+     7, 14 and 30. Never more than 3 cracked at once, and no more than 3 mended a day, so it can't become a chore.
+     A cracked jar keeps its creature; nothing is ever lost here (23-19: only a jar he puts up in a battle). */
+  const GAP = [3, 7, 14, 30];
+  const days = (from, to) => Math.round((Date.UTC(+to.slice(0, 4), +to.slice(5, 7) - 1, +to.slice(8, 10)) - Date.UTC(+from.slice(0, 4), +from.slice(5, 7) - 1, +from.slice(8, 10))) / 864e5);
+  function crackedJars() {
+    const day = labToday(), zoo = STORE.zoo;
+    const mended = zoo.filter(z => z.n > 0 && z.d === day).length;
+    const due = zoo.filter(z => z.d && days(z.d, day) >= GAP[Math.min(z.n || 0, GAP.length - 1)])
+      .sort((p, q) => (days(q.d, day) - GAP[Math.min(q.n || 0, 3)]) - (days(p.d, day) - GAP[Math.min(p.n || 0, 3)]));
+    return new Set(due.slice(0, Math.max(0, 3 - mended)));
+  }
+
+  /* ---------- hear it, find it written (23-14), harder as the shelves fill (23-16) ----------
+     Nobody listens to him: the creature says its name, and he finds it written among four real Lab names, each one
+     chunk different. The four get closer as he fills jars: a whole word different (1 to 50), then an ending (51 to
+     120), then endings that look and sound alike, on the longer names (121 to 210). Never a misspelling. */
+  const LIKE1 = { ino: ['oni', 'etto'], oni: ['ino', 'ardo'], ello: ['etto', 'ino'], etto: ['ello', 'ardo'], ardo: ['oni', 'etto'], ucci: ['ello', 'ino'] };
+  const LIKE2 = { ini: ['oni', 'elli'], oni: ['ini', 'ano'], elli: ['ella', 'ini'], ella: ['elli', 'ano'], ano: ['oni', 'ella'], ucci: ['ini', 'issimo'], issimo: ['ini', 'ucci'] };
+  const ROOTA = { 0: [5, 8, 12], 1: [4, 2], 2: [1, 3], 3: [2, 6], 4: [1, 5], 5: [0, 12], 6: [3, 7], 7: [6, 9], 8: [0, 5], 9: [7, 6], 10: [11, 13], 11: [10, 13], 12: [5, 0], 13: [10, 11] };
+  const ROOTO = { 0: [5, 13], 1: [10, 2], 2: [3, 6], 3: [2, 6], 4: [14, 7], 5: [0, 6], 6: [2, 5], 7: [8, 10], 8: [7, 10], 9: [10, 1], 10: [9, 7], 11: [13, 4], 12: [0, 13], 13: [11, 0], 14: [4, 7] };
+  const tier = () => STORE.zoo.length < 50 ? 1 : STORE.zoo.length < 120 ? 2 : 3;
+  const other = (list, not) => { const l = list.filter(x => x !== not); return l[rnd(l.length)]; };
+  function lookalikes(c, t = tier()) {
+    const pickA = () => t === 3 ? ROOTA[c.a][rnd(ROOTA[c.a].length)] : other([...AN.keys()], c.a);
+    const pickO = () => t === 3 ? ROOTO[c.o][rnd(ROOTO[c.o].length)] : other([...OB.keys()], c.o);
+    const s1 = () => t === 3 ? LIKE1[c.s1][rnd(2)] : other(S1, c.s1), s2 = () => t === 3 ? LIKE2[c.s2][rnd(2)] : other(S2, c.s2);
+    const ways = t === 1 ? [() => mk(pickA(), c.o, c.s1, c.s2), () => mk(c.a, pickO(), c.s1, c.s2), () => mk(pickA(), c.o, c.s1, c.s2)]
+      : [() => mk(c.a, c.o, s1(), c.s2), () => mk(c.a, c.o, c.s1, s2()), () => (rnd(2) ? mk(pickA(), c.o, c.s1, c.s2) : mk(c.a, pickO(), c.s1, c.s2))]; // at 3, a root that looks alike
+    const out = [c], seen = new Set([c.name]);
+    for (const way of ways) for (let k = 0; k < 20; k++) { const x = way(); if (!seen.has(x.name)) { seen.add(x.name); out.push(x); break; } }
+    while (out.length < 4) { const x = mk(rnd(AN.length), c.o, c.s1, c.s2); if (!seen.has(x.name)) { seen.add(x.name); out.push(x); } }
+    return shuf(out);
+  }
+  // the check, drawn into box: Hear it again, the four names, and what Gully says. done({ right, first, tries })
+  function findIt(box, c, { ask = 'Which name did you hear?', onRight, done } = {}) {
+    const four = lookalikes(c);
+    let tries = 0;
+    box.innerHTML = `<div class="find"><div class="row"><button class="btn yel" id="hearAgain">${I.speaker} Hear it again</button></div>
+  <p class="findq">${esc(ask)}</p>
+  <div class="opts nm4">${four.map(x => `<button class="opt wopt nm" data-k="${x === c ? 1 : 0}">${nameHTML(x)}</button>`).join('')}</div>
+  <p class="say" id="fsay">Each one is a chunk different. Read every chunk to the very end.</p></div>`;
+    const say = (t, k = '') => { const s = box.querySelector('#fsay'); s.className = 'say' + (k ? ' ' + k : ''); s.textContent = t; };
+    box.querySelector('#hearAgain').onclick = () => sayName(c, { slow: tries > 0 });
+    box.querySelectorAll('.nm').forEach(b => b.onclick = () => {
+      if (b.dataset.k === '1') {
+        box.querySelectorAll('.nm').forEach(x => x.disabled = true);
+        b.classList.add('right', 'pop'); AUDIO.play('right'); const p = centre(b); FX.right(p.x, p.y);
+        if (onRight) say(onRight(tries === 0), 'ok');
+        done({ right: true, first: tries === 0, tries: tries + 1, el: b });
+        return;
+      }
+      tries++; b.classList.add('wrong'); b.disabled = true; AUDIO.play('wrong');
+      if (tries >= 2) {
+        box.querySelectorAll('.nm').forEach(x => { x.disabled = true; if (x.dataset.k === '1') x.classList.add('right'); });
+        say(`This one is ${c.name}.`, 'no');
+        setTimeout(() => sayName(c, { slow: true }), 300);
+        done({ right: false, first: false, tries: 2, el: b });
+      } else { say('Not that one. Listen again, and read every chunk.', 'no'); setTimeout(() => sayName(c, { slow: true }), 300); }
+    });
+    setTimeout(() => { if (box.isConnected) sayName(c); }, 250);
+  }
+  // bottle a creature: a new pair is a new jar (if a jar is left today), the same pair with new endings renames its jar
+  function bottle(c) {
+    const at = STORE.zoo.findIndex(z => z.a === c.a && z.o === c.o);
+    if (at >= 0) {
+      if (mk(c.a, c.o, STORE.zoo[at].s1, STORE.zoo[at].s2).name === c.name) return 'Already in the Zoo.';
+      Object.assign(STORE.zoo[at], { s1: c.s1, s2: c.s2 }); STORE.saveZoo(); return `Same jar, new name: ${c.name}.`;
+    }
+    if (!jarsLeft()) return `Right. ${fullLine()}`;
+    STORE.zoo = [{ a: c.a, o: c.o, s1: c.s1, s2: c.s2, d: labToday(), n: 0 }, ...STORE.zoo]; STORE.saveZoo();
+    return `Bottled. ${c.name} joins the Zoo.`;
+  }
+  function mend(j) { Object.assign(j, { d: labToday(), n: (j.n || 0) + 1 }); STORE.saveZoo(); }
+  // a crack across a jar's glass: ink, with a pale edge (its colours are the Lab's tokens, in lab.css)
+  const CRACK = '<svg class="crack" viewBox="0 0 100 120" aria-hidden="true"><path class="ci" d="M20 30L38 46L30 58L52 70L46 84L66 96M38 46L50 40M52 70L64 66"/><path class="ce" d="M20 30L38 46L30 58L52 70L46 84L66 96"/></svg>';
 
   function labHome() {
     const L = { a: 0, o: 0, s1: S1[0], s2: S2[0] };
     G.show('lab', `<div class="play"><div class="bgnight"></div>
-  <div class="topbar">${backBtn()}<span class="title">Brainrot Lab</span><span class="tright" style="margin-left:auto">${pill()}</span></div>
+  <div class="topbar">${backBtn()}<span class="title">Brainrot Lab</span><span class="tright" style="margin-left:auto">${LAB_LIMIT !== 'none' ? '<span class="jtoday" id="jtoday"></span>' : ''}${pill()}</span></div>
   <div class="body"><div class="board panel" id="board"></div></div></div>`);
     NAV.here('lab', null, () => G.home()); // a step from the home (brief 20)
-    const N = AN.length * OB.length;
     // the board is drawn once; a tap on a picker redraws only the creature on the bench, and saving redraws only the Zoo
     // (redrawing every drawing on each tap kept the iPad busy painting, and held up the second half of the name)
-    $('#board').innerHTML = `<div class="row"><button class="btn hot big" id="readC">Read the creatures</button><span class="hint">Five cursed names. Find each one.</span></div>
+    $('#board').innerHTML = `<div class="row"><button class="btn hot big" id="readC">Read the creatures</button><span class="hint">Five creatures. Hear each name, then find it.</span></div>
   <p class="sect">Invent a creature</p>
   <div class="labbox panel" id="bench"></div>
   <p class="hint">Pick an animal, a thing and two endings.</p>
@@ -469,29 +568,48 @@ window.GAMES = {};
   <div class="pickrow" id="s2">${S2.map(x => `<button class="lv" data-v="${x}" aria-pressed="${x === L.s2}">-${x}</button>`).join('')}</div>
   <div id="zooBox"></div>`;
     const press = (row, on) => $$(`#${row} .lv`).forEach(b => b.setAttribute('aria-pressed', String(on(b))));
+    const jtoday = () => { const t = $('#jtoday'); if (t) t.textContent = jarsAllowed() === Infinity ? '' : `New jars today: ${jarsLeft()}`; };
+    // the bench: the creature, its name to read out loud and hear, and Bottle it (which hides the name and asks for it)
     const bench = () => {
       const c = mk(L.a, L.o, L.s1, L.s2);
-      $('#bench').innerHTML = `${pic(c)}<div><p class="bname">${nameHTML(c)}</p><p class="hint">Read it out loud. Then check.</p><div class="row" style="margin-top:10px"><button class="btn yel" id="hearC">${I.speaker} Check</button><button class="btn" id="saveC">Save to my Zoo</button></div></div>`;
+      $('#bench').innerHTML = `${pic(c)}<div id="benchR"><p class="bname">${nameHTML(c)}</p><p class="hint">Read it out loud. Check it. Then bottle it.</p><div class="row" style="margin-top:10px"><button class="btn yel" id="hearC">${I.speaker} Check</button><button class="btn" id="saveC">Bottle it</button></div></div>`;
       press('pa', b => +b.dataset.i === L.a); press('po', b => +b.dataset.i === L.o); press('s1', b => b.dataset.v === L.s1); press('s2', b => b.dataset.v === L.s2);
       $('#hearC').onclick = () => sayName(c);
       $('#saveC').onclick = () => {
-        // a jar for each animal-and-thing pair (Rory, 13-3): the endings change the name, not the jar
-        const at = STORE.zoo.findIndex(z => z.a === L.a && z.o === L.o);
-        if (at >= 0 && mk(L.a, L.o, STORE.zoo[at].s1, STORE.zoo[at].s2).name === c.name) return toast('Already in the Zoo.');
-        if (at >= 0) { STORE.zoo[at] = { a: L.a, o: L.o, s1: L.s1, s2: L.s2 }; STORE.saveZoo(); AUDIO.play('tap'); toast(`Same jar, new name: ${c.name}.`); return zooDraw(); }
-        STORE.zoo = [{ a: L.a, o: L.o, s1: L.s1, s2: L.s2 }, ...STORE.zoo]; STORE.saveZoo();
-        AUDIO.play('right'); toast(`${c.name} joins the Zoo.`); zooDraw(); // no chip for saving (brief 23-1): reading pays
+        const at = STORE.zoo.findIndex(z => z.a === c.a && z.o === c.o);
+        if (at >= 0 && mk(c.a, c.o, STORE.zoo[at].s1, STORE.zoo[at].s2).name === c.name) return toast('Already in the Zoo.');
+        if (at < 0 && !jarsLeft()) return toast(fullLine());
+        AUDIO.play('tap');
+        findIt($('#benchR'), c, { onRight: () => bottle(c), done: r => {
+          G.answer({ res: [], log: [], i: 0, g: 'brain' }, { word: c.name, parts: [...c.w1, ...c.w2], tricky: [] }, r.first, r.tries);
+          if (r.right) zooDraw();
+          setTimeout(() => { if ($('#benchR')) bench(); }, r.right ? 2200 : 3200);
+        } });
       };
     };
+    // My Zoo: a jar each, cracked ones marked; a tap says the name, or on a cracked jar, asks for it to mend it
     const zooDraw = () => {
-      const zoo = STORE.zoo;
-      $('#zooBox').innerHTML = `<p class="sect zoohead"><b>MY ZOO</b><span>${zoo.length} of ${N} found</span></p>${zoo.length ? '' : '<p class="hint">The Zoo is empty. Suspiciously empty.</p>'}
-  <div class="jars">${zoo.map((z, i) => { const c2 = mk(z.a, z.o, z.s1, z.s2); return `<button class="jar" data-z="${i}" aria-label="${esc(c2.name)}">${LAB_ART.jar(LAB_ART.creature(c2.a, c2.o, 240, '', true), 150)}${nameHTML(c2)}</button>`; }).join('')}</div>`;
+      const zoo = STORE.zoo, cracked = crackedJars();
+      $('#zooBox').innerHTML = `<p class="sect zoohead"><b>MY ZOO</b><span>${zoo.length} of ${N} found</span>${cracked.size ? `<span class="cracks">${cracked.size} cracked. Tap one to mend it.</span>` : ''}</p>${zoo.length ? '' : '<p class="hint">The Zoo is empty. Suspiciously empty.</p>'}
+  <div class="jars">${zoo.map((z, i) => { const c2 = mk(z.a, z.o, z.s1, z.s2), k = cracked.has(z); return `<button class="jar${k ? ' cracked' : ''}" data-z="${i}" aria-label="${esc(c2.name)}${k ? ', cracked' : ''}"><span class="jg">${LAB_ART.jar(LAB_ART.creature(c2.a, c2.o, 240, '', true), 150)}${k ? CRACK : ''}</span>${nameHTML(c2)}</button>`; }).join('')}</div>`;
       // empty jars wait to the end of the last shelf (a whole shelf of them when it's full)
       const jars = $('.jars'), cols = getComputedStyle(jars).gridTemplateColumns.split(' ').length || 1;
       const left = zoo.length < N ? (cols - zoo.length % cols) % cols || cols : 0;
       jars.insertAdjacentHTML('beforeend', Array.from({ length: left }, () => `<div class="jar empty" aria-hidden="true">${LAB_ART.jar(null, 150)}<span class="q">?</span></div>`).join(''));
-      $$('[data-z]').forEach(b => b.onclick = () => { const z = STORE.zoo[+b.dataset.z]; sayName(mk(z.a, z.o, z.s1, z.s2)); });
+      $$('[data-z]').forEach(b => b.onclick = () => {
+        const z = STORE.zoo[+b.dataset.z], c2 = mk(z.a, z.o, z.s1, z.s2);
+        if (!b.classList.contains('cracked')) return sayName(c2);
+        // mend it: the bench shows the cracked creature, and asks for its name
+        AUDIO.play('tap');
+        $('#bench').innerHTML = `${pic(c2)}<div id="benchR"></div>`;
+        $('#bench').scrollIntoView({ block: 'nearest', behavior: G.calm() ? 'auto' : 'smooth' });
+        findIt($('#benchR'), c2, { ask: 'Mend it: which name did you hear?', onRight: () => { mend(z); return `Mended. ${c2.name} is back on the shelf.`; }, done: r => {
+          G.answer({ res: [], log: [], i: 0, g: 'brain' }, { word: c2.name, parts: [...c2.w1, ...c2.w2], tricky: [] }, r.first, r.tries);
+          if (r.right) zooDraw();
+          setTimeout(() => { if ($('#benchR')) bench(); }, r.right ? 2200 : 3200);
+        } });
+      });
+      jtoday();
     };
     $('#readC').onclick = () => { AUDIO.play('whoosh'); labRead(); };
     $('#pa').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { L.a = +b.dataset.i; AUDIO.play('tap'); bench(); } };
@@ -500,8 +618,20 @@ window.GAMES = {};
     $('#s2').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { L.s2 = b.dataset.v; AUDIO.play('tap'); bench(); } };
     bench(); zooDraw();
   }
+  // Read the creatures: five creatures he hasn't bottled yet (on the longer names once the shelves are well filled),
+  // each says its name and he finds it written. Right first go: a chip, and it's bottled; right second go: bottled.
+  function wild(n) {
+    const have = new Set(STORE.zoo.map(z => z.a + '-' + z.o)), long = (a, o) => /\./.test(AN[a][0]) || /\./.test(OB[o][0]);
+    let free = [];
+    for (let a = 0; a < AN.length; a++) for (let o = 0; o < OB.length; o++) if (!have.has(a + '-' + o)) free.push([a, o]);
+    if (tier() === 3 && free.some(([a, o]) => long(a, o))) free = shuf(free).sort((p, q) => long(q[0], q[1]) - long(p[0], p[1]));
+    else free = shuf(free);
+    const out = free.slice(0, n).map(([a, o]) => mk(a, o, S1[rnd(S1.length)], S2[rnd(S2.length)]));
+    while (out.length < n) out.push(mk(rnd(AN.length), rnd(OB.length), S1[rnd(S1.length)], S2[rnd(S2.length)])); // a full Zoo: practice
+    return out;
+  }
   function labRead() {
-    const R = newRound('brain', Array.from({ length: 5 }, combo));
+    const R = newRound('brain', wild(5));
     G.show('lab', `<div class="play"><div class="bgnight"></div>
   <div class="topbar">${backBtn()}<span class="title">Brainrot Lab</span><span id="pips"></span><span class="tright">${pill()}</span></div>
   <div class="body"><div class="board panel" id="board"></div></div></div>`);
@@ -514,41 +644,25 @@ window.GAMES = {};
       if (R.i >= R.qs.length) return G.roundEnd(R);
       $('#pips').innerHTML = pips(5, R.res, R.i);
       const q = R.qs[R.i]; R.tries = 0;
-      let o1, a2;
-      do { o1 = Math.random() * OB.length | 0; } while (o1 === q.o);
-      do { a2 = Math.random() * AN.length | 0; } while (a2 === q.a);
-      const opts = shuf([q, { a: q.a, o: o1 }, { a: a2, o: q.o }]);
-      $('#board').innerHTML = `<div><span class="caption">Read the name. Which creature is it?</span></div>
-  <p class="bname">${nameHTML(q)}</p>
-  <div class="opts">${opts.map((o, i) => `<button class="opt crw" data-k="${o === q ? 1 : 0}" aria-label="Creature ${i + 1}">${pic(o)}</button>`).join('')}</div>
-  <div class="row"><button class="btn yel" id="help" hidden>${I.speaker} Hear the name</button><span class="say" id="say">Read both words to the very end.</span><button class="btn yel big" id="next" hidden style="margin-left:auto">Next</button></div>`;
-      $('#help').onclick = () => sayName(q, { slow: true });
-      $$('.opt').forEach(b => b.onclick = () => {
-        if (b.dataset.k === '1') {
-          $$('.opt').forEach(x => x.disabled = true);
-          b.classList.add('right', 'pop'); AUDIO.play('right'); const c = centre(b); FX.right(c.x, c.y);
-          $('#say').className = 'say ok'; $('#say').textContent = `Correct. It's ${q.name}.`;
-          const first = R.tries === 0;
-          if (first) payChip(R, b);
-          G.answer(R, { word: q.name, parts: [...q.w1, ' ', ...q.w2].filter(p => p !== ' '), tricky: [] }, first, R.tries + 1);
-          R.i++; setTimeout(ask, 1600);
-        } else {
-          b.classList.add('wrong'); b.disabled = true; R.tries++; AUDIO.play('wrong');
-          $('#help').hidden = false;
-          if (R.tries >= 2) {
-            $$('.opt').forEach(x => { x.disabled = true; if (x.dataset.k === '1') x.classList.add('right'); });
-            $('#say').className = 'say no'; $('#say').textContent = `This one is ${q.name}.`;
-            R.shown = true;
-            G.answer(R, { word: q.name, parts: [...q.w1, ...q.w2], tricky: [] }, false, 2);
-            $('#pips').innerHTML = pips(5, R.res, R.i);
-            $('#next').hidden = false;
-            $('#next').onclick = () => { AUDIO.play('tap'); R.i++; ask(); };
-          } else { $('#say').className = 'say no'; $('#say').textContent = 'Sneaky. Check both words again.'; }
-        }
-      });
+      $('#board').innerHTML = `<div class="labbox panel lab-find">${pic(q, 300)}<div id="findBox"></div></div>
+  <div class="row"><button class="btn yel big" id="next" hidden style="margin-left:auto">Next</button></div>`;
+      // a full Zoo makes these practice: a pair he has is only named, never renamed
+      findIt($('#findBox'), q, { onRight: () => STORE.zoo.some(z => z.a === q.a && z.o === q.o) ? `Correct. It's ${q.name}.` : bottle(q), done: r => {
+        if (!alive(R)) return;
+        if (r.right && r.first) payChip(R, r.el);
+        if (!r.right) R.shown = true;
+        G.answer(R, { word: q.name, parts: [...q.w1, ...q.w2], tricky: [] }, r.first, r.tries);
+        if (r.right) { R.i++; setTimeout(ask, 1700); return; } // (the old round's 1.6 s, and a moment to read "Bottled")
+        $('#pips').innerHTML = pips(5, R.res, R.i);
+        $('#next').hidden = false;
+        $('#next').onclick = () => { AUDIO.play('tap'); R.i++; ask(); };
+      } });
     };
     ask();
   }
+
+  // for the checks (tools/lab_v2_check.cjs): the Lab's own rules, to try them without playing every case
+  window.GAMES.lab = { mk, lookalikes, tier, cracked: crackedJars, allowed: jarsAllowed, left: jarsLeft, wild, GAP, LIMIT: LAB_LIMIT, S1, S2, AN: AN.length, OB: OB.length };
 
   function start(g) {
     ({ spell: spellStrike, boss: monsterAttack, read: snipe, flip: imposter, story: files, lab: labHome, brain: labRead })[g]();

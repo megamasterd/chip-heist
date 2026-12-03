@@ -205,8 +205,47 @@
         start: w.start || s.first || w.story || '', last: [s.last || '', w.story || '', w.boss || ''].sort().pop(), latest: weeks[id] === latest };
     });
   }
+  /* ---------- brief 21: the days he played, and roughly how long ----------
+     A day counts if anything was saved that day: an answer in the log (not the shop's own entries), a ladder date (a
+     week's first day, its story, its Boss, a word spelled whole) or a Villain File read or cracked. That's brief 16's rule
+     for a played week, which the shop's prices read from here (js/shop-data.js), so there is one rule, not two.
+     Minutes come from the log's times alone: a sitting is a run of answers no more than 10 minutes apart, and lasts from
+     its first answer to its last plus 2 minutes; a day's minutes are its sittings added up. The story, the shop and the
+     Zoo log little or nothing, so it undercounts: the page says "about", and that's all it claims. Nothing is saved. */
+  const SIT_GAP = 10, SIT_START = 2;
+  const saved = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
+  const mondayOf = s => { const d = new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d); };
+  // played(from, to): { days: ['2026-11-30', ...] (oldest first), minutes: { '2026-11-30': 14, ... } }, both ends kept
+  function played(from = '0000-00-00', to = '9999-99-99') {
+    const days = new Set(), times = {};
+    const add = s => {
+      const d = /^\d{4}-\d{2}-\d{2}/.test(String(s || '')) ? String(s).slice(0, 10) : '';
+      if (!d || d < from || d > to) return '';
+      days.add(d); return d;
+    };
+    for (const e of saved('gullyLog', [])) {
+      if (!e || e[1] === 'shop') continue;
+      const d = add(e[0]), m = /T(\d{2}):(\d{2})/.exec(String(e[0]));
+      if (d && m) (times[d] = times[d] || []).push(+m[1] * 60 + +m[2]);
+    }
+    for (const w of Object.values(saved('gullyLadder', {}))) {
+      if (!w) continue;
+      [w.start, w.story, w.boss].forEach(add);
+      for (const st of Object.values(w.words || {})) (st && st.days || []).forEach(add);
+    }
+    for (const f of Object.values(saved('gullyFiles', {}))) if (f) [f.read, f.cracked].forEach(add);
+    const minutes = {};
+    for (const [d, ts] of Object.entries(times)) {
+      ts.sort((a, b) => a - b);
+      let n = 0, first = ts[0], last = ts[0];
+      for (const x of ts.slice(1)) { if (x - last > SIT_GAP) { n += last - first + SIT_START; first = x; } last = x; }
+      minutes[d] = n + last - first + SIT_START;
+    }
+    return { days: [...days].sort(), minutes };
+  }
+
   window.GCH_WEEK_MORE = { go, get latest() { return latest; }, get ids() { return order.slice(); }, get visiting() { return !!cur && cur !== latest; },
-    backOf, pickMix, trippers, pin, gotOf, needOf, weekList, addDays };
+    backOf, pickMix, trippers, pin, gotOf, needOf, weekList, addDays, played, mondayOf };
 
   /* ---------- the ladder ---------- */
   const read = () => { try { return JSON.parse(localStorage.getItem('gullyLadder') || '{}'); } catch (e) { return {}; } };

@@ -6,6 +6,8 @@
   --lab-shelf: #6b4a2a;     /* the wooden shelf */
   --lab-shelf-edge: #3a2814;
   --lab-cross: var(--hot);  /* a wrong pick's cross, in the game's danger red, inked with --out */
+  --lab-crack: #e9f6ff;     /* a cracked jar's pale edge (brief 23-17), inked with --out */
+  --lab-chip-bg: #f4ead2;   /* the solid label behind "New jars today" (the limit, 23-15) */
 }
 .cr { display: block; font-size: 0; line-height: 0; }
 .cr svg { display: block; width: 100%; height: auto; }
@@ -36,3 +38,23 @@
 .jars .jar svg { width: 100%; max-width: 150px; height: auto; }
 .jars .jar .names { justify-content: center; text-align: center; }
 .jars .jar.empty .q { color: var(--lab-green); font-weight: 700; font-size: 20px; }
+
+/* hear it, find it written (brief 23-14): four names, two by two, each on a solid button; the creature beside them */
+.find { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.findq { margin: 0; font-weight: 800; font-size: calc(28px * var(--ts)); line-height: 1.25; }
+.opts.nm4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.opt.wopt.nm { min-height: 0; padding: 12px 16px; font-size: calc(clamp(22px, 2.5vw, 32px) * var(--ts)); justify-items: start; text-align: left; line-height: 1.2; }
+.opt.wopt.nm .names { flex-direction: column; gap: 0; } /* a word a line, always: the four line up to compare */
+.opt.wopt.nm.right .word .c + .c::before { color: var(--dark); } /* the chunk dots stay seen on the green */
+.lab-find { align-items: start; }
+.lab-find .cr { width: clamp(190px, 24vw, 300px); }
+
+/* a cracked jar (brief 23-17): an inked crack across the glass; tapping it asks for the name to mend it */
+.jars .jar .jg { position: relative; display: block; width: 100%; max-width: 150px; }
+.jars .jar .jg .crack { position: absolute; left: 12%; top: 22%; width: 76%; max-width: none; height: auto; pointer-events: none; }
+.crack .ci { fill: none; stroke: var(--out); stroke-width: 6; stroke-linejoin: round; stroke-linecap: round; }
+.crack .ce { fill: none; stroke: var(--lab-crack); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.zoohead .cracks { font-weight: 700; color: var(--loot); }
+
+/* the limit (23-15), shown only when it's on */
+.jtoday:not(:empty) { margin-right: 10px; padding: 6px 12px; border: 3px solid var(--out); border-radius: 10px; background: var(--lab-chip-bg); color: var(--dark); font-weight: 700; }

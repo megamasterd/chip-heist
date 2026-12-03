@@ -1,71 +1,66 @@
-/* Gully's Chip Heist: the Grown-ups' corner (opened with a press-and-hold on the home screen).
-   This week (brief 4): a plain meter of the week's words (rung, days spelled whole, got) and the level for the other
-   games. Spellings: a school list typed in by hand (the fallback), with a sound-chunk preview (fix a split: tr.ai.n).
-   Reading: text size, spacing, calm mode. Sound: the voice, its speed, volumes. Credits: every licence. */
+/* Gully's Chip Heist: the Grown-ups' corner, "Settings" (opened with a press-and-hold on the home screen).
+   Progress (brief 21, Rory 3 Dec 2026: its first tab): what's stuck, wobbling and not yet, the days he played and roughly
+   how long, every week, Keeps tripping him, his chips, the backup, and "Print or save for school" (js/progress.js). It
+   took over This week (brief 4) and All weeks (brief 9). Spellings: a school list typed in by hand (the fallback), with a
+   sound-chunk preview (fix a split: tr.ai.n), and the level for the old games. Reading: text size, spacing, calm mode.
+   Sound: the voice, its speed, volumes. Credits: every licence. The look is the shop-window home's noir (brief 21). */
 (function () {
   const { $, $$, esc, wordHTML, toast } = G;
   const S = STORE.S, save = STORE.save;
   const W = window.GCH_W;
   const I = ART.I;
-  let tab = 'week';
+  let tab = 'progress';
+  const TABS = [['progress', 'Progress'], ['spell', 'Spellings'], ['read', 'Reading'], ['sound', 'Sound'], ['credits', 'Credits']];
 
   function open(t) {
-    tab = t || tab;
+    // This week and All weeks were folded into Progress (brief 21): a call for either opens it
+    tab = t === 'week' || t === 'all' ? 'progress' : t || tab;
+    if (window.PROGRESS) PROGRESS.reset(); // the corner opens on this week
     G.show('grown', `<div class="grown">
-  <div class="topbar" style="padding:max(16px,env(safe-area-inset-top)) 26px 0">${G.backBtn()}<span class="title">Settings</span><span class="tright" style="margin-left:auto"><span class="hint">Saved on this device only</span></span></div>
+  <div class="topbar">${G.backBtn()}<span class="title">Settings</span><span class="tright"><span class="hint">Saved on this device only</span><button class="btn yel school" id="schoolBtn"${tab === 'progress' ? '' : ' hidden'}>Print or save for school</button></span></div>
   <div class="body">
-    <div class="gnav" role="tablist">${[['week', 'This week'], ...(WEEK.ids && WEEK.ids.length > 1 ? [['all', 'All weeks']] : []), ['spell', 'Spellings'], ['read', 'Reading'], ['sound', 'Sound'], ['credits', 'Credits']].map(([k, n]) => `<button class="gt" role="tab" data-t="${k}" aria-selected="${k === tab}">${n}</button>`).join('')}</div>
+    <div class="gnav" role="tablist">${TABS.map(([k, n]) => `<button class="gt" role="tab" data-t="${k}" aria-selected="${k === tab}">${n}</button>`).join('')}</div>
     <div class="gpanel" id="gp"></div>
   </div></div>`);
     NAV.here('grown', null, () => G.home()); // a step from the home: the arrow is its way back (brief 20)
-    $$('.gt').forEach(b => b.onclick = () => { tab = b.dataset.t; AUDIO.play('tap'); $$('.gt').forEach(x => x.setAttribute('aria-selected', x === b)); draw(); });
+    $$('.gt').forEach(b => b.onclick = () => { tab = b.dataset.t; AUDIO.play('tap'); $$('.gt').forEach(x => x.setAttribute('aria-selected', x === b)); $('#gp').scrollTop = 0; draw(); });
+    // for his teacher (brief 21, 21-4): the share sheet on the iPad, the print dialog on a laptop. Nothing is sent.
+    $('#schoolBtn').onclick = async () => { AUDIO.play('tap'); try { await PROGRESS.forSchool(); } catch (e) { toast('The page could not be made. Try again.'); } };
     draw();
   }
 
-  // a date as "Wed 2 Dec"
-  const day = ymd => { if (!ymd) return ''; const d = new Date(+ymd.slice(0, 4), +ymd.slice(5, 7) - 1, +ymd.slice(8, 10)); return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); };
-
   function draw() {
     const gp = $('#gp');
-    if (tab === 'all' && window.PAST) { PAST.allWeeks(gp, draw); return; } // every week (brief 9)
-    if (tab === 'week') {
-      // the plain meter: each of the week's words, its rung, the days it was spelled whole, and got or not yet
-      const wk = WEEK.latest || WEEK.cur; // this week, even while he's gone back to a past one (brief 9)
-      if (!wk) { gp.innerHTML = '<h2>This week</h2><p>No week loaded.</p>'; return; }
-      const got = WEEK.gotOf(wk.id), need = WEEK.needOf(wk.id);
-      const all = (() => { try { return JSON.parse(localStorage.getItem('gullyLadder') || '{}')[wk.id] || {}; } catch (e) { return {}; } })();
-      const story = !!all.story, beaten = !!all.boss;
-      const L = G.levels(), lv = G.curLevel();
-      gp.innerHTML = `${window.KEEP ? KEEP.panelHTML() : ''}<h2>This week: ${esc(wk.title)}</h2>
-  <p><b>${got} of ${wk.words.length}</b> words got. The story: ${story ? `read (${esc(day(all.story))})` : 'not read yet'}. Boss of the week: ${beaten ? `beaten (${esc(day(all.boss))}), so the week is complete` : got >= need ? 'open' : `opens at ${need} got`}.</p>
-  <table class="meter"><thead><tr><th>Word</th><th>Rung</th><th>Spelled whole on</th><th>Got</th></tr></thead><tbody>
-  ${wk.words.map(w => { const st = WEEK.state(w.plain, wk.id); const g = WEEK.isGot(st); return `<tr><td><b>${esc(w.plain)}</b></td><td>${st.rung}. ${esc(WEEK.RUNGS[Math.min(st.rung, 5)])}</td><td>${st.days.map(day).map(esc).join(', ') || '-'}</td><td>${g ? '<b class="gotyes">Got</b>' : 'Not yet'}</td></tr>`; }).join('')}
-  </tbody></table>
-  <p class="hint">The rungs: 1 Meet it (in the story), 2 Build it (chunks), 3 Fix it (type the tricky bit), 4 Spell it whole (type the word), 5 Use it (comes with Plan the heist). Two right-first-go answers on a rung move a word up; a miss moves it down one. A word is got when he spells it whole right on two different days. Nothing here leaves the iPad.</p>
-  <h3>Level for the other games</h3>
-  <p>For Spell Strike, Monster Attack and Snipe the Pic (the week's words are in Rampage).</p>
-  <div class="levels" role="group" aria-label="Level">${L.map(l => `<button class="lv" data-l="${esc(l.id)}" aria-pressed="${l.id === lv.id}">${esc(l.name)}</button>`).join('')}</div>
-  <label><input type="checkbox" id="blends" ${S.showBlends ? 'checked' : ''}> Show the Blends level (the first and easiest one)</label>`;
-      if (window.KEEP) KEEP.wirePanel(draw);
-      $$('#gp .lv').forEach(b => b.onclick = () => { S.level = b.dataset.l; save(); AUDIO.play('tap'); $$('#gp .lv').forEach(x => x.setAttribute('aria-pressed', x === b)); });
-      $('#blends').onchange = e => { S.showBlends = e.target.checked; save(); draw(); };
-      return;
-    }
+    $('#schoolBtn').hidden = tab !== 'progress';
+    gp.classList.toggle('isprog', tab === 'progress');
+    if (tab === 'progress') { PROGRESS.panel(gp, draw); return; }
     if (tab === 'spell') {
       gp.innerHTML = `<h2>This week's school spellings</h2>
-  <p>Type or paste the words, one per line or with commas. They become a <b>My spellings</b> level (pick it in the This week tab) for Spell Strike, Monster Attack and Snipe the Pic. The week's own words come in each week with the story.</p>
+  <p>Type or paste the words, one per line or with commas. They become a <b>My spellings</b> level (pick it below) for Spell Strike, Monster Attack and Snipe the Pic. The week's own words come in each week with the story.</p>
   <textarea id="mine" spellcheck="false" autocapitalize="none" autocomplete="off" placeholder="train, rain, snail">${esc(S.mine || '')}</textarea>
   <p>How the game will split them into sound chunks. If a split is wrong, type the word with dots where the chunks break: <b>tr.ai.n</b>, <b>s.ai.d</b>. Put <b>!</b> before a tricky chunk to box it: <b>s.!ai.d</b>.</p>
   <div class="preview" id="prev"></div>
   <h3>The voice for school words</h3>
   <p id="ttsNote"></p>
-  <div class="row"><button class="btn yel small" id="hearMine">${I.speaker} Hear the first word</button></div>`;
+  <div class="row"><button class="btn yel small" id="hearMine">${I.speaker} Hear the first word</button></div>
+  <h3>Level for the old games</h3>
+  <p>For Spell Strike, Monster Attack and Snipe the Pic (the week's words are in Rampage).</p>
+  <div class="levels" id="lvls" role="group" aria-label="Level"></div>
+  <label><input type="checkbox" id="blends" ${S.showBlends ? 'checked' : ''}> Show the Blends level (the first and easiest one)</label>`;
+      // the level picker (moved here from This week, brief 21): My spellings joins it once there's a word above
+      const levels = () => {
+        const lv = G.curLevel();
+        $('#lvls').innerHTML = G.levels().map(l => `<button class="lv" data-l="${esc(l.id)}" aria-pressed="${l.id === lv.id}">${esc(l.name)}</button>`).join('');
+        $$('#gp .lv').forEach(b => b.onclick = () => { S.level = b.dataset.l; save(); AUDIO.play('tap'); $$('#gp .lv').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+      };
+      levels();
+      $('#blends').onchange = e => { S.showBlends = e.target.checked; save(); levels(); };
       const prev = () => {
         const ws = G.mySpellings();
         $('#prev').innerHTML = ws.length ? ws.map(w => wordHTML(w)).join('') : '<p>No words yet.</p>';
       };
       prev();
-      $('#mine').oninput = e => { S.mine = e.target.value; save(); prev(); };
+      $('#mine').oninput = e => { S.mine = e.target.value; save(); prev(); if (G.levels().length !== $$('#gp .lv').length) levels(); };
       const tn = () => {
         const note = $('#ttsNote');
         if (!note) return; // the tab was changed before the iPad listed its voices

@@ -1,7 +1,8 @@
 /* Gully's Chip Heist: past weeks (brief 9; Rory took every pick on the question board, 3 Dec 2026).
    - Your weeks: Mix it up first, then every week as a card, opening on this week, with ◀ ▶ to go back and forward.
    - The home on a past week: its caption, This week › to come forward, and Gully's lines for an old week.
-   - Settings, All weeks: Keeps tripping him (with Bring it back more) and Every week.
+   - Keeps tripping him (with Bring it back more) and Every week were Settings' All weeks; since brief 21 they're on
+     Progress (js/progress.js), which draws the week's words with wordHTML below.
    The rules (the visit, comebacks, wobbles, the mix, the switch) are in week.js. It all stays on this iPad, in
    gullyLadder, so the backup file (brief 8) holds every week. Nothing here is sent anywhere. */
 (function () {
@@ -21,15 +22,9 @@
     done: ['That week’s done. Grumblor’s up for a rematch, for chips.', 'Old week, beaten. Fight again if you fancy the chips.'],
   };
 
-  // dates: "Thu 3 Dec"; the Monday of a day's week as "30 Nov"; "Today", "Yesterday", "4 days ago"
+  // the Monday of a day's week as "30 Nov"
   const dateOf = ymd => new Date(+ymd.slice(0, 4), +ymd.slice(5, 7) - 1, +ymd.slice(8, 10));
-  const day = ymd => dateOf(ymd).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   const monday = ymd => { const d = dateOf(ymd); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
-  const ago = ymd => {
-    if (!ymd) return 'Not played yet';
-    const n = Math.round((Date.parse(WEEK.today()) - Date.parse(ymd)) / 864e5);
-    return n <= 0 ? 'Today' : n === 1 ? 'Yesterday' : `${n} days ago`;
-  };
   // a week's word in its chunks, its tricky letters boxed (as Rampage draws it)
   function wordHTML(w) {
     let i = 0;
@@ -90,24 +85,6 @@
     G.$$('.wkc[data-w]').forEach(b => b.onclick = async () => { AUDIO.play('whoosh'); await WEEK.go(b.dataset.w); G.home(); });
   }
 
-  /* ---------- Settings: All weeks ---------- */
-  function allWeeks(gp, redraw) {
-    const T = WEEK.trippers(), L = WEEK.weekList();
-    const goes = g => g.length ? g.map(v => `<span class="pgo ${v ? 'ok' : 'no'}" role="img" aria-label="${v ? 'Right first go' : 'Missed'}">${v ? ART.I.tick : ART.I.again}</span>`).join('') : '<span class="soft">None yet</span>';
-    gp.innerHTML = `<h2>All weeks</h2>
-  <h3>Keeps tripping him</h3>
-  ${T.length ? `<table class="meter trip"><thead><tr><th>Word</th><th>Week</th><th>Last 5 goes</th><th>Now</th><th>Bring it back more</th></tr></thead><tbody>
-  ${T.map((o, i) => `<tr><td>${wordHTML(o.w)}</td><td>${esc(o.title)}</td><td class="goes">${goes(o.goes)}</td><td class="${o.wob ? 'wobt' : 'soft'}">${o.wob ? 'Wobbly' : o.got ? 'Got' : 'Not got yet'}</td><td><button class="psw" role="switch" aria-checked="${o.pin}" data-i="${i}" aria-label="Bring ${esc(o.w.plain)} back more"><i></i></button></td></tr>`).join('')}
-  </tbody></table>` : '<p>Nothing keeps tripping him right now.</p>'}
-  <p class="hint">A got word comes back after 1 week, then 2, 4 and 8, while he keeps spelling it right. A miss makes it wobble: it comes back the next day he plays, until he spells it right first go on another day. Got stays got. <b>Bring it back more</b> puts a word in his rounds every 2 days.</p>
-  <h3>Every week</h3>
-  <table class="meter"><thead><tr><th>Week</th><th>Got</th><th>Boss</th><th>Last played</th></tr></thead><tbody>
-  ${L.map(s => `<tr><td><b>${esc(s.title)}</b>${s.latest ? ' <span class="soft">(this week)</span>' : ''}</td><td>${s.got} of ${s.total}</td><td>${s.boss ? `Beaten ${esc(day(s.boss))}` : `<span class="soft">Opens at ${s.need}</span>`}</td><td class="soft">${esc(ago(s.last))}</td></tr>`).join('')}
-  </tbody></table>
-  <p class="hint">Nothing here leaves the iPad.</p>`;
-    gp.querySelectorAll('.psw').forEach(b => b.onclick = () => { const o = T[+b.dataset.i]; WEEK.pin(o.w.plain, o.week, !o.pin); AUDIO.play('tap'); redraw(); });
-  }
-
   // the comeback tag in Rampage ("Comeback · from Geography words"), and in Mix it up the word's week
   function tagHTML(item) {
     const wk = WEEK.weeks[item.week], from = wk && WEEK.latest && wk !== WEEK.latest ? `<span>from ${esc(wk.title)}</span>` : '';
@@ -116,5 +93,5 @@
     return '';
   }
 
-  window.PAST = { open, headGo, line, wireHome, allWeeks, tagHTML, wordHTML, LINES };
+  window.PAST = { open, headGo, line, wireHome, tagHTML, wordHTML, LINES };
 })();

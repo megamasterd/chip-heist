@@ -1,0 +1,130 @@
+/* The progress page (brief 21, Rory 3 Dec 2026, as the mock mocks/progress.html on main) and the grown-ups' corner around
+   it, in the shop-window home's noir: the tokens are the home's (css/game.css, ".home.noir, .grown"). The reading rules
+   hold: Lexend, the game's spacing, nothing under 16 px, left-aligned, words on solid panels, nothing see-through. Teal
+   and pink are a panel's edge or a bar, never a text colour and never behind words. The page for school prints in dark
+   ink on the paper (never pure white on pure black). */
+
+/* ---------- the corner: noir, the tabs across the top ---------- */
+.grown { background: radial-gradient(ellipse at 30% 35%, #1f2a5c 0%, var(--night) 55%, var(--band) 100%); }
+.grown .topbar { flex-wrap: wrap; gap: 10px 18px; padding: max(16px, env(safe-area-inset-top)) max(26px, env(safe-area-inset-right)) 0 max(26px, env(safe-area-inset-left)); }
+.grown .topbar .title { font-size: calc(30px * var(--tb)); white-space: nowrap; }
+/* in a narrow window the school button drops under the title rather than running off the edge */
+.grown .topbar .tright { margin-left: auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; gap: 10px 18px; }
+.grown .topbar .hint { font-size: calc(18px * var(--tb)); font-weight: 600; }
+.grown .school { min-height: 60px; padding: 8px 20px; font-size: calc(22px * var(--tb)); box-shadow: 4px 6px 0 var(--drop); }
+.grown .school[hidden] { display: none; }
+.grown .body { display: flex; flex-direction: column; gap: 16px; }
+.grown .gnav { flex-direction: row; flex-wrap: wrap; gap: 10px; }
+.grown .gt { padding: 10px 18px; background: var(--panel); font-size: calc(20px * var(--tb)); box-shadow: 3px 4px 0 var(--drop); }
+.grown .gt[aria-selected=true] { background: var(--panel2); color: var(--ink); box-shadow: 0 0 0 3px var(--teal), 3px 4px 0 3px var(--drop); }
+.grown .gpanel { flex: 1; min-height: 0; background: var(--panel); box-shadow: 5px 6px 0 var(--drop); }
+.grown .gpanel.isprog { padding: 6px 12px 26px 6px; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.grown .gpanel textarea { background: var(--band); }
+.grown .btn:not(.yel):not(.hot) { background: linear-gradient(var(--noir-hi) 0 50%, var(--noir-lo) 50%); }
+.grown .btn { box-shadow: 4px 6px 0 var(--drop); }
+.grown .keep { margin-bottom: 0; background: var(--panel); box-shadow: 5px 6px 0 var(--drop); }
+
+/* ---------- Progress ---------- */
+.prog { display: flex; flex-direction: column; gap: 18px; }
+.prog h3 { margin: 0; font-size: calc(22px * var(--tb)); font-weight: 700; color: var(--ink); }
+.prog .note { font-size: calc(17px * var(--tb)); font-weight: 600; line-height: 1.45; color: var(--soft); }
+.prog .soft { color: var(--soft); font-size: calc(16px * var(--tb)); font-weight: 600; }
+#gp .prog .tr { border: .07em solid var(--pink); border-radius: .14em; padding: 0 .06em; color: inherit; }
+/* a week tapped in Every week: which one, and the way back */
+.pwhich { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px; padding: 10px 14px; border: 4px solid var(--out); border-radius: 12px; background: var(--panel2); box-shadow: 0 0 0 3px var(--teal), 5px 6px 0 3px var(--drop); font-size: calc(20px * var(--tb)); }
+.pwhich .btn { min-height: 52px; padding: 6px 16px; font-size: calc(20px * var(--tb)); }
+/* the four tiles */
+.ptiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.ptile { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; border: 4px solid var(--out); border-radius: 12px; background: var(--panel); box-shadow: 5px 6px 0 var(--drop); }
+.ptile b { font-size: calc(40px * var(--tb)); font-weight: 800; line-height: 1.1; }
+.ptile b small { font-size: calc(22px * var(--tb)); font-weight: 700; }
+.ptile > span { font-size: calc(18px * var(--tb)); font-weight: 600; line-height: 1.3; color: var(--soft); }
+.ptile.ok { box-shadow: 0 0 0 3px var(--ok), 5px 6px 0 3px var(--drop); }
+.ptile.wb { box-shadow: 0 0 0 3px var(--miss), 5px 6px 0 3px var(--drop); }
+/* the three groups */
+.pgroups { display: grid; grid-template-columns: 1.15fr 1fr 1.25fr; gap: 16px; align-items: start; }
+.pgrp { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 4px solid var(--out); border-radius: 12px; background: var(--panel); box-shadow: 5px 6px 0 var(--drop); }
+.prog .pgrp h3 { font-size: calc(24px * var(--tb)); }
+.prog .pgrp.ok h3 { color: var(--ok); }
+.prog .pgrp.wb h3 { color: var(--miss); }
+.prog .pgrp .gs { margin-bottom: 4px; font-size: calc(16px * var(--tb)); font-weight: 600; line-height: 1.35; color: var(--soft); }
+.prog .pgrp .none { font-size: calc(18px * var(--tb)); color: var(--soft); }
+.pyet { display: flex; flex-direction: column; gap: 8px; }
+.pw { display: flex; align-items: center; gap: 10px; min-height: 34px; }
+.pw > svg { width: 26px; height: 26px; flex: none; }
+.pw .word { font-size: calc(22px * var(--tb)); white-space: normal; }
+.pw .rung { margin-left: auto; padding: 2px 8px; border: 2px solid var(--out); border-radius: 6px; background: var(--panel2); color: var(--soft); font-size: calc(16px * var(--tb)); font-weight: 600; white-space: nowrap; }
+/* the panels below */
+.ppanel { display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; border: 4px solid var(--out); border-radius: 12px; background: var(--panel); box-shadow: 5px 6px 0 var(--drop); }
+.dbar { display: flex; gap: 12px; align-items: flex-end; }
+.dc { flex: 1; max-width: 100px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.dc i { width: 38px; border-radius: 6px 6px 0 0; background: var(--shade); }
+.dc.on i { background: var(--teal); }
+.dc b { font-size: calc(17px * var(--tb)); }
+.dc.today b { padding: 0 6px; border: 2px solid var(--teal); border-radius: 6px; }
+.dc span { min-height: 1.3em; font-size: calc(16px * var(--tb)); font-weight: 600; color: var(--soft); white-space: nowrap; }
+.ppanel table { width: 100%; border-collapse: collapse; }
+.ppanel th { padding: 4px 10px 6px 0; border-bottom: 2px solid var(--line); text-align: left; font-size: calc(16px * var(--tb)); font-weight: 600; color: var(--soft); }
+.ppanel td { padding: 8px 10px 8px 0; border-bottom: 2px solid var(--line); vertical-align: middle; font-size: calc(18px * var(--tb)); font-weight: 600; }
+#gp .ptrip td.goes { white-space: nowrap; } /* his last 5 goes stay in a row */
+.pweeks tbody tr { cursor: pointer; }
+.pweeks tr.on td { background: var(--panel2); }
+.pweeks tr.on td:first-child { box-shadow: inset 5px 0 0 var(--teal); }
+.pwk { padding: 0 0 0 12px; font-weight: 700; color: var(--ink); }
+.pbar { display: inline-block; width: 90px; height: 14px; margin-right: 8px; border: 2px solid var(--out); border-radius: 7px; background: var(--panel2); vertical-align: middle; overflow: hidden; }
+.pbar i { display: block; height: 100%; background: var(--ok); }
+.prog .pcl { display: flex; align-items: center; gap: 12px; font-size: calc(20px * var(--tb)); color: var(--soft); }
+.prog .pcl b { color: var(--ink); }
+.prog .pcl svg { width: 38px; height: 38px; flex: none; }
+
+/* the iPad upright: the tiles 2 by 2, and Not yet across the width */
+@media (max-aspect-ratio: 1/1) {
+  .grown .topbar .hint { display: none; }
+  .ptiles { grid-template-columns: 1fr 1fr; }
+  .pgroups { grid-template-columns: 1fr 1fr; }
+  .pgrp.no { grid-column: 1 / 3; }
+  .pyet { display: grid; grid-template-columns: 1fr 1fr; column-gap: 22px; }
+}
+/* a narrow window (a phone, a small laptop window): one column */
+@media (max-width: 640px) {
+  .ptiles, .pgroups { grid-template-columns: 1fr 1fr; }
+  .pgrp.no { grid-column: 1 / 3; }
+  .pyet { display: flex; }
+  .dbar { gap: 4px; }
+  .dc i { width: 26px; }
+}
+/* narrower than an iPad held upright: Keeps tripping him drops its Week column, so the goes and the switch keep their room */
+@media (max-width: 700px) {
+  .ptrip th:nth-child(2), .ptrip td:nth-child(2) { display: none; }
+  .ppanel { padding: 12px 12px; }
+  #gp .ptrip .pgo svg { width: 24px; height: 24px; }
+  #gp .ptrip .pgo { margin-right: 2px; }
+}
+
+/* ---------- the page for school, on a laptop's printer (js/progress.js print()) ---------- */
+#schoolPrint { display: none; }
+@media print {
+  @page { size: A4; margin: 14mm; }
+  html, body { height: auto; overflow: visible; background: none; color: var(--dark); }
+  body > *:not(#schoolPrint) { display: none !important; }
+  #schoolPrint { display: block; color: var(--dark); font: 400 15px/1.45 Lexend, system-ui, sans-serif; }
+  .spage { break-after: page; page-break-after: always; }
+  .spage:last-child { break-after: auto; page-break-after: auto; }
+  .shead { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 8px; margin-bottom: 14px; border-bottom: 3px solid var(--dark); }
+  .shead b { font-size: 28px; font-weight: 700; }
+  .shead span, .sfoot { font-size: 16px; font-weight: 600; color: #4a4058; }
+  .sline { margin: 0 0 14px; font-size: 18px; font-weight: 600; }
+  #schoolPrint table { width: 100%; border-collapse: collapse; }
+  #schoolPrint th { padding: 4px 10px 6px 0; border-bottom: 2px solid var(--dark); text-align: left; font-size: 16px; font-weight: 600; color: #4a4058; }
+  #schoolPrint td { padding: 6px 10px 6px 0; border-bottom: 1px solid #d3c6aa; vertical-align: middle; font-size: 16px; }
+  #schoolPrint .word { font-size: 20px; }
+  #schoolPrint .word .c:nth-child(even) { color: #8f5a00; }
+  #schoolPrint .tr { border: 2px solid #b0306e; border-radius: 4px; padding: 0 1px; }
+  #schoolPrint h3 { margin: 18px 0 4px; font-size: 18px; font-weight: 700; }
+  #schoolPrint p { margin: 2px 0; font-size: 16px; }
+  #schoolPrint .sfoot { margin-top: 14px; }
+  .sgo { display: inline-block; margin-right: 6px; vertical-align: middle; }
+  .sgo svg { width: 18px; height: 18px; }
+  .sgo.ok { color: #1f7a45; }
+  .sgo.no { color: #a02a1a; }
+}

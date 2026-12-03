@@ -586,8 +586,8 @@ body.bigtext .side .gullyart, body.bigtext .side .bubble .tail { display: none; 
    along a panel's edge, never a text colour and never behind words. The drawings are lit by ART.LOOK (js/art.js).
    Moving layers: transform and opacity only, no canvas, no per-frame code. Calm mode and Reduce Motion: nothing travels
    (no gull, no peeks, no rain falling, no flicker, the rays still); the twinkle and the moon's glow go at half speed and the
-   windows still change, as brief 11 ruled. */
-.home.noir { --night: #0c1124; --panel: #18203f; --panel2: #1f2a52; --dusk: #2b2160; --band: #070a16; --pink: #ff3d9a; --pink-hi: #ff9ccf;
+   windows still change, as brief 11 ruled. The grown-ups' corner wears the same tokens (brief 21, css/progress.css). */
+.home.noir, .grown { --night: #0c1124; --panel: #18203f; --panel2: #1f2a52; --dusk: #2b2160; --band: #070a16; --pink: #ff3d9a; --pink-hi: #ff9ccf;
   --teal: #2fe3d3; --teal-hi: #c4fff8; --sodium: #ffb347; --shade: #3b3a7a; --drop: #05070f; --line: #2c3566; }
 .home.noir .bgnight { background: linear-gradient(to top, rgba(122, 36, 132, .4), rgba(43, 33, 96, .22) 34%, rgba(12, 17, 36, 0) 58%), radial-gradient(ellipse at 26% 40%, #1f2a5c 0%, var(--night) 55%, var(--band) 100%); }
 .home.noir .logo { position: relative; align-self: flex-start; }
@@ -681,7 +681,12 @@ body.calm .home .rain { opacity: .6; }
   --brickA: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='22'%3E%3Crect width='44' height='22' fill='%231a1534'/%3E%3Cpath d='M0 21H44M0 10H44M22 0V10M0 10V21M44 10V21' stroke='%23100c24' stroke-width='2'/%3E%3C/svg%3E"); --brickB: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='22'%3E%3Crect width='44' height='22' fill='%23151c3a'/%3E%3Cpath d='M0 21H44M0 10H44M22 0V10M0 10V21M44 10V21' stroke='%230c1230' stroke-width='2'/%3E%3C/svg%3E"); }
 .home.shopfront .sky > svg { left: -150px !important; top: calc(100% - 1016px) !important; } /* the moon over the alley's roofs */
 .home.shopfront .city { top: calc(100% - 776px); bottom: auto; right: auto; width: var(--alley); } /* the town's roofs, behind the alley only */
-.home.shopfront .crew { position: absolute; pointer-events: none; line-height: 0; }
+/* the rain falls behind the characters, never across them (Rory, 3 Dec: the moonlight's rain over Gordon read as
+   scratches on the goat). The crew and Gully stand one layer up from the rain; the bubble and the top row stay over
+   them; the home keeps these layers to itself (isolation), so none of them rises over a pop-up. */
+.home.shopfront { isolation: isolate; }
+.home.shopfront .crew { position: absolute; pointer-events: none; line-height: 0; z-index: 1; }
+.home.shopfront .gully .sprite { z-index: 1; }
 .home.shopfront .crew svg { display: block; width: 100%; height: auto; overflow: visible; }
 .home.shopfront .crew.off { visibility: hidden; }
 .home .rain-w.cone { -webkit-clip-path: polygon(36% 0, 64% 0, 100% 100%, 0 100%); clip-path: polygon(36% 0, 64% 0, 100% 100%, 0 100%); -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 72%, transparent); mask-image: linear-gradient(transparent, #000 18%, #000 72%, transparent); } /* js/atmos.js: a crew member never stands on words or off the screen */
@@ -696,9 +701,12 @@ body.calm .home .rain { opacity: .6; }
 .home.shopfront .sign svg { display: block; width: 100%; height: auto; overflow: visible; }
 .home.shopfront .lamp { position: absolute; right: 0; top: 2px; width: 104px; pointer-events: none; }
 .home.shopfront .lamp svg { display: block; width: 100%; height: auto; overflow: visible; }
-.home.shopfront .bubble { margin: 0 14px 30px auto; max-width: min(300px, calc(100% - 28px)); position: relative; z-index: 1; }
+.home.shopfront .bubble { margin: 0 14px 30px auto; max-width: min(300px, calc(100% - 28px)); position: relative; z-index: 2; }
 .home.shopfront .bubble .tail { left: 70px; }
 .home.shopfront .c-granite { left: calc(-18px + env(safe-area-inset-left)); bottom: calc(24px - var(--gw) * .558 * 10 / 360); width: calc(var(--gw) * .558); }
+/* side by side, Granite's head ran under Gully's tail feathers: a little further back and lower in the street (it has
+   depth), so no one overlaps (the crew check, tools/crew_audit.js) */
+@media (min-aspect-ratio: 1/1) { .home.shopfront .c-granite { left: calc(-26px + env(safe-area-inset-left)); bottom: calc(24px - var(--gw) * .558 * 10 / 360 - 16px); } }
 .home.shopfront .gully { width: var(--gw); margin: 0 0 16px calc(48px + env(safe-area-inset-left)); align-self: flex-start; position: relative; }
 /* the shop */
 .home.shopfront .right { gap: 0; padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 0 0; }
@@ -706,13 +714,19 @@ body.calm .home .rain { opacity: .6; }
 .home.shopfront .front { position: relative; flex: 1 0 auto; display: flex; flex-direction: column; margin: 28px calc(-1 * max(20px, env(safe-area-inset-right))) 0 0;
   padding: 0 max(18px, env(safe-area-inset-right)) 10px 16px; border-left: 6px solid var(--out);
   background: radial-gradient(ellipse 280px 100px at 230px 74px, rgba(255, 61, 154, .5), rgba(255, 61, 154, 0)), var(--brickB); }
-.home.shopfront .front::before { content: ""; position: absolute; left: -10px; right: -4px; top: -18px; height: 18px; background: #22305e; border: 4px solid var(--out); }
+.home.shopfront .front::before { content: ""; position: absolute; left: -10px; right: 0; top: -18px; height: 18px; background: #22305e; border: 4px solid var(--out); border-right: 0; }
+/* (the cornice ends at the screen's edge: it used to overhang it by 4px, out of sight, which made the right column
+   scroll 4px sideways; with no right border it looks the same) */
 .home.shopfront .c-quill { left: 8px; bottom: calc(100% + 14px - var(--gw) * .465 * 10 / 300); width: calc(var(--gw) * .465); }
 .home.shopfront .logo { align-self: flex-start; width: min(360px, 56%); margin: 0 0 0 26px; line-height: 0; }
 .home.shopfront .logo::after { content: none; }
 .home.shopfront .logo svg { width: 100%; height: auto; }
 .home.shopfront .window { flex: 1 0 auto; display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 12px; align-items: stretch; margin-top: 8px; padding: 10px;
-  background: linear-gradient(#ffcf6b, #d9862e); border: 8px solid var(--out); box-shadow: inset 0 3px 0 var(--pink-hi); }
+  background: linear-gradient(#ffcf6b, #d9862e); border: 8px solid var(--out); box-shadow: inset 0 3px 0 var(--pink-hi);
+  will-change: transform; }
+/* (the lit window is its own layer, so the browser draws its words the same way at every moment of the rain and the
+   night town: once the right column stopped scrolling 4px sideways it lost its own layer, and in the laptop frame one
+   card's line came out a few pixels differently from moment to moment, which home_check's still frames caught) */
 .home.shopfront .board { display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--band); border: 5px solid var(--out); border-radius: 12px; box-shadow: 5px 6px 0 var(--drop), inset 0 0 0 2px var(--teal); }
 .home.shopfront .board .wkhead { padding: 2px 4px 4px; border: 0; box-shadow: none; gap: 4px; }
 .home.shopfront .board .wkhead > b { font-size: calc(26px * var(--tb)); }
@@ -755,18 +769,23 @@ body.bigtext .home.shopfront .board .wkhead > b { font-size: calc(24px * var(--t
   .home.shopfront .alley { position: absolute; left: 0; right: 0; top: 282px; bottom: 0; margin: 0; padding: 0; display: block; }
   .home.shopfront .gully { position: absolute; left: calc(70px + env(safe-area-inset-left)); bottom: 18px; margin: 0; }
   .home.shopfront .c-granite { left: calc(-6px + env(safe-area-inset-left)); }
-  .home.shopfront .c-gold { left: auto; right: 64px; }
+  /* Gordon on his roof in front of the moon, and Quill on her own perch, our sign, at the right edge: side by side, never
+     one over the other (Rory, 3 Dec: she stood on the sign right under him, over his legs, so he seemed to float) */
+  .home.shopfront .c-gold { left: auto; right: 140px; }
+  /* upright the alley runs the full width, so its ledge ends at the screen's edge (it overhung it by 10px, out of
+     sight, which made the whole home scroll 10px sideways; with no right border it looks the same) */
+  .home.shopfront .alley::before { right: 0; border-right: 0; }
   .home.shopfront .bubble { position: absolute; left: calc(var(--gw) + 92px); right: auto; bottom: 46px; margin: 0; max-width: min(300px, calc(100% - var(--gw) - 116px)); }
   .home.shopfront .bubble .tail { display: block; left: -30px; bottom: 18px; transform: rotate(90deg); }
   .home.shopfront .lamp { right: auto; left: calc(var(--gw) + 120px); top: 2px; }
-  .home.shopfront .sign { left: auto; right: 104px; top: 28px; }
+  .home.shopfront .sign { left: auto; right: max(14px, env(safe-area-inset-right)); top: 28px; }
   /* the shop side starts under the alley (460px down): the top row and the title are placed from there, up over the sky */
   .home.shopfront .right { position: relative; padding: 0; overflow: visible; }
   .home.shopfront .hud { position: absolute; top: calc(max(14px, env(safe-area-inset-top)) - 460px); left: 20px; right: max(20px, env(safe-area-inset-right)); padding: 0; }
   .home.shopfront .front { position: static; margin: 0; padding: 10px 14px 12px; border-left: 0; border-top: 6px solid var(--out); background: var(--brickB); }
   .home.shopfront .front::before { content: none; }
   .home.shopfront .logo { position: absolute; left: 24px; top: calc(94px - 460px); width: 380px; margin: 0; } /* clear of Gully's bob */
-  .home.shopfront .c-quill { left: auto; right: 110px; bottom: auto; top: calc(282px + 33px + var(--gw) * .465 * 10 / 300 - var(--gw) * .465 * 296 / 300 - 460px); } /* on our sign */
+  .home.shopfront .c-quill { left: auto; right: calc(max(14px, env(safe-area-inset-right)) + 6px); bottom: auto; top: calc(282px + 33px + var(--gw) * .465 * 10 / 300 - var(--gw) * .465 * 296 / 300 - 460px); } /* on our sign */
   .home.shopfront .window { grid-template-columns: 1fr 1fr; margin: 0; padding: 8px; gap: 10px; }
   .home.shopfront .board { grid-column: 1 / -1; padding: 8px; }
   .home.shopfront .board .path { gap: 6px; }

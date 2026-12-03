@@ -1389,6 +1389,9 @@
     if (R.won) return; // a fight is won once (week complete gives its crate once: brief 16)
     R.won = true;
     R.on = false;
+    // a word's keyboard never stays open under Week complete (a real win closes it first; a quick win, as the checks
+    // make, could come while the next word's was open, and the card sat over its keys)
+    R.typing = false; if (kb) { kb.destroy(); kb = null; } $('#typer').innerHTML = '';
     WEEK.beatBoss();
     addChips(15);
     hitWord('K.O.', foe.x, GROUND - 360);
