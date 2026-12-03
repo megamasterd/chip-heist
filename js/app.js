@@ -155,7 +155,7 @@
     // Gully's bin is drawn on its own and stays still; only Gully, on top of it, idles (Rory, 3 Dec 2026)
     const D = ART.withLook(lookName, () => {
       const hat = STORE.shop.wear.gully;
-      const gs = ART.gully(430, undefined, { hat, part: 'bird' }), vb = (gs.match(/viewBox="([^"]+)"/) || [])[1];
+      const gs = ART.gully(430, undefined, { hat, part: 'bird', rig: true }), vb = (gs.match(/viewBox="([^"]+)"/) || [])[1]; // rigged for his emotes (brief 23-12)
       return { sky: ART.homeSky(), city: ART.nightCity(), gully: gs, bin: ART.gully(430, undefined, { hat, part: 'bin' }), at: ART.homeAtmos(vb, { shop }), sh: shop ? ART.shopHome() : null };
     });
     const bubbleHTML = `<div class="bubble" id="bubble">${esc(bubble)}<svg class="tail" width="44" height="40" viewBox="0 0 44 40" aria-hidden="true"><path d="M2 0L40 0L30 38Z" fill="#efe6d2" stroke="#0b0710" stroke-width="4" stroke-linejoin="round"/><path d="M0 0H44" stroke="#efe6d2" stroke-width="8"/></svg></div>`;
@@ -233,7 +233,8 @@
     if (window.PAST) PAST.wireHome();
     // keeping progress (brief 8): once, in Safari on an iPad, after his first round, how to put it on the Home Screen
     if (window.KEEP) setTimeout(() => { if (current === 'home') KEEP.maybeCard(); }, 900);
-    $('#homeGully').onclick = () => AUDIO.squawk();
+    // a tap on Gully: his squawk, and, if he's bought any, his next emote (brief 23-12)
+    $('#homeGully').onclick = () => { AUDIO.squawk(); const id = window.EMOTE && EMOTE.next(); if (id) EMOTE.play($('#homeGully .sprite'), id, { loops: 1 }); };
     // the atmosphere runs while the home shows; the music starts from a tap on the home (never by itself), and comes back
     // when he returns to the home if it was playing; the ♪ pill turns it off and on (S.music, saved)
     const hm = $('.home');

@@ -28,6 +28,8 @@
       if (it.kind === 'monster') return a.monIcon ? a.monIcon(it.id, w) : blank(w);
       if (it.kind === 'town') return a.town ? a.town(it.art, w) : blank(w);
       if (it.kind === 'move') return a.move ? a.move(it.id, w) : blank(w);
+      // an emote: Gully in its key pose, still (brief 23-12); it moves when he picks the card (the counter's Gully does it)
+      if (it.kind === 'emote') return `<span class="emopose still e-${it.emote}">${ART.gully(w, '20 -60 400 330', { part: 'bird', hat: sh.wear.gully || '', rig: true })}</span>`;
       if (it.who === 'gully') return a.hatIcon ? a.hatIcon(it.piece, w) : blank(w);
       return a.goldBitIcon ? a.goldBitIcon(it.piece, w) : blank(w);
     } catch (e) { return blank(w); }
@@ -55,9 +57,10 @@
       town: 'New towns to wreck. Each has one big thing to knock down.',
       move: 'A word right after a slip sets off your move. Right first time is still FIRE.',
       outfit: 'Tap anything to try it on. Buy it if it suits.',
+      emote: 'My victory moves. Tap one and I’ll show you.',
     },
     bought: ['Sold. It’s yours.', 'Pleasure doing business.', 'Good choice. Don’t tell the gulls.'],
-    mine: { monster: 'That one’s yours. Tap Use and it’s your monster in Rampage.', town: 'Yours. Tap Use to wreck it next.', move: 'Yours. Tap Use and a word sets it off.', outfit: 'Yours. Tap Wear.' },
+    mine: { monster: 'That one’s yours. Tap Use and it’s your monster in Rampage.', town: 'Yours. Tap Use to wreck it next.', move: 'Yours. Tap Use and a word sets it off.', outfit: 'Yours. Tap Wear.', emote: 'Yours. Tap me on the home and I’ll do it.' },
     tryOn: ['Suits you.', 'Bold. I like it.', 'Very smart. Very suspicious.'],
   };
 
@@ -87,14 +90,14 @@
     const act = $('#shact'); if (act) act.onclick = () => action(sel);
   }
   function counterHTML() {
-    return `<div class="shcounter"><div class="shgully">${gullyArt(260, '40 -44 340 298')}</div><div class="shdesk"><span>Chips</span></div></div>`;
+    return `<div class="shcounter"><div class="shgully">${ART.gully(260, '40 -44 340 298', { hat: sh.wear.gully || '', rig: true })}</div><div class="shdesk"><span>Chips</span></div></div>`;
   }
   function say(t) { const b = $('#shsay'); if (b) b.textContent = t; }
 
   // a card: picture, name, line, and price (dimmed if he can't reach it yet), or Yours with Use / In use
   function inUse(it) { return it.kind === 'monster' ? sh.monster === it.id : it.kind === 'town' ? sh.town === it.id : it.kind === 'move' ? sh.move === it.id : false; }
   function tagHTML(it) {
-    if (owns(it.id)) return `<span class="shown2">${I.tick}<b>Yours</b></span>${inUse(it) ? '<span class="shuse on">In use</span>' : `<span class="shuse">Use</span>`}`;
+    if (owns(it.id)) return `<span class="shown2">${I.tick}<b>Yours</b></span>${it.kind === 'emote' ? '' : inUse(it) ? '<span class="shuse on">In use</span>' : `<span class="shuse">Use</span>`}`;
     // a price that went up this week says so, quietly: a small grey note beside it, no sound, no pop-up (brief 16)
     return `<span class="shprice${it.price > S.chips ? ' dear' : ''}">${I.chip}<b>${it.price}</b></span>${it.rise > 0 ? `<span class="shup">up ${it.rise}</span>` : ''}`;
   }
@@ -119,6 +122,7 @@
     if (sel === id && e && e.target.closest('.shuse, .shprice')) return action(id);
     sel = id;
     $$('.shcard').forEach(c => c.classList.toggle('sel', c.dataset.id === id));
+    if (it.kind === 'emote') showOff(it); // Watch it move: the counter's Gully does it
     if (owns(id) || id === 'monster') { say(HELLO.mine[it.kind]); return showAct(it); }
     say(howFar(it));
     showAct(it);
@@ -131,6 +135,7 @@
     let btn;
     if (!mine) btn = it.price > S.chips ? `<button class="btn" id="shact" disabled>${I.chip}<span>${it.price - S.chips} more to go</span></button>` : `<button class="btn yel" id="shact">${I.chip}<span>Buy for ${it.price}</span></button>`;
     else if (it.kind === 'outfit') btn = `<button class="btn yel" id="shact">${worn(it) ? 'Take off' : 'Wear'}</button>`;
+    else if (it.kind === 'emote') btn = `<button class="btn yel" id="shact">Watch it</button>`;
     else btn = inUse(it) || (it.id === 'monster' && (!sh.town || sh.town === 'monster')) ? `<button class="btn" id="shact" disabled>${I.tick}<span>In use</span></button>` : `<button class="btn yel" id="shact">Use</button>`;
     bar.innerHTML = `<span class="shsel"><b>${esc(it.name)}</b><span>${esc(it.kind === 'outfit' ? `For ${it.who === 'gully' ? 'Gully' : 'Gordon'}. ${it.line}` : it.line)}</span></span>${btn}`;
     $('#shact').onclick = () => action(it.id);
@@ -140,6 +145,7 @@
     if (!owns(id) && id !== 'monster') return confirmBuy(it);
     AUDIO.play('tap');
     if (it.kind === 'outfit') { toggleWear(it); return; }
+    if (it.kind === 'emote') { showOff(it); return; }
     if (it.kind === 'monster') sh.monster = it.id;
     if (it.kind === 'town') sh.town = it.id;
     if (it.kind === 'move') sh.move = it.id;
@@ -147,6 +153,9 @@
     const keep = sel; draw(it.kind === 'monster' ? `${it.name} it is. See you in Rampage.` : it.kind === 'town' ? `${it.name} next. Bring a helmet.` : `${it.name} it is. Spell a word and stand back.`);
     sel = keep; const c = $(`.shcard[data-id="${keep}"]`); if (c) { c.classList.add('sel'); showAct(it); }
   }
+
+  // an emote, done by the Gully behind the counter (twice through; in calm mode, its pose held still)
+  function showOff(it) { if (window.EMOTE) EMOTE.play($('.shgully'), it.emote, { loops: 2 }); }
 
   /* ---------- buying: "Sure?", then the chips fly out and it's his ---------- */
   function confirmBuy(it) {
@@ -184,6 +193,7 @@
     const c = $(`.shcard[data-id="${it.id}"], .shmini[data-id="${it.id}"]`);
     if (c) { c.classList.add('sel', 'justbought'); }
     showAct(it);
+    if (it.kind === 'emote') showOff(it);
     try { const r = c.getBoundingClientRect(); FX.confetti(r.left + r.width / 2, r.top + 20, 40); } catch (e) { /* no confetti */ }
   }
 

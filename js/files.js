@@ -253,7 +253,7 @@
   <div class="topbar">${G.backBtn()}<span class="title">${esc(title(f))}</span><span class="tright" style="margin-left:auto">${G.pill()}</span></div>
   <div class="body vf-file">
    <div class="vf-left"><span class="vf-mug big">${VART.mug(f.art, f.bonus ? null : f.case, 300)}${c ? stamp('Caught', 'caught') : ''}</span>${facts(f, true)}</div>
-   <div class="vf-paper vf-done"><span class="vf-bigstamp">Cracked</span>
+   <div class="vf-paper vf-done">${window.EMOTE && EMOTE.mine().length ? `<div class="emohead"><span class="vf-bigstamp">Cracked</span>${EMOTE.stageHTML()}</div>` : '<span class="vf-bigstamp">Cracked</span>'}
     <p class="vf-dl"><b>${n} of ${n}</b> questions cracked, <b>${run.first}</b> right first go.</p>
     <p class="vf-dl">The weakness: <b class="vf-reveal">${esc(f.facts.weakness)}</b>.</p>
     <p class="vf-chips">${I.chip}<span>${!firstTime ? 'Cracked before, so no chips this time.' : pay ? `<b>+${pay}</b> chips: ${CHIPS} for each one right first go` : 'No chips this time. They’re for answers right first go.'}</span></p>
@@ -264,6 +264,7 @@
     NAV.here('closed', 'file', () => wall());
     $('#vfWall').onclick = () => { AUDIO.stop(); AUDIO.play('tap'); wall(); };
     AUDIO.play('win');
+    if (window.EMOTE) EMOTE.playStage($('.vf-done')); // Gully's emote beside the stamp, if he's bought any (brief 23-12)
     if (pay) G.bumpChips(pay);
     const here = G.tok;
     setTimeout(() => { if (G.tok === here) L('cracked'); }, 500);   // only if he's still on this screen

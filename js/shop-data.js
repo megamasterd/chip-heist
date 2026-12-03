@@ -4,7 +4,7 @@
    from day one; the prices do the pacing. Towns have made-up names only: nothing says which city.
    Bought with chips won in the game, never real money. Nothing here leaves the iPad. */
 (function () {
-  const PRICE = { outfit: 120, move: 250, monster: 400, town: 450 };
+  const PRICE = { outfit: 120, emote: 200, move: 250, monster: 400, town: 450 };
   // art: the key for the picture (SHOPART in js/shop-art.js, or the crew's own drawings in art.js)
   const ITEMS = [
     // new monsters for Rampage (Big Nipper wasn't ticked, so it isn't made)
@@ -34,6 +34,10 @@
     { id: 'g-shades', kind: 'outfit', who: 'gold', piece: 'shades', name: 'Shades', line: 'Too cool to headbutt. Nearly.' },
     { id: 'g-scarf', kind: 'outfit', who: 'gold', piece: 'scarf', name: 'Scarf', line: 'For a goat on a rocket.' },
     { id: 'g-bow', kind: 'outfit', who: 'gold', piece: 'bow', name: 'Bow tie', line: 'Smart. Suspiciously smart.' },
+    // emotes (brief 23-12, Rory 3 Dec 13:28): Gully's victory moves, drawn on his rig (js/emotes.js, css/emotes.css)
+    { id: 'e-flex', kind: 'emote', emote: 'flex', name: 'The Flex', line: 'He’s been working on that wing.' },
+    { id: 'e-toss', kind: 'emote', emote: 'toss', name: 'Chip Toss', line: 'Up, over, gone.' },
+    { id: 'e-squawk', kind: 'emote', emote: 'squawk', name: 'The Big Squawk', line: 'Heard in three towns.' },
   ].map(it => Object.assign({ price: PRICE[it.kind] }, it));
 
   // what he has from the start (free, always his): the three monsters he plays now, Monster Town, and the four moves
@@ -41,7 +45,7 @@
     town: { id: 'monster', kind: 'town', name: 'Monster Town', line: 'Where it all started.', art: 'monster', landmark: 'the town hall' },
     moves: ['Stomp', 'Tail sweep', 'Roar beam', 'Mega'],
   };
-  const TABS = [['monster', 'Monsters'], ['town', 'Towns'], ['move', 'Moves'], ['outfit', 'Outfits']];
+  const TABS = [['monster', 'Monsters'], ['town', 'Towns'], ['move', 'Moves'], ['outfit', 'Outfits'], ['emote', 'Emotes']];
   // the Boss prize: if he owns everything, chips instead
   const PRIZE_CHIPS = 200;
 

@@ -247,10 +247,20 @@
 
   /* ---------- Gully ---------- */
   // o.hat: 'crown' | 'cap' | 'pirate' | 'bobble' | 'hard' (the chip shop's hats); left out, his bare head as before
+  // the emotes' props, in Gully's own units, hidden (opacity 0) until css/emotes.css shows them: The Flex's glints, Chip
+  // Toss's chip, The Big Squawk's shout lines (inside his head's group, so they move with it)
+  const EMOTE_PROPS = {
+    bird: `<g class="p-star" opacity="0"><path d="M60 94L67 113L86 120L67 127L60 146L53 127L34 120L53 113Z" fill="#ffd23f" stroke="${OUT}" stroke-width="5" stroke-linejoin="round"/><path d="M26 152L30 164L42 168L30 172L26 184L22 172L10 168L22 164Z" fill="#ffd23f" stroke="${OUT}" stroke-width="4" stroke-linejoin="round"/></g>`
+      + `<g class="p-chip" opacity="0"><rect x="-6" y="-24" width="12" height="48" rx="3" fill="#ffd23f" stroke="${OUT}" stroke-width="5"/><path d="M-1 -18V16" stroke="#fff0b0" stroke-width="3"/></g>`,
+    head: `<g class="p-shout" opacity="0" stroke="${OUT}" stroke-width="7" stroke-linecap="round" fill="none"><path d="M366 52L388 36"/><path d="M374 80L400 80"/><path d="M366 108L388 122"/></g>`,
+  };
   function gully(w = 420, vb = '0 0 400 440', o = {}) {
     const p = vb.split(' ').map(Number), h = Math.round(w * p[3] / p[2]), id = uid('g'), hat = o && HAT.hasOwnProperty(o.hat) ? o.hat : '';
     // o.part: 'bin' draws only his bin (and its shadow), 'bird' only Gully: the home keeps the bin still while he idles
     const part = o && (o.part === 'bin' || o.part === 'bird') ? o.part : '';
+    // o.rig (brief 23-12, emotes): his body, wing, head and lower beak each in a group of their own, and the emotes' props
+    // (a glint, a chip, shout lines) hidden until an emote shows them (css/emotes.css). Without it, byte for byte as before.
+    const RG = s => (o && o.rig ? s : '');
     // a hat needs headroom: when one is on and the crop's top edge would cut it, the crop reaches up to y -38 (and as
     // much wider, about its middle), so the picture keeps its size in pixels and the hat is whole (any hat: same size)
     const v = hat && p[1] > -38 ? (H => [p[0] - (p[2] * H / p[3] - p[2]) / 2, -38, p[2] * H / p[3], H].map(f1).join(' '))(p[1] + p[3] + 38) : vb;
@@ -278,7 +288,7 @@ ${part === 'bird' ? '' : ` <path d="${BIN}" fill="#2b4a40" stroke-width="7"/>
  <circle cx="112" cy="424" r="13" fill="#1a1424" stroke-width="5"/><circle cx="288" cy="424" r="13" fill="#1a1424" stroke-width="5"/>
  <g transform="translate(334 366) rotate(20)"><path d="M0 0H42L38 56H4Z" fill="#d8362a" stroke-width="4"/><path d="M22 2H40L36 54H24Z" fill="#a22216" stroke="none"/><path d="M6 18H36" stroke="#f1d9c8" stroke-width="5"/></g>
  <g stroke-width="3"><rect x="318" y="418" width="7" height="22" rx="1.5" fill="#ffd23f" transform="rotate(70 321 429)"/><rect x="298" y="424" width="7" height="20" rx="1.5" fill="#ffc21a" transform="rotate(100 301 434)"/></g>
-`}${part === 'bin' ? '' : ` <path d="M122 220L74 246L98 248L134 230Z" fill="#e6e8ef" stroke-width="5"/>
+`}${part === 'bin' ? '' : `${RG('<g class="r-bird">')} <path d="M122 220L74 246L98 248L134 230Z" fill="#e6e8ef" stroke-width="5"/>
  <path d="M206 232L203 256H212L215 232Z" fill="#d98a92" stroke-width="4"/>
  <path d="M240 232L238 256H247L249 232Z" fill="#b8656f" stroke-width="4"/>
  <path d="M186 262Q206 248 224 262L214 266L206 260L198 266Z" fill="#d98a92" stroke-width="4"/>
@@ -291,7 +301,7 @@ ${part === 'bird' ? '' : ` <path d="${BIN}" fill="#2b4a40" stroke-width="7"/>
  </g>
  <path d="${BODY}" fill="none" stroke-width="7"/>
  <path d="M226 170q8 6 16 0M212 192q8 6 16 0M238 206q8 6 16 0" fill="none" stroke="#8c91ad" stroke-width="2.5"/>
- <path d="${WING}" fill="#4a5066" stroke-width="7"/>
+ ${RG('<g class="r-wing">')}<path d="${WING}" fill="#4a5066" stroke-width="7"/>
  <g clip-path="url(#${id}w)" stroke="none">
   <path d="M40 190L134 186L128 244L36 250Z" fill="#15121d"/>
   <path d="M106 210L246 200C244 222 228 232 206 232L118 234Z" fill="#2c3245"/>
@@ -300,9 +310,9 @@ ${part === 'bird' ? '' : ` <path d="${BIN}" fill="#2b4a40" stroke-width="7"/>
  <path d="${WING}" fill="none" stroke-width="7"/>
  <path d="M174 126C204 130 228 150 236 178" fill="none" stroke="#8a91ad" stroke-width="3"/>
  <path d="M124 204Q172 194 222 206M120 216Q160 210 204 222" fill="none" stroke="#6b7290" stroke-width="2.5"/>
- <path d="M132 192Q100 200 70 214M126 204Q96 214 64 228" fill="none" stroke="#3d3a4c" stroke-width="2.5"/>
+ <path d="M132 192Q100 200 70 214M126 204Q96 214 64 228" fill="none" stroke="#3d3a4c" stroke-width="2.5"/>${RG('</g>')}
  ${chainE(id)}
- <path d="${HEAD}" fill="#e9ebf2" stroke-width="7"/>
+ ${RG('<g class="r-head">')}<path d="${HEAD}" fill="#e9ebf2" stroke-width="7"/>
  <g clip-path="url(#${id}h)" stroke="none">
   <path d="M188 88C222 108 268 104 310 82V120H188Z" fill="#a3a8c4"/>
   <path d="M188 88C222 108 268 104 310 82V120H188Z" fill="url(#${id}d)" opacity=".35"/>
@@ -310,13 +320,13 @@ ${part === 'bird' ? '' : ` <path d="${BIN}" fill="#2b4a40" stroke-width="7"/>
   <path d="M198 56C202 44 210 36 222 32" fill="none" stroke="#c9c2f0" stroke-width="5"/>
  </g>
  <path d="${HEAD}" fill="none" stroke-width="7"/>
- <path d="M300 80L350 80C358 82 358 90 352 92L306 90Z" fill="#d39a17" stroke-width="5"/>
+ ${RG('<g class="r-jaw">')}<path d="M300 80L350 80C358 82 358 90 352 92L306 90Z" fill="#d39a17" stroke-width="5"/>${RG('</g>')}
  <path d="M298 58L352 66C366 68 374 76 370 90C364 82 358 80 352 80L300 80Z" fill="#f2c230" stroke-width="5"/>
  <path d="M306 66L348 71" stroke="#fff0b0" stroke-width="3"/>
- <circle cx="347" cy="86" r="4.5" fill="#d8342a" stroke="none"/>${away('gully.beak')}
+ ${RG('<g class="r-jaw">')}<circle cx="347" cy="86" r="4.5" fill="#d8342a" stroke="none"/>${RG('</g>')}${away('gully.beak')}
  ${shadesC(id)}
  <path d="M210 36Q262 32 308 46" fill="none" stroke-width="8"/>
- ${hat ? hatOn(hat, id) : '<path d="M246 18L254 36M256 16L264 34" fill="none" stroke-width="3.5"/>'}`}
+ ${hat ? hatOn(hat, id) : '<path d="M246 18L254 36M256 16L264 34" fill="none" stroke-width="3.5"/>'}${RG(EMOTE_PROPS.head + '</g>' + EMOTE_PROPS.bird + '</g>')}`}
 </g></svg>`);
   }
 

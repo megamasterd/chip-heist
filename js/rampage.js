@@ -1323,13 +1323,16 @@
     NAV.round(false);
     AUDIO.play('win');
     $('#hud').hidden = true;
+    // after an INFERNO, and if he's bought any, Gully does an emote beside the heading (brief 23-12)
+    const emo = R.infernos && window.EMOTE ? EMOTE.stageHTML() : '';
     $('#over').innerHTML = `<div class="card2">
-  <h1>Rampage over.</h1>
+  ${emo ? `<div class="emohead"><h1>Rampage over.</h1>${emo}</div>` : '<h1>Rampage over.</h1>'}
   ${R.done.length ? `<div class="dlist">${R.done.slice(0, 8).map(d => `<div class="dl">${wordHTML(d.w)}<span class="dr">${DONE_LABEL(d)}${d.res.newlyGot ? '. Got it!' : d.res.up ? '. Up a rung' : ''}</span></div>`).join('')}${R.done.length > 8 ? `<p class="dmore">and ${R.done.length - 8} more</p>` : ''}</div>` : '<p>No words this time. The town got off lightly. So did the chips.</p>'}
   <div class="stats"><div class="hot"><b>${R.firsts}</b><span>right first time</span></div><div><b>${R.done.filter(d => d.right).length}</b><span>words</span></div><div><b>+${R.chips}</b><span>chips</span></div><div><b>${R.armourBroken}</b><span>armour</span></div><div><b>${R.smashed}</b><span>blocks</span></div></div>
   <div class="row"><button class="btn hot big" id="again">Again</button><a class="btn big" href="./">Home</a></div>
 </div>`;
     $('#again').onclick = () => { AUDIO.play('whoosh'); startRound(); };
+    if (emo) EMOTE.playStage($('#over'));
   }
 
   /* ---------- Boss of the week ---------- */
@@ -1410,8 +1413,10 @@
     const firstTry = new Map();
     R.done.forEach(d => { if (!firstTry.has(d.w.plain)) firstTry.set(d.w.plain, d.first); });
     const firsts = [...firstTry.values()].filter(Boolean).length;
+    // Week complete: Gully does an emote beside the heading, if he's bought any (brief 23-12)
+    const emo = window.EMOTE ? EMOTE.stageHTML() : '';
     const winCard = prizeLine => `<div class="card2">
-  <h1>Week complete.</h1>
+  ${emo ? `<div class="emohead"><h1>Week complete.</h1>${emo}</div>` : '<h1>Week complete.</h1>'}
   <p>${esc(bossSays('beaten', 'Grumblor is beaten. The puffins are thrilled.', n => `${n} is beaten.`))} Every word of the week, spelled whole.</p>
   <div class="stats"><div><b>${WEEK.cur.words.length}</b><span>words spelled whole</span></div><div><b>${firsts}</b><span>right first go</span></div><div><b>+${R.chips}</b><span>chips</span></div></div>
   ${prizeLine ? `<p class="prized">${esc(prizeLine)}</p>` : ''}<p>The rest of the week is free play.</p>
@@ -1423,13 +1428,13 @@
     const sh = STORE.shop, wk = WEEK.cur.id;
     sh.prizes = Array.isArray(sh.prizes) ? sh.prizes : [];
     NAV.round(false); // Week complete: the round is over (brief 20)
-    if (!window.SHOP || sh.prizes.includes(wk)) { $('#over').innerHTML = winCard(''); return; }
+    if (!window.SHOP || sh.prizes.includes(wk)) { $('#over').innerHTML = winCard(''); if (emo) EMOTE.playStage($('#over')); return; }
     const left = SHOPDATA.ITEMS.filter(i => !SHOP.owns(i.id));
     const it = left.length ? left[Math.floor(Math.random() * left.length)] : null;
     if (it) SHOP.givePrize(it.id); else addChips(SHOPDATA.PRIZE_CHIPS);
     sh.prizes.push(wk); STORE.saveShop();
     AUDIO.play('rankup');
-    const KIND = { monster: 'A new monster for Rampage.', town: 'A new town for Rampage.', move: 'A new power move.', outfit: `For ${it && it.who === 'gully' ? 'Gully' : 'Gordon'}.` };
+    const KIND = { monster: 'A new monster for Rampage.', town: 'A new town for Rampage.', move: 'A new power move.', outfit: `For ${it && it.who === 'gully' ? 'Gully' : 'Gordon'}.`, emote: 'A new emote for Gully.' };
     const crate = it ? `${it.name}. ${KIND[it.kind] || ''} Yours now.` : `${SHOPDATA.PRIZE_CHIPS} chips. You own the whole shop already.`;
     const v = await weekVillain(wk), name = WEEK.bossName();
     const line = bossSays('liedown', 'Grumblor is having a lie-down.', n => `${n} is having a lie-down.`) + (v && v.name !== name ? ` ${v.name} is off the streets.` : '');
@@ -1439,7 +1444,7 @@
    <div class="box"><div class="art">${it ? SHOP.pic(it, it.kind === 'town' ? 220 : 170) : ART.I.chip}</div><b>From the mystery crate</b><span>${esc(crate)}</span></div>
    <div class="box"><div class="art sil">${await nextShadow()}</div><span class="q" aria-hidden="true">?</span><b>Next week’s villain</b><span>Classified. Opens Monday.</span></div>
   </div><div class="row"><button class="btn yel big" id="doneOk">Back to the street</button></div></div>`;
-    $('#doneOk').onclick = () => { AUDIO.play('tap'); $('#over').innerHTML = winCard(`From the mystery crate: ${it ? it.name : `${SHOPDATA.PRIZE_CHIPS} chips`}.`); };
+    $('#doneOk').onclick = () => { AUDIO.play('tap'); $('#over').innerHTML = winCard(`From the mystery crate: ${it ? it.name : `${SHOPDATA.PRIZE_CHIPS} chips`}.`); if (emo) EMOTE.playStage($('#over')); };
   }
   // the week's villain file, its mugshot and the next week's shadow: loaded only for week complete (Rampage doesn't
   // carry Villain Files' drawings otherwise)

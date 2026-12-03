@@ -15,12 +15,20 @@
        normal size" button shows, drawn at normal size in the part of the page he can see. It opens the page again
        at normal size (his progress is saved; a Rampage round in play starts again).
    Every page loads this in its head, straight after its viewport line: index, rampage, fit, desk and toys/plan. In the
-   laptop and phone frames (desk.html, fit.html) the frame's own page holds the net; the game inside keeps the lock. */
+   laptop and phone frames (desk.html, fit.html) the frame's own page holds the net; the game inside keeps the lock.
+   Turning the iPad keeps the scale (brief 17A): Rory, 3 Dec 2026 18:40, "when I turned it, it kind of put the scale all
+   off, and then when I turned it back, it put the scale off". iPad Safari fires resize during a turn while the page still
+   reads the old size, and the new size shows later with no event of its own, so a screen that fits itself on resize
+   (Plan the heist's and Rampage's stages, the story's pages, the words in Spray It and the Imposter) kept a scale for a
+   size it never ended at, and a stage drawn too wide for a moment zoomed the page out. Now, after a turn or any change
+   of size, the size is watched for 2 s: each time it has held still for three frames and isn't the size the screens
+   last fitted to, any zoom is reset (the net catches zoomed out too) and one resize is sent, so every screen fits
+   itself again. The viewport line gets minimum-scale=1, so the page can't zoom out to fit something too wide. */
 (function () {
   if (window.GCH_NOZOOM) return;
   const top = window.self === window.top;
   const vv = window.visualViewport;
-  const zoomed = () => !!vv && top && vv.scale > 1.05;
+  const zoomed = () => !!vv && top && (vv.scale > 1.05 || vv.scale < .95); // in, or out (a turn, brief 17A)
 
   // the lock, first in the head (so any page rule that says more, like none, still wins), and lifted while zoomed
   const st = document.createElement('style');
@@ -38,7 +46,48 @@
 
   let btn = null;
   const api = { zoomed, show() {}, hide() {}, get button() { return btn; } };
-  window.GCH_NOZOOM = api; // for the checks (tools/zoom_check.cjs)
+  window.GCH_NOZOOM = api; // for the checks (tools/zoom_check.cjs, tools/rotate_check.cjs)
+
+  /* ---------- a turn (brief 17A): every page, frames too ---------- */
+  // the page can't zoom out to fit a stage drawn too wide for a moment (the lock already stops him zooming at all)
+  const vm = document.querySelector('meta[name="viewport"]');
+  if (vm && !/minimum-scale/i.test(vm.content)) vm.setAttribute('content', vm.content + ', minimum-scale=1');
+  // after a turn or any change of size, watch the size (every 50 ms, on a timer, so a busy page or a paused animation
+  // frame can't stop it): each time it has held still for 150 ms and isn't the size the screens last fitted to, reset
+  // any zoom and send one resize, so every screen's own fit runs again. The watch lasts 2 s after the last event and
+  // 1.5 s after the last change of size it saw, so a size that arrives late is still caught.
+  const sizeNow = () => [innerWidth, innerHeight, vv ? Math.round(vv.width) : 0, vv ? Math.round(vv.height) : 0].join('x');
+  let fitted = sizeNow(), seen = '', since = 0, until = 0, timer = 0, own = false;
+  function watch() {
+    const now = performance.now();
+    until = Math.max(until, now + 2000);
+    if (timer) return;
+    seen = sizeNow(); since = now;
+    timer = setTimeout(step, 50);
+  }
+  function step() {
+    timer = 0;
+    const now = performance.now(), s = sizeNow();
+    try {
+      if (s !== seen) { seen = s; since = now; until = Math.max(until, now + 1500); }
+      else if (now - since >= 150 && s !== fitted) refit(s);
+    } finally {
+      if (now < until) timer = setTimeout(step, 50);
+    }
+  }
+  function refit(s) {
+    fitted = s;
+    if (api.check) api.check(); // the snap, if the turn left the page zoomed in or out
+    own = true;
+    try { dispatchEvent(new Event('resize')); } finally { own = false; }
+  }
+  // a real resize: the screens fit themselves now to the size the page reads, which may not be the size it ends at
+  addEventListener('resize', () => { if (own) return; fitted = sizeNow(); watch(); }, true);
+  addEventListener('orientationchange', watch);
+  if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', watch);
+  if (vv) vv.addEventListener('resize', watch);
+  api.refits = () => fitted; // for the checks
+
   if (!top || !vv) return;
 
   /* ---------- the safety net (the top page only: a frame's viewport isn't the one that zooms) ---------- */
@@ -99,5 +148,5 @@
   vv.addEventListener('scroll', () => { if (btn) place(); });
   addEventListener('pageshow', check);
   check();
-  Object.assign(api, { show, hide });
+  Object.assign(api, { show, hide, check });
 })();
