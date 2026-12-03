@@ -81,7 +81,7 @@
 /* the big keyboard (brief 4's, as Rampage styles it in rampage.css), along the bottom while he types */
 .imp .kb { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; flex-direction: column; gap: 10px; padding: 14px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: linear-gradient(#211a2f, #16121f); border-top: 4px solid var(--out); }
 .imp .kr { display: flex; gap: 10px; }
-.imp .k { flex: 1 1 0; height: 78px; display: grid; place-items: center; border: 4px solid var(--out); border-radius: 10px; background: linear-gradient(#3e3263 0 50%, #30274d 50%); color: var(--ink); font-weight: 600; font-size: 42px; line-height: 1; box-shadow: 3px 4px 0 var(--out); touch-action: manipulation; }
+.imp .k { flex: 1 1 0; height: 78px; display: grid; place-items: center; border: 4px solid var(--out); border-radius: 10px; background: linear-gradient(#3e3263 0 50%, #30274d 50%); color: var(--ink); font-weight: 600; font-size: 42px; line-height: 1; box-shadow: 3px 4px 0 var(--out); touch-action: pan-x pan-y; }
 .imp .k.kw { flex: 1.7 1 0; font-size: 24px; font-weight: 700; display: flex; gap: 8px; justify-content: center; align-items: center; }
 .imp .k.kw svg { width: 30px; height: 30px; }
 .imp .k.back svg { width: 38px; height: 32px; }
