@@ -109,15 +109,22 @@
     return (S.last === today() || S.last === yt) ? S.streak : 0;
   }
 
-  const RANKS = [[0, 'Noob'], [25, 'Rookie'], [75, 'Pro'], [150, 'Legend'], [300, 'Chip Lord']];
-  function rank(chips = Math.max(S.earned || 0, S.chips || 0)) {
+  // the city ranks (brief 23-35 A, Rory 3 Dec 21:52): on words got (spelled whole on two days) across every week, so they
+  // last months (City Legend at 220). The old ranks ran on chips and topped out in the first week; their top one, Chip
+  // Lord (300 chips ever earned), is kept as a badge (chipLord). Nothing new is saved: words got are read from the ladder.
+  const RANKS = [[0, 'Bin Raider'], [15, 'Harbour Hand'], [40, 'Prom Prowler'], [80, 'Castle Crasher'], [140, 'Street Boss'], [220, 'City Legend']];
+  const CHIP_LORD = 300;
+  const gotSt = st => (window.WEEK && WEEK.isGot ? WEEK.isGot(st) : (st.days || []).length >= 2);
+  function wordsGot(ladder = read('gullyLadder', {})) { let n = 0; for (const wk of Object.values(ladder || {})) for (const st of Object.values((wk && wk.words) || {})) if (st && gotSt(st)) n++; return n; }
+  const chipLord = (earned = Math.max(S.earned || 0, S.chips || 0)) => earned >= CHIP_LORD;
+  function rank(got = wordsGot()) {
     let i = 0;
-    RANKS.forEach((r, k) => { if (chips >= r[0]) i = k; });
+    RANKS.forEach((r, k) => { if (got >= r[0]) i = k; });
     const next = RANKS[i + 1];
-    return { i, name: RANKS[i][1], next: next ? next[1] : null, need: next ? next[0] - chips : 0,
-      pct: next ? (chips - RANKS[i][0]) / (next[0] - RANKS[i][0]) : 1 };
+    return { i, name: RANKS[i][1], next: next ? next[1] : null, need: next ? next[0] - got : 0, got,
+      pct: next ? (got - RANKS[i][0]) / (next[0] - RANKS[i][0]) : 1 };
   }
 
-  window.STORE = { S, save, get zoo() { return zoo; }, set zoo(z) { zoo = z; }, saveZoo, logAnswer, readLog: () => read('gullyLog', []), stamp, liveStreak, rank, RANKS, DEFAULTS, earn, shop, saveShop, resetShop,
+  window.STORE = { S, save, get zoo() { return zoo; }, set zoo(z) { zoo = z; }, saveZoo, logAnswer, readLog: () => read('gullyLog', []), stamp, liveStreak, rank, RANKS, wordsGot, chipLord, DEFAULTS, earn, shop, saveShop, resetShop,
     keep, keepSet, freeze: () => { frozen = true; }, unfreeze: () => { frozen = false; }, reload };
 })();

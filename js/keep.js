@@ -86,7 +86,7 @@
       for (const st of Object.values(wk.words || {})) if (st && WEEK.isGot(st)) got++;
     }
     const when = new Date(d.saved);
-    return { chips, rank: STORE.rank(earned).name, got, weeks, things: Array.isArray(shop.owned) ? shop.owned.length : 0,
+    return { chips, rank: STORE.rank(got).name, got, weeks, // the city ranks run on words got (brief 23-35) things: Array.isArray(shop.owned) ? shop.owned.length : 0,
       when: `${when.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ${String(when.getHours()).padStart(2, '0')}:${String(when.getMinutes()).padStart(2, '0')}` };
   }
   // Restore, step 3 (only after "Bring it back"): out with the old keys, in with the file's, and reload. If a write

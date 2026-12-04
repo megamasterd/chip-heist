@@ -9,6 +9,8 @@
   const OUT = '#0b0710';
   // our own icons, drawn for the brief 9 mocks (mocks/past.js): a calendar with a back arrow, and two crossing arrows
   const CAL = `<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="8" width="30" height="27" rx="3" fill="#efe6d2" stroke="${OUT}" stroke-width="3"/><path d="M5 16H35" stroke="${OUT}" stroke-width="3"/><path d="M13 4V11M27 4V11" stroke="${OUT}" stroke-width="3.5" stroke-linecap="round"/><path d="M24 22L18 27.5L24 33" fill="none" stroke="#e0392a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  // the Heist Map's (brief 23): a folded map with a pin
+  const MAPIC = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 9L14 5L26 9L36 5V31L26 35L14 31L4 35Z" fill="#efe6d2" stroke="${OUT}" stroke-width="3" stroke-linejoin="round"/><path d="M14 5V31M26 9V35" stroke="${OUT}" stroke-width="2.5"/><circle cx="21" cy="18" r="4.5" fill="#e0392a" stroke="${OUT}" stroke-width="2.5"/></svg>`;
   const MIX = `<svg viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="${OUT}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12H11Q17 12 21 20T31 28H36M4 28H11Q17 28 21 20T31 12H36"/><path d="M31 7L36 12L31 17M31 23L36 28L31 33"/></g></svg>`;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pick = a => a[Math.random() * a.length | 0];
@@ -44,6 +46,8 @@
   // on this week, the way back (once there's an older week); on a past week, the way forward
   function headGo() {
     if (WEEK.visiting) return `<button class="btn yel small wkgo" id="thisWeek">This week<span class="arr" aria-hidden="true">›</span></button>`;
+    // the Heist Map (brief 23-31 A) replaces Your weeks, and shows from the first week: this week's heist is on it
+    if (window.HEIST) return `<button class="btn small wkgo" id="pastBtn">${MAPIC}<span>The Heist Map</span></button>`;
     return WEEK.ids.length > 1 ? `<button class="btn small wkgo" id="pastBtn">${CAL}<span>Past weeks</span></button>` : '';
   }
   const line = next => pick(next === 'story' ? LINES.story(WEEK.cur.title) : next === 'boss' ? LINES.boss : next === 'done' ? LINES.done : LINES.play(WEEK.cur.title)).replace(/Grumblor/g, WEEK.bossName()); // that week's own Boss (brief 16)
@@ -52,8 +56,9 @@
     const t = G.$('#thisWeek'); if (t) t.onclick = async () => { AUDIO.play('whoosh'); await WEEK.go(); G.home(); };
   }
 
-  /* ---------- Your weeks ---------- */
-  function open() {
+  /* ---------- Your weeks: since brief 23-31, the Heist Map (js/heist-map.js); this list stays for a term with no city drawn ---------- */
+  function open() { if (window.HEIST) { HEIST.listFallback = listOpen; return HEIST.open(); } listOpen(); }
+  function listOpen() {
     const list = WEEK.weekList();
     const card = s => `<button class="wkc${s.latest ? ' now' : ''}" data-w="${esc(s.id)}">
   <span class="when">${s.weekOf || s.start ? `Week of ${esc(monday(s.weekOf || s.start))}` : 'Not started yet'}</span><b>${esc(s.title)}</b>${s.light ? '<span class="ctag">Catch-up</span>' : ''}

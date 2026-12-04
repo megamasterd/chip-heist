@@ -11,6 +11,7 @@ window.GCH_WEEKS.u3w4 = Object.assign(window.GCH_WEEKS.u3w4 || {}, { words: /*DA
  "id": "u3w4",
  "title": "Geography words",
  "weekOf": "2026-11-30",
+ "heist": {"place": "The chip van", "district": "harbour"},
  "words": [
   {"w": "a.br[oa]d", "tip": "oa says or", "fakes": ["board", "bread", "an"],
    "mean": "In another country, not your own.",

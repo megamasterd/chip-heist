@@ -117,8 +117,8 @@
   const SPRAY_ICON = '<svg viewBox="0 0 40 80" width="30" height="60" aria-hidden="true"><g stroke="#0b0710" stroke-width="3.5" stroke-linejoin="round"><rect x="8" y="22" width="24" height="54" rx="5" fill="#ff8ab0"/><rect x="8" y="34" width="24" height="16" fill="#f1ead8"/><path d="M12 22Q20 12 28 22Z" fill="#b8b0a0"/><rect x="16" y="8" width="8" height="8" rx="2" fill="#1a1424"/><path d="M24 11H32" stroke-width="3"/></g></svg>';
   function rankChip() {
     const r = STORE.rank();
-    const shieldCol = ['#6f5f9a', '#3f7a35', '#7b4fa6', '#ffd23f', '#ff4f3a'][r.i];
-    return `<span class="rank">${ART.shield(40, shieldCol, r.i >= 3 ? '#ff4f3a' : '#ffd23f')}<span><b>${esc(r.name)}</b><span class="bar"><i style="width:${Math.round(r.pct * 100)}%"></i></span><small>${r.next ? `${r.need} to ${esc(r.next)}` : 'Top rank'}</small></span></span>`;
+    const shieldCol = ['#6f5f9a', '#3f7a35', '#2fb3a3', '#7b4fa6', '#ffd23f', '#ff4f3a'][r.i]; // the city ranks (brief 23-35): six
+    return `<span class="rank">${ART.shield(40, shieldCol, r.i >= 4 ? '#ff4f3a' : '#ffd23f')}<span><b>${esc(r.name)}</b><span class="bar"><i style="width:${Math.round(r.pct * 100)}%"></i></span><small>${r.next ? `${r.need} word${r.need === 1 ? '' : 's'} to ${esc(r.next)}` : 'Top rank'}</small></span></span>`;
   }
   // the home's look (brief 15): noir, as Rory ruled for the whole game; ?look=comic shows today's comic look to compare
   const HOME_LOOK = () => (/[?&]look=comic\b/.test(location.search) ? 'comic' : 'noir');
