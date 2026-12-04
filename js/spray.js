@@ -11,7 +11,16 @@
    - Readable letters: Lexend with a spray look, syllables in two colours, the tricky bit in a third, on a solid
      painted patch (never on anything see-through).
    - The wall keeps every word sprayed right this week (gullyWall, this device only), with a star on each word got.
-   The ladder: WEEK.answer(word, rung, first, tries, 'tag'). Spelled whole right (rung 4) counts towards got. */
+   The ladder: WEEK.answer(word, rung, first, tries, 'tag'). Spelled whole right (rung 4) counts towards got.
+   V2 (brief 23, 23-3 "Yes, in the first batch", ruled 3 Dec 2026), with nothing new saved:
+   - The week's mural: every word of the week has its place on the wall, longest first. A word sprayed right this week
+     stays there in his tag; the rest wait as empty outlines (a dashed box for each chunk, never a letter). Once every
+     word is up, the week's villain is painted on the wall with them: the week's own Boss (brief 16's boss.js) or
+     Grumblor. Each week's words and Boss make it by themselves.
+   - Pay matched to Rampage exactly (the coordinator's ruling): a word right pays its rung plus one, 3 (Build it), 4 (Fix
+     it) or 5 (Spell it whole), and right first go pays double, 6, 8 or 10. A word shown pays nothing.
+   - Style is earned, never bought: first goes in a row unlock, for that round, new paint (2), an outline (3) and
+     drips (4) on the patch. The letters keep their reading colours; only the paint round them changes. */
 window.SPRAY = {};
 (function () {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -54,6 +63,24 @@ window.SPRAY = {};
   // a finished tag (the wall, the answer): every letter sprayed in its colour
   const tagHTML = (w, cls = '') => `<span class="spr-word ${cls}">${lettersOf(w).map(L => `<span class="sl ${colourOf(L)}${L.first && L.k ? ' sb' : ''}">${esc(L.ch)}</span>`).join('')}</span>`;
 
+  /* ---------- the week's mural (V2): every word in its place, longest first; empty outlines wait for the rest ---------- */
+  const mural = wk => [...wk.words].sort((a, b) => b.plain.length - a.plain.length || a.plain.localeCompare(b.plain));
+  // a word not sprayed yet: its shape only, a dashed box for each chunk, never a letter
+  const emptySlot = w => `<span class="spr-patch small spr-empty" role="img" aria-label="A word still to spray"><span class="spr-word">${w.syl.map((c, k) => `<span class="sl gap${k ? ' sb' : ''}" style="width:${(c.length * .62).toFixed(2)}em"></span>`).join('')}</span></span>`;
+  const tagged = w => { const got = WEEK.isGot(WEEK.state(w.plain)); return `<span class="spr-patch small${got ? ' got' : ''}">${tagHTML(w)}${got ? `<span class="spr-star" aria-label="Got">${star()}</span>` : ''}</span>`; };
+  // the week's villain, painted once the mural is full: the week's own Boss (brief 16) or Grumblor
+  const villain = () => {
+    const b = window.GCH_WEEK_DROP && GCH_WEEK_DROP.boss ? GCH_WEEK_DROP.boss() : null;
+    const g = (window.GCH_W && GCH_W.monsters || []).find(m => m.id === 'grumblor');
+    return { name: (b && b.name) || 'Grumblor', svg: (b && b.svg) || (g ? ART.kaijuSVG(g, 'all', 300) : '') };
+  };
+  let revealed = ''; // the week whose finished mural has been shown this visit: the paint goes on once, then it's still
+  function villainPanel(id) {
+    const v = villain(), first = revealed !== id;
+    revealed = id;
+    return `<div class="spr-villain${first ? ' reveal' : ''}" role="img" aria-label="${esc(v.name)}, painted on the wall"><span class="pic">${v.svg}</span><span class="spr-vname">${esc(v.name)}</span></div>`;
+  }
+
   /* ---------- the crew wall (the game's own home) ---------- */
   let screenTok = 0;
   async function open() {
@@ -61,14 +88,14 @@ window.SPRAY = {};
     const wk = WEEK.cur;
     if (!wk) return G.home();
     const wall = weekWall();
-    const words = wk.words.filter(w => wall[w.plain]);
+    const all = mural(wk), up = all.filter(w => wall[w.plain]).length, full = up === all.length;
     G.show('sprwall', `<div class="spr spr-home">
   <div class="spr-wall">${bricks('sprB' + (++screenTok))}</div>
   <div class="topbar">${G.backBtn()}<span class="title">Spray It</span><span class="tright" style="margin-left:auto">${G.pill()}</span></div>
-  <div class="spr-wallwords" id="sprWallWords">${words.length ? words.map(w => `<span class="spr-patch small${WEEK.isGot(WEEK.state(w.plain)) ? ' got' : ''}">${tagHTML(w)}${WEEK.isGot(WEEK.state(w.plain)) ? `<span class="spr-star" aria-label="Got">${star()}</span>` : ''}</span>`).join('') : ''}</div>
+  <div class="spr-wallwords${full ? ' full' : ''}" id="sprWallWords">${full ? villainPanel(wk.id) : ''}${all.map(w => (wall[w.plain] ? tagged(w) : emptySlot(w))).join('')}</div>
   <div class="spr-panel">
-    <p class="spr-h">The crew wall</p>
-    <p>${words.length ? `${words.length} of ${wk.words.length} words on the wall. A star means got.` : 'Nothing on the wall yet. Spray your first word.'}</p>
+    <p class="spr-h">The week’s mural</p>
+    <p>${full ? `The mural’s finished, and ${esc(villain().name)} is up there. A star means got.` : up ? `${up} of ${all.length} words on the mural. A star means got.` : 'Nothing on the mural yet. Spray your first word.'}</p>
     <p class="spr-soft">Hear a word, spray it. Watch out for the guard’s torch.</p>
     <button class="btn hot big" id="go">${can(26)}<span>Spray</span></button>
   </div>
@@ -82,18 +109,43 @@ window.SPRAY = {};
   // the wall's words shrink together until they all fit above the panel
   function fitWall() {
     const box = $('#sprWallWords'); if (!box) return;
+    // the words end above the panel, wherever its text puts its top (V2: a full mural fills the wall)
+    const panel = $('.spr-panel');
+    if (panel) box.style.bottom = Math.round(box.parentElement.getBoundingClientRect().bottom - panel.getBoundingClientRect().top + 16) + 'px';
     let f = 1; box.style.setProperty('--wf', '1');
-    while (f > .55 && box.scrollHeight > box.clientHeight + 2) { f -= .05; box.style.setProperty('--wf', f.toFixed(2)); }
+    // down to .4 for a full mural at the biggest text: a tag stays 17.6 px or more, above the reading size
+    while (f > .42 && box.scrollHeight > box.clientHeight + 2) { f -= .05; box.style.setProperty("--wf", f.toFixed(2)); }
   }
 
   /* ---------- a round: five of the week's words, each at its rung ---------- */
-  let R = null;
+  let R = null, rounds = 0;
+  // style, earned by first goes in a row and kept for the round (V2): new paint, then an outline, then drips. Each
+  // round brings its own paint and neon; the letters keep their colours (the reading rules), on solid paint
+  const KITS = [{ paint: '#0f2a22', neon: '#2fe3d3' }, { paint: '#2a0f1c', neon: '#ff3d9a' }, { paint: '#101a3c', neon: '#ffd23f' }];
+  const STYLES = [{ at: 2, id: 'paint', line: 'Two in a row: new paint.' }, { at: 3, id: 'outline', line: 'Three in a row: an outline.' }, { at: 4, id: 'drips', line: 'Four in a row: drips.' }];
+  function stylePatch() {
+    const p = $('#patch'); if (!p || !R) return;
+    p.style.setProperty('--paint', R.kit.paint); p.style.setProperty('--neon', R.kit.neon);
+    STYLES.forEach(x => p.classList.toggle('st-' + x.id, !!R.style[x.id]));
+    placeDrips();
+  }
+  // the drips hang under the patch (outside it: the patch keeps its edge for the rag's wipe)
+  function placeDrips() {
+    const p = $('#patch'), st = $('#sprStage'); if (!p || !st || !R) return;
+    let d = $('#sprDrips');
+    if (!R.style.drips) { if (d) d.remove(); return; }
+    if (!d) { st.insertAdjacentHTML('beforeend', `<div class="spr-drips" id="sprDrips" aria-hidden="true">${[8, 21, 37, 55, 68, 84].map((x, k) => `<i style="left:${x}%;--h:${[34, 52, 26, 60, 38, 46][k]}px;--d:${k * .12}s"></i>`).join('')}</div>`); d = $('#sprDrips'); }
+    const a = p.getBoundingClientRect(), b = st.getBoundingClientRect();
+    Object.assign(d.style, { left: (a.left - b.left) + 'px', top: (a.bottom - b.top - 4) + 'px', width: a.width + 'px' });
+    d.style.setProperty('--neon', R.kit.neon);
+  }
   const alive = r => r && r === R && r.tok === G.tok;
   async function startRound() {
     await WEEK.ready;
     if (!WEEK.cur) return G.home();
     const qs = WEEK.pickRound(5).map(q => ({ w: q.w, rung: q.rung, week: q.week }));
-    R = { g: 'tag', qs, i: 0, res: [], log: [], tries: 0, combo: 0, gained: 0, rank0: STORE.rank().i, shown: false, caught: 0 };
+    R = { g: 'tag', qs, i: 0, res: [], log: [], tries: 0, combo: 0, gained: 0, rank0: STORE.rank().i, shown: false, caught: 0,
+      style: {}, kit: KITS[(++rounds) % KITS.length] };
     SPRAY.R = R;
     G.show('spray', `<div class="spr spr-play">
   <div class="topbar">${G.backBtn()}<span class="title">Spray It</span><span id="pips"></span><span class="tright"><span class="pill" id="sprFire" aria-label="First goes in a row">${I().flame}<b>0</b></span>${G.pill()}</span></div>
@@ -145,6 +197,7 @@ window.SPRAY = {};
     }
     drawWord();
     drawBottom();
+    stylePatch();
     say(W.mode === 'stencil' ? 'Pick the stencils in order and spray the word.' : W.mode === 'fix' ? 'Spray the missing letters.' : 'Hear it. Type it. Spray it.');
     $('#ragBtn').disabled = true;
     $('#ragBtn').onclick = wipe;
@@ -174,6 +227,7 @@ window.SPRAY = {};
     }
     el.innerHTML = html;
     fitWord();
+    placeDrips();
   }
   const nextGap = () => W.cur.findIndex((c, i) => !c && !W.typed.some(y => y.at === i));
   function fitWord() {
@@ -356,8 +410,12 @@ window.SPRAY = {};
     AUDIO.play('right');
     const p = $('#patch'); if (p) { const r = p.getBoundingClientRect(); FX.right(r.left + r.width / 2, r.top + r.height / 2, 26); }
     say(first ? 'Tagged, first go.' : 'Tagged.', 'ok');
-    finishWord(plain, first, W.tries + 1);
+    const was = R.muralFull === undefined ? muralFull() : R.muralFull;
+    finishWord(plain, first, W.tries + 1, true);
     onWall(plain);
+    if (R.styled) { say(R.styled, 'ok'); R.styled = ''; stylePatch(); }
+    R.muralFull = muralFull();
+    if (R.muralFull && !was) R.finished = true;
     const here = R;
     setTimeout(() => AUDIO.word(plain), 250);
     setTimeout(() => { if (alive(here)) { R.i++; next(); } }, 1900);
@@ -373,7 +431,7 @@ window.SPRAY = {};
     $$('.spr-plate').forEach(b => b.disabled = true);
     AUDIO.play('wipe', { vol: .7 });
     say(`Here it is, sprayed right: ${W.w.plain}.${W.w.tip ? ' ' + W.w.tip.charAt(0).toUpperCase() + W.w.tip.slice(1) + '.' : ''}`, 'no');
-    finishWord(W.w.plain, false, W.tries);
+    finishWord(W.w.plain, false, W.tries, false);
     const b = $('#sprBottom');
     if (b && SPRAY.kb) { SPRAY.kb.destroy(); SPRAY.kb = null; }
     if (b) b.innerHTML = `<div class="spr-next"><div class="spr-spell" id="spell">${W.w.plain.split('').map(l => `<span>${esc(l)}</span>`).join('')}</div><button class="btn hot big" id="nextBtn">${R.i >= R.qs.length - 1 ? 'Finish' : 'Next word'}</button></div>`;
@@ -386,15 +444,23 @@ window.SPRAY = {};
     if (!alive(here)) return;
   }
   // the ladder, the log, chips for a first go, the streak
-  function finishWord(plain, first, tries) {
+  // the pay is Rampage's (V2, the coordinator's ruling 3 Dec: "match Rampage exactly"): a word right pays its rung plus
+  // one (3 Build it, 4 Fix it, 5 Spell it whole), and right first go pays double (6, 8 or 10); a word shown pays nothing
+  function pay(n) {
+    R.gained += n; G.addChips(n);
+    const pill = $('#chipPill'), from = $('#patch');
+    if (pill && from) FX.flyChips(G.centre(from), G.centre(pill), n, () => { G.bumpChips(1); AUDIO.chip(); }); else G.bumpChips(n);
+  }
+  function finishWord(plain, first, tries, right) {
     R.res[R.i] = !!first;
     R.log.push({ w: { word: plain, parts: W.w.syl, tricky: W.w.syl.map((s, k) => k).filter(k => { const s = W.w.syl[k], st = W.w.syl.slice(0, k).join('').length; return [...s].some((_, j) => W.w.tricky.has(st + j)); }) }, first: !!first, tries, shown: !first && tries >= 2 });
     const res = WEEK.answer(plain, W.q.rung, first, tries, 'tag');
+    const rungPay = Math.min(4, Math.max(2, W.q.rung)) + 1;
+    if (right) pay(first ? rungPay * 2 : rungPay);
     if (first) {
       R.combo++; setFire();
-      R.gained++; G.addChips(1);
-      const pill = $('#chipPill'), from = $('#patch');
-      if (pill && from) FX.flyChips(G.centre(from), G.centre(pill), 1, () => { G.bumpChips(1); AUDIO.chip(); }); else G.bumpChips(1);
+      const earned = STYLES.find(x => x.at === R.combo && !R.style[x.id]);
+      if (earned) { R.style[earned.id] = true; R.styled = earned.line; }
       if (R.combo >= 3) { const f = G.centre($('#sprFire')); FX.word(f.x - 120, f.y + 90, R.combo >= 5 ? 'INFERNO' : 'FIRE', { size: 54, fill: 0xff7a45 }); }
     } else { R.combo = 0; setFire(); }
     if (res && res.newlyGot) setTimeout(() => toast(`${plain}: got! A star on the wall.`), 600);
@@ -407,10 +473,13 @@ window.SPRAY = {};
   }
 
   /* ---------- the round end: the game's own, then Run it back sprays again ---------- */
+  const muralFull = () => { const wall = weekWall(); return !!WEEK.cur && WEEK.cur.words.every(w => wall[w.plain]); };
   function finish() {
     stopTorch();
     if (SPRAY.kb) { SPRAY.kb.destroy(); SPRAY.kb = null; }
+    const dr = $('#sprDrips'); if (dr) dr.remove();
     G.roundEnd(R);
+    if (R.finished) setTimeout(() => toast('The mural’s finished! Go and see it on the wall.'), 900);
     const again = $('#again'); if (again) again.onclick = () => { AUDIO.play('whoosh'); startRound(); };
   }
 
@@ -429,7 +498,7 @@ window.SPRAY = {};
       const b = $('#nextBtn') || $('#go'); if (b && !b.disabled) { e.preventDefault(); b.click(); }
     }
   });
-  addEventListener('resize', () => { if (G.screen === 'spray') fitWord(); if (G.screen === 'sprwall') fitWall(); });
+  addEventListener('resize', () => { if (G.screen === 'spray') { fitWord(); placeDrips(); } if (G.screen === 'sprwall') fitWall(); });
 
   /* ---------- test hooks ---------- */
   function solve() {
@@ -450,8 +519,11 @@ window.SPRAY = {};
     'Pick the stencils in order and spray the word.', 'Spray the missing letters.', 'Hear it. Type it. Spray it.', 'Next stencil.', 'Type the word first.', 'Type the missing letters first.', 'more letters to go, then spray.',
     'That stencil’s wrong, and it’s dripping. Wipe it with the rag.', 'It’s dripping. Wipe it with the rag, then spray the right letters.', 'Wipe the drips first: the rag, or Backspace.', 'Clean. Pick the right stencil.', 'Clean. Type the missing letters and spray.',
     'Not all there yet. Type the missing letters and spray again.', 'Caught by the torch! Start the word again.', 'Caught again. Here’s the word, sprayed right.', 'Torch speed', 'Slower: more time for each word', 'As built', 'Quicker: less time', 'Spray It: the guard’s torch', 'The torch is a timer. Slower gives him longer to spray each word. Caught twice, and the word is shown.', 'Dripping again. Here’s the word, sprayed right.', 'Tagged, first go.', 'Tagged.', 'Here it is, sprayed right:', 'Next word', 'Finish', 'got! A star on the wall.', 'First goes in a row',
-    'Spray It: Spray the week’s words.', 'FIRE', 'INFERNO'];
-  Object.assign(SPRAY, { open, startRound, solve, miss, wipe, caught, LINES });
+    'Spray It: Spray the week’s words.', 'FIRE', 'INFERNO',
+    // V2 (brief 23): the mural, the style
+    'The week’s mural', 'words on the mural. A star means got.', 'Nothing on the mural yet. Spray your first word.', 'The mural’s finished, and', 'is up there. A star means got.',
+    'A word still to spray', 'painted on the wall', 'Two in a row: new paint.', 'Three in a row: an outline.', 'Four in a row: drips.', 'The mural’s finished! Go and see it on the wall.'];
+  Object.assign(SPRAY, { open, startRound, solve, miss, wipe, caught, LINES, mural, muralFull });
   Object.defineProperty(SPRAY, 'W', { get: () => W });
 
   // ?spray opens it from the home, for testing (?spray=play goes straight into a round)

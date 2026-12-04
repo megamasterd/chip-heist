@@ -90,7 +90,7 @@
   }).join('')}</div><p class="note">Worked out from the times of his answers, so roughly.</p></section>
   <section class="ppanel pweeks"><h3>Every week</h3>
   <table><thead><tr><th>Week</th><th>Got</th><th>Boss</th><th>Days</th><th>Time</th></tr></thead><tbody>
-  ${L.map(x => { const p = weekPlay(x); return `<tr data-w="${esc(x.id)}"${x.id === s.id ? ' class="on"' : ''}><td><button class="pwk" data-w="${esc(x.id)}">${esc(x.title)}</button>${x.latest ? ' <span class="soft">this week</span>' : ''}</td><td><span class="pbar" aria-hidden="true"><i style="width:${Math.round(x.got / Math.max(1, x.total) * 100)}%"></i></span>${x.got} of ${x.total}</td><td>${x.boss ? `Beaten ${esc(day(x.boss))}` : `<span class="soft">Opens at ${x.need}</span>`}</td><td>${p.days}</td><td>${esc(about(p.minutes)) || '<span class="soft">None</span>'}</td></tr>`; }).join('')}
+  ${L.map(x => { const p = weekPlay(x); return `<tr data-w="${esc(x.id)}"${x.id === s.id ? ' class="on"' : ''}><td><button class="pwk" data-w="${esc(x.id)}">${esc(x.title)}</button>${x.latest ? ' <span class="soft">this week</span>' : ''}</td><td><span class="pbar" aria-hidden="true"><i style="width:${Math.round(x.got / Math.max(1, x.total) * 100)}%"></i></span>${x.got} of ${x.total}</td><td>${x.boss ? `Beaten ${esc(day(x.boss))}` : `<span class="soft">Opens at ${x.need} loaded</span>`}</td><td>${p.days}</td><td>${esc(about(p.minutes)) || '<span class="soft">None</span>'}</td></tr>`; }).join('')}
   </tbody></table>
   <p class="note">${L.length > 1 ? 'Tap a week to see it at the top. ' : ''}Every week together: ${every.stuck} stuck, ${every.wob} wobbling, ${every.yet} not yet.</p></section>
   <section class="ppanel ptrip"><h3>Keeps tripping him</h3>

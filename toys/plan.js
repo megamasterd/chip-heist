@@ -8,7 +8,9 @@
    This week's school words are the places and things in the scene; each one shows in chunks, is spoken,
    and is drawn when he uses it.
    Words stay web text (Lexend). Phaser draws the world's moving parts, with Matter physics for the crashes.
-   Everything it saves stays on this device: chips, and every plan in gullyLog (game "plan"). */
+   Everything it saves stays on this device: chips, and every plan in gullyLog (game "plan").
+   Go goes big (board 23-21, Rory 3 Dec): on Go the job, the chips, the dots and the tiles slide away and the scene grows
+   to nearly fill the screen, sharp, with his sentence as one caption under it, each part lit as it's read and acted. */
 (function () {
   'use strict';
   const PW = window.PLAN_W, D = PW.D, TILE = PW.TILE, TOPIC = PW.TOPIC;
@@ -31,10 +33,141 @@
   /* ================================================================ fit the iPad-landscape layout to any screen */
   let FIT = 1;
   function fit() {
-    const s = Math.min(innerWidth / DW, innerHeight / DH);
+    const H = BIG.on ? BIG.H : DH;   // going big, the page takes the screen's own shape (taller, held upright)
+    const s = Math.min(innerWidth / DW, innerHeight / H);
     FIT = s;
-    $('#app').style.transform = `translate(${Math.round((innerWidth - DW * s) / 2)}px, ${Math.round((innerHeight - DH * s) / 2)}px) scale(${s})`;
+    const app = $('#app');
+    app.style.height = H + 'px';
+    app.style.transform = `translate(${Math.round((innerWidth - DW * s) / 2)}px, ${Math.round((innerHeight - H * s) / 2)}px) scale(${s})`;
   }
+  // a turn of the iPad (brief 17A sends one resize once the size has settled): fit again, and the big stage with it
+  function onResize() {
+    if (!BIG.on) { fit(); return; }
+    const g = bigGeom();
+    Object.assign(BIG, g, { oy: Math.round((g.H - DH) / 2) });
+    fit(); capFit();
+    if (BIG.hi) setRes(true);
+  }
+
+  /* ================================================================ Go goes big (board 23-21)
+     Rory, 3 Dec: "when we push the run button, I wonder if we could have some kind of animation that would go, and then
+     the whatever happens almost goes full screen". On Go the job band, the chips, the dots and the tile tray slide away
+     and the scene grows to nearly fill the screen (held upright, more so: there is room above and below). It stays sharp:
+     the drawn world (#view: the sky, the town, the labels) is scaled as pictures, and the physics canvas is made again at
+     the bigger size, its pictures drawn sharp enough for it from the start (TEXRES). The camera keeps the action in the
+     middle; at rest, the crew. His sentence sits under the stage as one caption: each part lit as Gully reads it, then as
+     the crew act it out. The result plays big, then it all shrinks back and the result card shows, as before.
+     Calm mode and Reduce Motion: a plain cut to big and back, no zooming. */
+  const BIG = { on: false, hi: false, p: 0, dir: 0, t0: 0, dur: 500, H: DH, Z: 1, T: 0, oy: 0, CAPH: 0, gap: 0, fx: 590, ox: 0, zoom: 1, rest: 2290, cur: null, stage: 0, done: null };
+  const TEXRES = clamp(Math.min(2, window.devicePixelRatio || 1) * 1.7, 1, 3.4);
+  function bigGeom() {
+    const H = Math.max(DH, Math.round(DW * innerHeight / innerWidth));
+    const tall = H >= 1000;
+    const CAPH = tall ? 270 : 120, top = tall ? 120 : 0, gap = tall ? 24 : 0;
+    const BH = Math.min(tall ? 1008 : DH - CAPH, H - CAPH - top - gap - (tall ? 60 : 0));
+    return { H, Z: BH / SH, T: tall ? Math.max(top, Math.round((H - (BH + gap + CAPH)) / 2)) : 0, CAPH, gap };
+  }
+  // the canvas: the toy's own size, or (big) the stage's size on screen, so the world is drawn sharp at the big size
+  function setRes(hi) {
+    if (!game || !sc) return;
+    const cam = sc.cameras.main;
+    if (hi) {
+      const r2 = clamp(Math.min(2, window.devicePixelRatio || 1) * FIT, 1, 3), w = Math.round(DW * r2), h = Math.round(SH * BIG.Z * r2);
+      game.scale.resize(w, h); game.scale.setZoom(1 / (BIG.Z * r2));
+      cam.setSize(w, h).setZoom(BIG.Z * r2);
+      $('#fx').style.width = DW / BIG.Z + 'px';
+      BIG.hi = true;
+      document.body.classList.add('gobig-hi');
+    } else {
+      const w = Math.round(DW * R), h = Math.round(SH * R);
+      game.scale.resize(w, h); game.scale.setZoom(1 / R);
+      cam.setSize(w, h).setZoom(R);
+      Object.assign($('#fx').style, { left: '0px', width: '' });
+      BIG.hi = false;
+      document.body.classList.remove('gobig-hi');
+    }
+  }
+  function capBuild() {
+    const f = forms(toks);
+    $('#cap').innerHTML = toks.map((t, i) => `<span class="tok bt k-${TILE[t.id].kind}" data-t="${i}">${tileHTML(TILE[t.id], { cap: capOf(t), form: f[i] })}</span>`).join('');
+  }
+  function capFit() {
+    const c = $('#cap');
+    Object.assign(c.style, { top: BIG.T + SH * BIG.Z + BIG.gap + 'px', height: BIG.CAPH + 'px' });
+    shrinkToFit(c, '--pf', BIG.CAPH > 200 ? 54 : 40, 22);
+  }
+  // light these parts of his sentence (their places in it), and only these
+  function capLight(at) { document.querySelectorAll('#cap .tok').forEach((e, i) => e.classList.toggle('lit', at.includes(i))); }
+  function enterBig(restX) {
+    if (!sc) return;
+    const g = bigGeom();
+    Object.assign(BIG, g, { on: true, oy: Math.round((g.H - DH) / 2), rest: restX, cur: null, dir: 1, t0: performance.now(), dur: calm() ? 0 : 500 / TESTX });
+    BIG.fx = clamp(restX - SC.camX, 0, DW);
+    capBuild();
+    fit();
+    // the page is the screen's shape now: hold everything where it was (letterboxed) for the first frame
+    $('#scene').style.top = BIG.oy + 'px'; $('#desk').style.top = DH - 400 + BIG.oy + 'px';
+    $('#cap').hidden = false; capFit();
+    document.body.classList.add('gobig');
+    bigTick();
+  }
+  function exitBig() {
+    return new Promise(res => {
+      if (!BIG.on) { res(); return; }
+      setRes(false);
+      document.querySelectorAll('#cap .tok').forEach(e => e.classList.remove('lit'));
+      Object.assign(BIG, { dir: 0, t0: performance.now(), dur: calm() ? 0 : 500 / TESTX, done: res, cur: null });
+      document.body.classList.remove('gobig');
+      bigTick();
+    });
+  }
+  function bigDone() {
+    BIG.on = false; BIG.p = 0; BIG.zoom = 1; BIG.ox = 0;
+    Object.assign($('#scene').style, { top: '', height: '' });
+    $('#view').style.transform = ''; $('#desk').style.top = '';
+    const c = $('#cap'); c.hidden = true; c.innerHTML = '';
+    fit();
+    const d = BIG.done; BIG.done = null; if (d) d();
+  }
+  // every frame, while big (from tick): the stage's size and the camera's crop
+  function bigTick() {
+    if (!BIG.on || !sc) return;
+    const k = BIG.dur ? clamp((performance.now() - BIG.t0) / BIG.dur, 0, 1) : 1;
+    const e = k * k * (3 - 2 * k);
+    BIG.p = BIG.dir ? e : 1 - e;
+    const q = BIG.p, zoom = 1 + (BIG.Z - 1) * q, cw = DW / zoom;
+    // what to keep in the middle: what the camera follows, or the crew at rest
+    const want = SC.follow ? SC.follow.x - SC.camX : BIG.rest - SC.camX;
+    BIG.fx += (want - BIG.fx) * (calm() ? 1 : .08);
+    BIG.ox = clamp(BIG.fx - cw / 2, 0, DW - cw); BIG.zoom = zoom;
+    Object.assign($('#scene').style, { top: BIG.oy + (BIG.T - BIG.oy) * q + 'px', height: SH * zoom + 'px' });
+    $('#view').style.transform = `scale(${zoom}) translateX(${-BIG.ox}px)`;
+    if (BIG.hi) $('#fx').style.left = BIG.ox + 'px';
+    const c = $('#cap'); c.style.opacity = q; c.style.transform = `translateY(${(1 - q) * 60}px)`;
+    if (k >= 1 && BIG.dir && !BIG.hi) setRes(true);
+    if (k >= 1 && !BIG.dir) bigDone();
+  }
+  // the caption, as the crew act it out: the doer as a part starts, the doing word and the thing as it moves (the camera
+  // follows it), the place as it gets there; and if nothing moves for a moment, the doing word anyway
+  function bigClause(c) {
+    BIG.cur = c; BIG.stage = 0;
+    if (!BIG.on || !c || !c.at) return;
+    capLight([...c.at.join, ...c.at.subj]);
+    setTimeout(() => { if (BIG.cur === c && BIG.stage < 1) { BIG.stage = 1; capLight([...c.at.verb, ...c.at.how, ...c.at.obj]); } }, 900 / TESTX);
+  }
+  function bigFollow(e) {
+    const c = BIG.cur; if (!BIG.on || !c || !c.at || !e) return;
+    if (c.obj.includes(e.id)) { BIG.stage = Math.max(BIG.stage, 1); capLight([...c.at.verb, ...c.at.how, ...c.at.obj]); }
+    else if (c.subj.includes(e.id) && BIG.stage < 2) { BIG.stage = Math.max(BIG.stage, 1); capLight([...c.at.subj, ...c.at.verb, ...c.at.how]); }
+  }
+  function bigArrive(e) {
+    const c = BIG.cur; if (!BIG.on || !c || !c.at || !e || !c.at.place.length) return;
+    if (c.obj.includes(e.id) || c.subj.includes(e.id)) { BIG.stage = 2; capLight([...(c.at.obj.length ? c.at.obj : c.at.subj), ...c.at.place]); }
+  }
+  // the middle of what shows (the big stage's crop, or the whole view), in the world
+  const viewMid = () => SC.camX + (BIG.on ? BIG.ox + DW / BIG.zoom / 2 : DW / 2);
+  // a place across the view (0 to 1180), inside what shows: for words that pop up on the screen rather than on a thing
+  const vx = x => SC.camX + (BIG.on ? BIG.ox + x / BIG.zoom : x);
 
   /* ================================================================ voice E (the toy's own recordings) */
   const VDIR = 'toys/voice/E/';
@@ -218,6 +351,7 @@
     const out = { openers: [], clauses: [] };
     let k = 0;
     while (k < B.length && B[k].tile.kind === 'open') { out.openers.push(B[k].tile); k++; }   // "Suddenly, at midnight, ..."
+    out.openAt = []; for (let q = 0; q < k; q++) out.openAt.push(q);   // where the openers are (Go goes big's caption)
     if (out.openers.length > 2) return fail('opener-max', 2);
     for (let j = k; j < B.length; j++) if (B[j].tile.kind === 'open') return fail('opener-start', j);
     const nounList = (j, clauseStop) => {
@@ -243,31 +377,36 @@
     const verbLater = from => B.slice(from).some(t => t.tile.kind === 'verb');
     while (k < B.length) {
       const c = { join: null, subj: null, verb: null, obj: [], how: [], to: null, from: null, route: null };
+      // where each part is in his sentence, so the big stage's caption can light it as it's acted (Go goes big)
+      const at = c.at = { join: [], subj: [], verb: [], how: [], obj: [], place: [] };
+      const span = (a, b) => { const r = []; for (let q = a; q < b; q++) r.push(q); return r; };
       if (out.clauses.length) {
-        if (B[k].id === 'comma' && isJoin(B[k + 1])) k++;
+        if (B[k].id === 'comma' && isJoin(B[k + 1])) { at.join.push(k); k++; }
         if (!isJoin(B[k])) return fail(B[k].id === 'comma' ? 'comma-where' : 'order', k);
+        at.join.push(k);
         c.join = B[k].id === 'and' ? 'j-andthen' : B[k].id; k++;
         if (k >= B.length) return fail('no-verb', k);
       }
       const sl = nounList(k, false);
       if (sl.err) return sl.err;
-      if (sl.ids.length) { c.subj = sl.ids; k = sl.end; }
+      if (sl.ids.length) { c.subj = sl.ids; at.subj = span(k, sl.end); k = sl.end; }
       else if (!out.clauses.length) return fail('no-who', k);
       else if (c.join === 'j-because') return fail('because-who', k);
       else if (c.join === 'j-so') return fail('so-who', k);
       if (isNoun(B[k])) return fail('list-and', k);
       if (!B[k] || B[k].tile.kind !== 'verb') return fail(verbLater(k) ? 'order' : 'no-verb', k);
-      c.verb = B[k].tile; k++;
+      c.verb = B[k].tile; at.verb.push(k); k++;
       c.objAt = k;
       const ol = nounList(k, true);
       if (ol.err) return ol.err;
-      c.obj = ol.ids; k = ol.end;
+      c.obj = ol.ids; at.obj = span(k, ol.end); k = ol.end;
       if (!c.obj.length && ['throw', 'smash', 'carry', 'push'].includes(c.verb.act)) return fail('no-thing', k);
       while (k < B.length && (B[k].tile.kind === 'place' || B[k].tile.kind === 'how')) {
         const t = B[k].tile;
         // the doing word and the place have to go together in English: "drops ... into", never "drops ... to"
         if (t.kind === 'place' && (!(c.verb.preps || []).includes(t.prep) || (c.verb.not || []).includes(t.id))) return fail(c.verb.pair, k);
         if (t.kind === 'how' && t.only && !t.only.includes(c.verb.act)) return fail(t.pair, k);
+        (t.kind === 'how' ? at.how : at.place).push(k);
         if (t.kind === 'how') c.how.push(t);
         else if (t.from) { if (c.from) return fail('two-places', k); c.from = t; }
         else if (t.route) { if (c.route) return fail('two-places', k); c.route = t; }
@@ -303,11 +442,13 @@
   function buildPage() {
     $('#app').innerHTML = `
 <div id="scene">
+  <div id="view">
   <div id="sky">${PA.sky()}</div>
   <div id="worldwrap"><div id="world">${PA.world()}</div></div>
   <div id="fx" aria-hidden="true"></div>
   <div id="labelwrap"><div id="labels"></div></div>
   <div id="tint" aria-hidden="true"></div>
+  </div>
   <div id="topleft">
     <div id="jobbox"><div class="jobno" id="jobno"></div><div class="jobtitle" id="jobtitle"></div><button class="spk" id="jobhear" aria-label="Hear the job">${I.speaker}</button></div>
     <div id="sayline" hidden><span id="saytext"></span><button class="spk" id="sayhear" aria-label="Hear it again">${I.speaker}</button><span id="sayact"></span></div>
@@ -333,6 +474,7 @@
   </div>
   <div id="tip" hidden aria-hidden="true"><svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="20" fill="#ffd23f" stroke="#0b0710" stroke-width="3.5"/><path d="M30 23H14M21 15l-8 8 8 8" fill="none" stroke="#0b0710" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 </div>
+<div id="cap" role="group" aria-label="The plan" hidden></div>
 <div id="finale" hidden></div>`;
     $('#bank').addEventListener('click', e => { const b = e.target.closest('.bt'); if (b) addTile(b.dataset.id); });
     $('#tools').addEventListener('click', e => { const b = e.target.closest('.bt'); if (b) addTile(b.dataset.id); });
@@ -523,6 +665,8 @@
   const Mt = () => Phaser.Physics.Matter.Matter;
   let game = null, sc = null, R = 2;
   const SC = { ents: {}, made: [], pieces: [], timers: [], camX: 2000, camGoal: null, follow: null, water: null, emit: {}, terrain: [], hill: [], head: [], ice: null, dyn: new Set(), snow: null };
+  // Go goes big: when the camera starts to follow something, the caption lights the part of his sentence it acts out
+  (() => { let f = null; Object.defineProperty(SC, 'follow', { get: () => f, set: v => { f = v; bigFollow(v); }, enumerable: true, configurable: true }); })();
   const PLAY = { speed: 1, ice: false, night: false, fog: false, hot: false, fair: false };
   let RUN = { eroded: false, hillsFlat: false };
   const CAT = { ground: 1, hill: 2, ice: 4, thing: 8, debris: 16 };
@@ -576,8 +720,9 @@
       const img = new Image();
       img.onload = () => {
         if (sc.textures.exists(key)) sc.textures.remove(key);
-        const t = sc.textures.createCanvas(key, Math.ceil(w * R), Math.ceil(h * R));
-        t.context.drawImage(img, 0, 0, Math.ceil(w * R), Math.ceil(h * R));
+        // drawn sharp enough for the big stage (Go goes big); each picture is placed at its own size (setDisplaySize)
+        const t = sc.textures.createCanvas(key, Math.ceil(w * TEXRES), Math.ceil(h * TEXRES));
+        t.context.drawImage(img, 0, 0, Math.ceil(w * TEXRES), Math.ceil(h * TEXRES));
         t.refresh(); res();
       };
       img.onerror = () => res();
@@ -627,7 +772,7 @@
     const R0 = size * 1.5, pts = [];
     for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2 - Math.PI / 2, r = (i % 2 ? R0 * .6 : R0) * (1 + ((i * 7919) % 11 - 5) / 50); pts.push(new Phaser.Geom.Point(Math.cos(a) * r * 1.25, Math.sin(a) * r)); }
     g.fillStyle(fill, 1).fillPoints(pts, true); g.lineStyle(5, 0x0b0710, 1).strokePoints(pts, true, true);
-    const t = sc.add.text(0, 2, text, { fontFamily: '"Russo One", Lexend, sans-serif', fontSize: size + 'px', color: '#1d1526' }).setOrigin(.5);
+    const t = sc.add.text(0, 2, text, { fontFamily: '"Russo One", Lexend, sans-serif', fontSize: size + 'px', color: '#1d1526', resolution: TEXRES }).setOrigin(.5);
     c.add([g, t]);
     const done = () => { if (c.active) c.destroy(); };
     setTimeout(done, 1700);
@@ -840,10 +985,12 @@
     if (SC.follow) goal = SC.follow.x - DW * .5;
     if (goal != null) {
       goal = clamp(goal, 0, GEO.W - DW);
-      SC.camX += (goal - SC.camX) * (calm() ? 1 : .07);
+      SC.camX += (goal - SC.camX) * (calm() ? 1 : BIG.on ? .15 : .07);   // big, it keeps up, so the action stays in the middle
       if (Math.abs(goal - SC.camX) < .5) SC.camX = goal;
     }
-    sc.cameras.main.scrollX = SC.camX;
+    bigTick();
+    // the canvas, made at the big stage's size, covers only the crop that shows (Go goes big)
+    sc.cameras.main.scrollX = SC.camX + (BIG.hi ? BIG.ox : 0);
     const tf = `translate3d(${-SC.camX}px,0,0)`;
     if (!SC.wrap) SC.wrap = [$('#worldwrap'), $('#labelwrap')];
     SC.wrap[0].style.transform = tf; SC.wrap[1].style.transform = tf;
@@ -903,7 +1050,7 @@
 
   let RS = null;   // the result of this run
   const note = k => { if (RS && !RS.notes.includes(k)) RS.notes.push(k); };
-  const setAt = (e, where) => { if (RS && e) RS.at[e.id] = where; };
+  const setAt = (e, where) => { if (RS && e) RS.at[e.id] = where; bigArrive(e); };
 
   async function strain(doers, item) {
     sfx('stomp', { rate: 1.4, vol: .5 });
@@ -980,7 +1127,7 @@
     await path(item, 700, t => ({ x: x0 + 260 * t, y: y0 - (y0 + 120) * t, a: item.a + t * 12 }), 'Quad.In');
     item.img.setVisible(false);
     burst('sparks', 10, Math.min(x0 + 260, SC.camX + DW - 40), 20);
-    hit(SC.camX + 300, 90, 'WHOOSH!', 0x8ff7ff, 34);
+    hit(vx(300), 90, 'WHOOSH!', 0x8ff7ff, 34);
     setAt(item, 'sky'); note('far');
     await wait(500);
   }
@@ -1408,9 +1555,11 @@
     return out;
   }
   function readBack() {
-    const els = [...document.querySelectorAll('#plan .tok')];
+    // the plan row's tiles, and the big stage's caption (Go goes big): both light as Gully reads
+    const els = [...document.querySelectorAll('#plan .tok'), ...document.querySelectorAll('#cap .tok')];
+    const n = toks.length;
     const list = readList(toks);
-    return say(list, (n, it) => { els.forEach(e => e.classList.remove('reading')); if (it.tok != null && els[it.tok]) els[it.tok].classList.add('reading'); })
+    return say(list, (k, it) => { els.forEach(e => e.classList.remove('reading')); if (it.tok != null) [els[it.tok], els[n + it.tok]].forEach(e => e && e.classList.add('reading')); })
       .then(ok => { els.forEach(e => e.classList.remove('reading')); return ok; });
   }
 
@@ -1440,12 +1589,16 @@
     RS = { at: { chips: 'town', van: 'town', bin: 'town', atlas: 'town', statue: 'headland', ferry: 'sea', authority: 'sea' }, notes: [], hatOff: false, authorityGone: false, hillsFlat: false, eaten: false, soggy: false };
     SC.follow = null; SC.camGoal = START_CAM[j.scene] || 2000;
     SC.camX = SC.camGoal;
+    // Go goes big: the scene grows, starting on whoever does the first part (or the bin, where the crew are)
+    const first = SC.ents[(plan.clauses[0].subj || [])[0]] || SC.ents.bin;
+    enterBig(first ? first.x : SC.camX + 300);
     await readBack();
     PLAY.speed = PLAY.fast ? 1.6 : 1;
     const otp = plan.openers.flatMap(topicsIn);
     if (otp.length) showCard(otp[0], null, [], true);
+    if (BIG.on && plan.openAt.length) capLight(plan.openAt);   // "at midnight," lights as the night falls
     await wait(200);
-    if (PLAY.fast) { sfx('whoosh'); hit(SC.camX + 200, 120, 'SUDDENLY!', 0xffd23f, 30); await wait(500); }
+    if (PLAY.fast) { sfx('whoosh'); hit(vx(200), 120, 'SUDDENLY!', 0xffd23f, 30); await wait(500); }
     if (set.has('erosion')) await erode();
     const cl = plan.clauses.slice();
     for (let n = 1; n < cl.length; n++) if (cl[n].join === 'j-because') { const [b] = cl.splice(n, 1); cl.splice(n - 1, 0, b); }
@@ -1453,6 +1606,7 @@
     try {
       for (let n = 0; n < cl.length; n++) {
         if (n && cl[n].join === 'j-but' && !calm()) { sfx('cackle', { vol: .5 }); }
+        bigClause(cl[n]);
         const res = await Promise.race([runClause(cl[n]), timeout]);
         if (res === 'late') break;
       }
@@ -1483,6 +1637,13 @@
       fails[j.id] = (fails[j.id] || 0) + 1;
       sfx('lose', { vol: .6 });
     }
+    // the result plays big, then the stage shrinks back and the result card shows, as before (Go goes big)
+    if (BIG.on) {
+      BIG.cur = null; capLight([]);
+      if (okGoal) { document.querySelectorAll('#cap .tok').forEach(e => e.classList.add('done')); hit(viewMid(), 150, 'DONE!', 0xffd23f, 56); }
+      await wait(okGoal ? 1500 : 700);
+      await exitBig();
+    }
     const last = JOB === D.jobs.length - 1;
     const acts = okGoal
       ? `<button class="btn small" id="replay">${window.ART.I.again}<span>${esc(D.lines.replay)}</span></button><button class="btn yel small" id="next">${ICON.go}<span>${esc(last ? D.lines.finish : D.lines.next)}</span></button>`
@@ -1498,8 +1659,8 @@
   function setBank(on) { document.body.classList.toggle('playing', !on); }
   function burstConfetti() {
     if (!sc) return;
-    const x = SC.camX + DW / 2;
-    burst('sparks', 30, x, 120); burst('sparks', 20, x - 300, 160); burst('sparks', 20, x + 300, 160);
+    const x = viewMid(), d = BIG.on ? 300 / BIG.zoom : 300;   // the middle of what shows, big or not
+    burst('sparks', 30, x, 120); burst('sparks', 20, x - d, 160); burst('sparks', 20, x + d, 160);
   }
   function addChips(n) {
     ST.earn(n); // his pocket and his all-time total (the rank)
@@ -1542,11 +1703,12 @@
     const rows = D.jobs.map((j, i) => (runPlans[j.id] || won[j.id]) ? `<div class="fl"><span class="fn">${i + 1}</span><span class="ft">${esc(runPlans[j.id] || won[j.id])}</span></div>` : '').join('');
     el.innerHTML = `<div class="fin panel"><h2>${esc(D.lines[key])}</h2>${rows}
       <div class="fchips">${I.chip}<b>+${done * 5}</b><span>chips</span></div>
-      <div class="row"><button class="btn yel big" id="restart">${I.again}<span>${esc(D.lines['play-again'])}</span></button><a class="btn big" href="./"><span>Home</span></a></div></div>`;
+      <div class="row"><button class="btn yel big" id="restart">${I.again}<span>${esc(D.lines['play-again'])}</span></button><a class="btn big" href="./"><span>Home</span></a>${window.POWERS ? POWERS.endHTML('big') : ''}</div></div>`;
     el.hidden = false;
     sfx('rankup'); burstConfetti();
     say([L(key)]);
     $('#restart').onclick = () => { el.hidden = true; Object.keys(runPlans).forEach(k => delete runPlans[k]); loadJob(0); };
+    if (window.POWERS) POWERS.wireEnd(el); // Load out, with how many are ready: home and straight on to it (brief 24, 24-5 A)
   }
 
   /* ================================================================ start */
@@ -1558,7 +1720,7 @@
     document.body.classList.toggle('calm', S.motion === 'calm');
     buildPage();
     fit();
-    addEventListener('resize', fit);
+    addEventListener('resize', onResize);
     if (document.fonts && document.fonts.load) { try { await Promise.all([document.fonts.load('600 24px Lexend'), document.fonts.load('40px "Russo One"')]); } catch (e) { /* fine */ } }
     await bootScene();
     loadJob(0);

@@ -1,6 +1,9 @@
 /* The Imposter (brief 7): the refresh of Spot the Imposter, ruled by Rory on 2 Dec 2026.
    The pigeon from the Harbour Authority (this week's story) sneaks into the crew and swaps REAL words into the
    wrong places. No made-up misspelling ever appears: every word on screen is a real word, spelled right.
+   V2 (brief 23, 23-4, Rory 3 Dec: "Yes, in the first batch"): the swaps also come from the two sentences each of the
+   week's words already has, so a new week needs no hand-built cases; he always types the right word back; and only a
+   word typed right first go pays a chip (a pick can be guessed, so it pays nothing).
    A round is 6 cases, about 2 minutes, in three kinds:
      look    lookalikes in a sentence: the sentence decides. A wrong pick plays out (drawn where there's a scene).
      swap    a line of this week's story with one real word swapped in: find it, then put the right word back,
@@ -111,11 +114,51 @@ window.IMPOSTER = {};
   function swapCases() {
     return shuf((DATA.swaps || []).map(s => ({ kind: 'swap', id: `swap:${WK ? WK.id : ''}:${s.line}`, swap: s, text: storyLine(s.line) })).filter(c => c.text && findToken(c.text, c.swap.right) >= 0));
   }
+  // V2: a case from each of the week's sentences (words.js, two a word). Where a sentence has a word from the bank of
+  // lookalikes (a tier he's on or below, one he can type), the pigeon puts its lookalike in; everywhere else it swaps the
+  // sentence's own week word for another (the week's own lookalike first, else another of the week's words). The choice
+  // is fixed for a sentence, so a missed case comes back the same. Real words only.
+  const hashOf = s => [...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
+  function sentenceCases() {
+    if (!WK) return [];
+    const m = mem(), pairs = BANK().pairs;
+    const open = [1, 2, 3].find(t => pairs.some(p => p.tier === t && !pairGot(m, p.id))) || 3;
+    const bankWord = {};
+    pairs.filter(p => p.tier <= open).forEach(p => p.words.forEach(w => { bankWord[w] = p; }));
+    const plains = WK.words.map(w => w.plain), out = [];
+    WK.words.forEach(w => (w.s || []).forEach((text, n) => {
+      let right = '', wrong = '';
+      const toks = tokens(text), seen = new Set(toks.map(x => core(x).toLowerCase()));
+      // the word swapped in is never one already in the sentence (he couldn't tell which is the pigeon's), and it
+      // suits the "a" or "an" before it (a mismatch would give it away)
+      const fits = (x, at) => { const before = at > 0 ? core(toks[at - 1]).toLowerCase() : ''; return !seen.has(x) && (before === 'a' ? !/^[aeiou]/.test(x) : before === 'an' ? /^[aeiou]/.test(x) : true); };
+      for (let i = 0; i < toks.length && !right; i++) {
+        const lc = core(toks[i]).toLowerCase(), p = bankWord[lc];
+        if (!p || !/^[a-z]+$/.test(lc)) continue;
+        const mates = p.words.filter(x => x !== lc && fits(x, i));
+        if (mates.length) { right = lc; wrong = mates[hashOf(w.plain + n) % mates.length]; }
+      }
+      const at = findToken(text, w.plain);
+      if (!right && at >= 0) {
+        const look = (DATA.looks || []).find(p => p.words.includes(w.plain));
+        const mate = look && look.words.find(x => x !== w.plain && fits(x, at));
+        const others = plains.filter(x => x !== w.plain && fits(x, at));
+        right = w.plain;
+        wrong = mate || others[hashOf(w.plain + n) % Math.max(1, others.length)] || '';
+      }
+      // its keys: the real sentence (ws-, the week's own recording) and the line as the pigeon leaves it (recorded for
+      // every swap the week can make, tools/imposter_voice.py: it must work the cases out the same way)
+      if (right && wrong) out.push({ kind: 'swap', src: 'sent', id: `sent:${WK.id}:${slug(w.plain)}:${n}`, swap: { right, wrong }, text, word: w.plain,
+        key: `ws-${WK.id}-${slug(w.plain)}-${n}`, lineKey: `im-${WK.id}-sent-${slug(w.plain)}-${n}-${slug(right)}-${slug(wrong)}` });
+    }));
+    return out;
+  }
   function labelCase() { return DATA.labels ? { kind: 'labels', id: `labels:${WK ? WK.id : ''}`, lab: DATA.labels } : null; }
 
   function pickRound(only) {
     const m = mem();
-    const L = lookCases(), S = swapCases(), lab = labelCase();
+    const notGot = c => (c.src === 'sent' && weekWord(c.word) && !WEEK.isGot(WEEK.state(c.word))) ? 0 : 1;
+    const L = lookCases(), S = shuf([...swapCases(), ...sentenceCases()]).sort((a, b) => notGot(a) - notGot(b)), lab = labelCase();
     const all = [...L.week, ...L.bank, ...L.review, ...S, ...(lab ? [lab] : [])];
     const byId = id => all.find(c => c.id === id);
     const taken = new Set();
@@ -124,7 +167,7 @@ window.IMPOSTER = {};
     const missed = m.missed.map(byId).filter(Boolean);
     const nextLook = () => take(missed.filter(c => c.kind === 'look')) || take(L.week) || take(L.bank) || take(L.review);
     const nextSwap = () => take(missed.filter(c => c.kind === 'swap')) || take(S);
-    let plan = ['look', 'swap', 'look', 'swap', 'swap', lab ? 'labels' : 'swap'];
+    let plan = ['look', 'swap', 'swap', 'look', 'swap', lab ? 'labels' : 'swap'];
     if (only) plan = Array(only === 'labels' ? 1 : 6).fill(only);
     const out = [];
     plan.forEach(k => {
@@ -172,21 +215,22 @@ window.IMPOSTER = {};
   }
 
   // one case done: chips for a first go, the log, the ladder, then the next case
-  function done(c, word, first, tries, { rung = 0 } = {}) {
+  function done(c, word, first, tries, { rung = 0, typed = false } = {}) {
     if (!alive(R)) return;
     R.res[R.i] = !!first;
     R.log.push({ w: wordObj(word), first: !!first, tries, shown: !first && tries >= 2 });
     if (rung && weekWord(word)) WEEK.answer(word, rung, first, tries, 'imposter');
     else STORE.logAnswer('imposter', word, first, tries, 0, WK ? WK.id : '');
     noteCase(c.id, first);
-    if (first) {
-      R.combo++; setFire();
-      R.gained++; G.addChips(1);
+    if (first) { R.combo++; setFire(); }
+    if (first && typed) {
+      R.gained++; G.addChips(1); // V2: only a word typed right first go pays (a pick can be guessed)
       const pillEl = $('#chipPill'), from = $('#ib');
       if (pillEl && from) FX.flyChips(centreOf(from), centreOf(pillEl), 1, () => { G.bumpChips(1); AUDIO.chip(); });
       else G.bumpChips(1);
-      if (R.combo >= 3) { const p = centreOf($('#impFire')); FX.word(p.x - 120, p.y + 90, R.combo >= 5 ? 'INFERNO' : 'FIRE', { size: 54, fill: 0xff7a45 }); }
-    } else { R.combo = 0; setFire(); }
+    }
+    if (first && R.combo >= 3) { const p = centreOf($('#impFire')); FX.word(p.x - 120, p.y + 90, R.combo >= 5 ? 'INFERNO' : 'FIRE', { size: 54, fill: 0xff7a45 }); }
+    if (!first) { R.combo = 0; setFire(); }
     pips();
   }
   function nextButton(label = 'Next case') {
@@ -303,29 +347,24 @@ window.IMPOSTER = {};
     const out = /^[A-Z]/.test(c) ? cap(w) : w;
     return tok.replace(c, out);
   }
-  // he types it once he can: one of the week's words he has built (Fix it or above), or a bank pair he has got right
-  function canType(word) {
-    if (/[^a-z]/.test(word)) return false; // no apostrophe key on the keyboard
-    const w = weekWord(word);
-    if (w) return WEEK.state(word).rung >= 3;
-    const pp = pairOf(word);
-    return !!pp && pairSeen(mem(), pp.p.id);
-  }
   function caseSwap(c, opts = {}) {
     const s = c.swap, toks = tokens(c.text), at = findToken(c.text, s.right);
     const shownToks = toks.map((t, i) => i === at ? swapInto(t, s.wrong) : t);
-    const mode = opts.mode || (canType(s.right) ? 'type' : 'pick');
+    const sent = c.src === 'sent';
+    const mode = opts.mode || (/^[a-z]+$/.test(s.right) ? 'type' : 'pick'); // V2: always typed (no apostrophe key on the keyboard)
     let finds = 0, found = false, typed = '', fixTries = 0;
     $('#ib').innerHTML = `<div class="ip-case ip-swap">
   <div class="ip-head"><span class="caption" id="swapCap">The pigeon swapped one word. Find it.</span></div>
-  <div class="ip-file"><span class="ip-tab">From the story</span><span class="ip-peek file">${IMP_ART.pigeon(110)}</span>
+  <div class="ip-file"><span class="ip-tab">${sent ? 'From this week’s words' : 'From the story'}</span><span class="ip-peek file">${IMP_ART.pigeon(110)}</span>
     <p class="ip-line" id="line">${shownToks.map((t, i) => `<button class="ip-tw" data-i="${i}">${esc(t)}</button>`).join(' ')}</p></div>
   <div class="ip-row"><button class="btn yel" id="read">${I().speaker}<span>Read it to me</span></button><p class="say" id="say"></p></div>
   <div class="ip-fix" id="fix"></div>
   <div class="ip-spell" id="spell" hidden></div>
   <div class="ip-next" id="nextRow"></div>
 </div>`;
-    const lineKey = `im-${WK.id}-swap-${s.line}`, rightKey = `st-${WK.id}-${s.line}`;
+    // Read it to me reads the line as it stands, the pigeon's version, so he hears that it doesn't make sense (brief 7's
+    // ruling); the line as it should be only once he's found the swap. Nothing plays on its own.
+    const lineKey = sent ? c.lineKey : `im-${WK.id}-swap-${s.line}`, rightKey = sent ? c.key : `st-${WK.id}-${s.line}`;
     $('#read').onclick = () => AUDIO.line(found ? rightKey : lineKey, found ? c.text : shownToks.join(' '));
     AUDIO.preload([lineKey, rightKey]);
     const tw = () => $$('.ip-tw');
@@ -403,7 +442,7 @@ window.IMPOSTER = {};
       AUDIO.play('right'); const p = centreOf(b); FX.right(p.x, p.y);
       say(`${first ? 'Fixed. The pigeon is fuming.' : 'Fixed.'}${mode === 'type' ? ' ' + why(s.wrong).text : ''}`, 'ok');
       $('#swapCap').textContent = 'Fixed. Here’s the line as it should be.';
-      done(c, s.right, first, finds + fixTries + 1, { rung: mode === 'type' ? 3 : 0 });
+      done(c, s.right, first, finds + fixTries + 1, { rung: mode === 'type' ? 3 : 0, typed: mode === 'type' });
       notePair(pairOf(s.right) && pairOf(s.right).p.id, first);
       const here = R;
       await Promise.race([AUDIO.line(rightKey, c.text), sleep(9000)]);
@@ -543,6 +582,7 @@ window.IMPOSTER = {};
     BANK().pairs.forEach(p => { p.items.forEach(it => { out.push(it.s.replace('_', '')); out.push(it.s.replace('_', it.a)); }); Object.values(p.why).forEach(t => out.push(t)); out.push(...p.words); });
     (DATA.looks || []).forEach(p => { p.items.forEach(it => { out.push(it.s.replace('_', ''), it.s.replace('_', it.a)); Object.values(it.oops || {}).forEach(t => out.push(t)); }); Object.values(p.why).forEach(t => out.push(t)); out.push(...p.words); });
     (DATA.swaps || []).forEach(s => { const t = storyLine(s.line); const toks = tokens(t), at = findToken(t, s.right); out.push(t, toks.map((x, i) => i === at ? swapInto(x, s.wrong) : x).join(' ')); });
+    sentenceCases().forEach(c => { const toks = tokens(c.text), at = findToken(c.text, c.swap.right); out.push(c.text, toks.map((x, i) => i === at ? swapInto(x, c.swap.wrong) : x).join(' ')); });
     if (DATA.labels) DATA.labels.spots.forEach(sp => out.push(sp.w));
     if (WK) WK.words.forEach(w => out.push(w.mean));
     out.push(...LINES);
@@ -550,12 +590,12 @@ window.IMPOSTER = {};
   }
   // the game's own lines (kept here so the audit can read them)
   const LINES = ['The Imposter', 'Which word fits? The sentence decides.', 'Spot on. The pigeon is raging.', 'That’s the one.', 'Try another.', 'Try the other one.', 'It’s', 'Next case', 'Finish',
-    'The pigeon swapped one word. Find it.', 'From the story', 'Read it to me', 'That one fits. Read it again: one word doesn’t make sense.', 'Found it.', 'Here’s the swap.', 'Now type the word that fits.', 'Now put the right word back.',
+    'The pigeon swapped one word. Find it.', 'From the story', 'From this week’s words', 'Read it to me', 'That one fits. Read it again: one word doesn’t make sense.', 'Found it.', 'Here’s the swap.', 'Now type the word that fits.', 'Now put the right word back.',
     'That’s the pigeon’s word.', 'Not quite. Hear it, and try again.', 'Fixed. The pigeon is fuming.', 'Fixed.', 'Fixed. Here’s the line as it should be.', 'Here’s the line as it should be.', 'Fix!', 'Hear it',
     'The pigeon swapped two labels on the map. Swap them back.', 'Tap a label to hear it. Tap two to swap them.', 'Not those two. Read each label and look where it sits.', 'Swapped back. The map is right again.', 'Here they are, back where they belong.', 'Swapped back.',
     'Find the pigeon’s swaps. 6 cases.', 'Read the story first.', 'First goes in a row', 'FIRE', 'INFERNO'];
 
-  Object.assign(IMPOSTER, { start, ready, solve, miss, texts, pickRound, LINES });
+  Object.assign(IMPOSTER, { start, ready, solve, miss, texts, pickRound, sentenceCases, LINES });
   Object.defineProperty(IMPOSTER, 'cur', { get: cur }); // live, not copied once
 
   // ?imposter (or ?imposter=look|swap|labels) opens it straight from the home, for testing

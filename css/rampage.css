@@ -102,15 +102,15 @@ body.calm .hitw, .hitw.still { animation: hitfade 1s forwards; }
 .ck.crate .q { font-size: 44px; }
 .wflash .ladder { font-size: 24px; font-weight: 700; color: #2a6a3f; }
 /* the typing line and the big keyboard */
-.tybar { display: flex; align-items: center; gap: 16px; padding: 10px 20px; margin: 0 16px 10px; border: 4px solid var(--out); border-radius: 12px; background: rgba(16, 12, 22, .94); box-shadow: 5px 6px 0 var(--out); }
+.tybar { display: flex; align-items: center; gap: 16px; padding: 10px 20px; margin: 0 16px 10px; border: 4px solid var(--out); border-radius: 12px; background: #100c16; box-shadow: 5px 6px 0 var(--out); } /* solid under the letters (it was 94% see-through, before brief 24) */
 .tyline { flex: 1; min-height: 74px; display: flex; align-items: center; }
 .tyw { display: flex; gap: 6px; flex-wrap: wrap; }
 .tl { min-width: 46px; height: 66px; padding: 0 6px; display: grid; place-items: center; font-size: 44px; font-weight: 700; line-height: 1; color: var(--ink); border-radius: 8px; }
 .tl.tg { border: 4px dashed #5b4f78; }
 .tl.tt { border: 4px solid #3e3263; background: #2b2238; }
 .tl.next { border-color: var(--loot); }
-.tl.ok { border: 4px solid var(--ok); background: rgba(65, 224, 138, .18); }
-.tl.bad { border: 4px solid var(--miss); background: rgba(255, 122, 69, .25); }
+.tl.ok { border: 4px solid var(--ok); background: #19322b; } /* the old see-through green and orange, made solid on the bar */
+.tl.bad { border: 4px solid var(--miss); background: #4c2822; }
 .tyshow { font-size: 56px; font-weight: 700; }
 .tyshow .word .c:nth-child(even) { color: var(--loot); }
 .tyshow .tr { color: #c9a6ff; border: .06em solid #a77ad6; border-radius: .14em; padding: 0 .04em; }
@@ -227,3 +227,8 @@ body.calm .hitw, .hitw.still { animation: hitfade 1s forwards; }
 .wkboxes .sil svg.shadow { filter: brightness(0); }
 .wkboxes .box .q { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); font: 400 64px 'Russo One', Impact, sans-serif; color: #ffd23f; }
 @media (orientation: portrait) { .wkboxes { grid-template-columns: 1fr; } .wkboxes .box { min-height: 0; } }
+
+/* the Boss's moves (brief 24, 24-5 A): one for each loaded word, its power's icon; spent once fired */
+.bossplate .hp i.bmv { width: 42px; height: 42px; display: grid; place-items: center; padding: 3px; border-radius: 8px; background: #100c16; color: #3a4475; }
+.bossplate .hp i.bmv.on { background: #1f2a52; color: var(--loot); }
+.bossplate .hp i.bmv svg { width: 100%; height: 100%; }

@@ -1,0 +1,99 @@
+/* Load out for the Boss (brief 24, 24-5 A, as the mock mocks/loadout.html on main), in the shop-window home's noir (its
+   tokens: css/game.css ".home.noir, .grown, .lo"). The reading rules hold: Lexend, the game's spacing, nothing under
+   16 px, words on solid panels, nothing see-through. Calm mode and Reduce Motion: the clunk is a still frame. */
+.lo .bgnight { background: radial-gradient(ellipse at 30% 35%, #1f2a5c 0%, var(--night) 55%, var(--band) 100%); }
+.lo > .topbar { position: relative; }
+.lo-body { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: 250px 1fr; gap: 20px;
+  padding: 12px max(26px, env(safe-area-inset-right)) 12px max(26px, env(safe-area-inset-left)); }
+.lo-side { display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; min-height: 0; }
+.lo-side .bubble { font-size: calc(21px * var(--tb)); padding: 12px 16px; }
+.lo-g svg { width: 100%; height: auto; display: block; max-height: 260px; }
+.lo-main { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; }
+/* the rack */
+.lo-rack { padding: 12px 14px 14px; border: 5px solid var(--out); border-radius: 16px; background: repeating-linear-gradient(90deg, #1a2246 0 6px, var(--panel) 6px 40px);
+  box-shadow: 0 0 0 4px var(--teal), 8px 10px 0 4px var(--drop); }
+.lo-rh { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.lo-rh b { font-size: calc(24px * var(--tb)); }
+.lo-count { margin-left: auto; padding: 2px 12px; border: 3px solid var(--out); border-radius: 8px; background: var(--band); font-size: calc(19px * var(--tb)); font-weight: 700; white-space: nowrap; }
+.lo-slots { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+.lo-slot { position: relative; overflow: hidden; min-height: 100px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px 4px;
+  border: 4px dashed #3a4475; border-radius: 12px; background: var(--band); color: var(--ink); text-align: center; }
+.lo-slot .ic { width: 34px; height: 34px; flex: none; color: #3a4475; }
+.lo-slot .ic svg { width: 100%; height: 100%; }
+.lo-slot .dots { display: flex; gap: 5px; } .lo-slot .dots i { width: 10px; height: 10px; border-radius: 50%; background: #3a4475; }
+.lo-slot .word { display: flex; flex-wrap: wrap; justify-content: center; font-size: calc(16px * var(--tb)); font-weight: 700; line-height: 1.25; white-space: normal; }
+.lo-slot .pw { font-size: calc(16px * var(--tb)); font-weight: 600; color: var(--soft); line-height: 1.2; }
+.lo-slot.open, .lo-slot.power { cursor: pointer; }
+.lo-slot.loaded, .lo-slot.power { border: 4px solid var(--out); background: var(--panel2); box-shadow: 0 0 0 3px var(--teal); }
+.lo-slot.loaded .ic, .lo-slot.power .ic { color: var(--loot); }
+.lo-slot.gold { border: 4px solid var(--out); background: linear-gradient(#ffe36e, #ffc928); color: var(--dark); box-shadow: 0 0 0 3px var(--loot); }
+.lo-slot.gold .ic, .lo-slot.gold .pw { color: var(--dark); }
+.lo-slot.gold .word .c:nth-child(even) { color: #7a4a00; }
+.lo-slot.wait { border-color: #5a5f86; }
+.lo-slot.pick { border: 4px solid var(--loot); box-shadow: 0 0 0 3px var(--loot); }
+.lo-up, .lo-wait { display: block; padding: 2px 4px; border-radius: 6px; font-size: calc(16px * var(--tb)); font-weight: 700; line-height: 1.15; }
+.lo-up { background: var(--loot); color: var(--dark); }
+.lo-wait { background: var(--panel); color: var(--soft); border: 2px solid var(--out); }
+.lo .tr { border: .07em solid var(--pink); border-radius: .14em; padding: 0 .04em; }
+/* the clunk: the power drops into its slot (transform only) */
+.lo-slot.clunk .ic { animation: loClunk .5s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes loClunk { 0% { transform: translateY(-40px) scale(1.15); } 55% { transform: translateY(6px) scale(.97); } 75% { transform: translateY(-3px); } 100% { transform: none; } }
+body.calm .lo-slot.clunk .ic { animation: none; }
+@media (prefers-reduced-motion: reduce) { .lo-slot.clunk .ic { animation: none; } }
+/* what he types, and what it says */
+.lo-line { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px; border: 4px solid var(--out); border-radius: 14px; background: var(--panel); box-shadow: 6px 8px 0 var(--drop); }
+.lo-typed { display: flex; flex-wrap: wrap; gap: 6px; min-height: 50px; align-items: center; }
+.lo-typed span { min-width: calc(40px * var(--tt)); height: calc(48px * var(--tt)); line-height: 1; padding: 0 6px; display: grid; place-items: center; border-radius: 8px; border: 3px solid var(--out); background: var(--panel2); font-size: calc(32px * var(--tt)); font-weight: 600; }
+.lo-typed .lo-hint { min-width: 0; border: 0; background: none; font-size: calc(20px * var(--tb)); color: var(--soft); }
+.lo-msg { min-height: 1.4em; font-size: calc(20px * var(--tb)); font-weight: 600; color: var(--soft); line-height: 1.4; }
+.lo-msg b { color: var(--ink); }
+.lo-msg .word { font-size: calc(24px * var(--tb)); color: var(--ink); }
+.lo-go { display: block; color: var(--ink); }
+/* the big keyboard (brief 4's), as Spray It has it */
+.lo-kb { position: relative; }
+.lo .kb { display: flex; flex-direction: column; gap: 10px; padding: 12px max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: linear-gradient(#18203f, #0c1124); border-top: 4px solid var(--out); }
+.lo .kr { display: flex; gap: 10px; }
+.lo .k { flex: 1 1 0; height: 62px; display: grid; place-items: center; border: 4px solid var(--out); border-radius: 10px; background: linear-gradient(#2b3670 0 50%, #222b5c 50%); color: var(--ink); font-weight: 600; font-size: 40px; line-height: 1; box-shadow: 3px 4px 0 var(--drop); touch-action: pan-x pan-y; }
+.lo .k.kw { flex: 1.7 1 0; font-size: 24px; font-weight: 700; display: flex; gap: 8px; justify-content: center; align-items: center; }
+.lo .k.kw svg { width: 30px; height: 30px; }
+.lo .k.back svg { width: 38px; height: 32px; }
+.lo .k.hear { background: linear-gradient(#ffe36e 0 50%, #ffc928 50%); color: var(--dark); }
+.lo .k.fire { background: linear-gradient(#ff6e50 0 50%, #e5371e 50%); color: #fff4ec; font-size: 28px; }
+.lo .k.down { transform: translate(2px, 3px); box-shadow: 1px 1px 0 var(--drop); }
+.lo .kb.off .k { background: #1a2041; color: #8a86ab; }
+/* the iPad upright: the rack 5 across (three rows of the week's 14), Gully's line above it */
+@media (max-aspect-ratio: 1/1) {
+  .lo-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .lo-side { flex-direction: row; align-items: flex-end; }
+  .lo-side .bubble { flex: 1; }
+  .lo-g { width: 130px; flex: none; }
+  .lo-g svg { max-height: 150px; }
+  .lo-slots { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+body.bigtext .lo-slots { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-aspect-ratio: 1/1) { body.bigtext .lo-slots { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* the home: Load out in the Boss's row, above Fight (the end-of-game button's style is in css/game.css: Rampage and Plan
+   the heist have it too). Yellow whether the Boss is asleep or awake: it's how he wakes it. */
+.step.boss-step { cursor: pointer; }
+.step .gos { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+.step .gos .go { justify-content: center; }
+/* two buttons in the row, no taller than the other steps: the shop window held sideways has no height to spare */
+.home.shopfront .board .step .gos .go, .home.shopfront .board .step.next .gos .go { padding: 2px 8px; font-size: 17px; }
+.home.shopfront .board .step.boss-step { gap: 8px; } /* room for "Boss of the week" on one line beside the two buttons */
+.home.shopfront .board .step .gos .go svg { width: 22px; height: 22px; }
+.step .gos .go.lo, .step.locked .gos .go.lo, .step.next .gos .go.lo,
+.home.shopfront .board .step .gos .go.lo, .home.shopfront .board .step.next .gos .go.lo { background: linear-gradient(#ffe36e 0 50%, #ffc928 50%); color: var(--dark); white-space: nowrap; }
+.home.shopfront .board .step.next .gos .go.lo { padding: 5px 12px; font-size: 21px; }
+.step .gos .go.lo.off, .step.locked .gos .go.lo.off { background: #2b2238; color: #8e85a3; }
+/* the ready count sits on the button's corner, so the button is no wider than its words */
+.step .gos .go.lo { position: relative; }
+/* how many are ready, on the button's top corner, lifted clear of its words (lower down it covered the t of "out") */
+.step .gos .go.lo i { position: absolute; top: -20px; right: -9px; min-width: 26px; padding: 0 5px; border: 3px solid var(--out); border-radius: 10px; background: var(--dark); color: var(--loot); font-size: 16px; font-style: normal; font-weight: 800; line-height: 1.1; text-align: center; }
+/* the biggest text, held sideways: the Boss's line keeps to two lines ("Load 10 to wake Grumblor."); the count is on Load out */
+@media (min-aspect-ratio: 1/1) { body.bigtext .home.shopfront .board .step .lo-n { display: none; } }
+@media (min-aspect-ratio: 1/1) { body.bigtext .home.shopfront .board .step .gos .go.lo i { display: none; } }
+/* a step is never squeezed shorter than what's in it: the rows still share the board evenly where they fit, and one that
+   needs more (the Boss's row with Load out in it at the biggest text; today's story row spilled there too, before brief
+   24) takes it from the others */
+body .home.shopfront .board .path .step { min-height: auto; } /* beats the min-heights set for the biggest text */

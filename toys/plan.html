@@ -150,6 +150,23 @@ body.playing #bank, body.playing #tools { filter: saturate(.3) brightness(.65); 
 }
 @keyframes poke { 50% { transform: translateX(9px); } }
 @keyframes glow { 50% { box-shadow: 0 0 0 9px rgba(255, 210, 63, .5), 3px 4px 0 var(--out); } }
+/* Go goes big (board 23-21): the drawn world sits in #view, which plan.js scales and moves to fill the big stage; the
+   job, the chips, the dots and the tiles slide away and back; his sentence is the caption under the stage. */
+#view { position: absolute; left: 0; top: 0; width: 1180px; height: 420px; transform-origin: 0 0; }
+#desk, #topleft, #hud { transition: transform .45s ease, opacity .45s ease, visibility 0s; }
+/* once slid away they are hidden, not just see-through, so nothing reads them and the reading audit doesn't count them */
+body.gobig #desk, body.gobig #topleft, body.gobig #hud { visibility: hidden; pointer-events: none; transition: transform .45s ease, opacity .45s ease, visibility 0s linear .45s; }
+body.gobig #desk { transform: translateY(460px); opacity: 0; }
+body.gobig #topleft, body.gobig #hud { transform: translateY(-160px); opacity: 0; }
+body.gobig-hi #worldwrap, body.gobig-hi #labelwrap { will-change: auto; }   /* drawn again at the big size, so it stays sharp */
+body.gobig #card { visibility: hidden; }   /* the big stage stays clear: the caption shows the word in chunks; the card shows after */
+#cap { position: absolute; left: 0; width: 1180px; z-index: 8; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 10px 12px; padding: 8px 20px; background: var(--panel); border-top: 5px solid var(--out); }
+#cap[hidden] { display: none; }
+#cap .tok { box-shadow: 3px 4px 0 var(--out); }
+#cap .tok.lit, #cap .tok.reading { background: var(--loot) !important; }
+#cap .tok.done { background: #b8f5cf !important; }
+body.calm #desk, body.calm #topleft, body.calm #hud { transition: none !important; }   /* a plain cut */
+@media (prefers-reduced-motion: reduce) { #desk, #topleft, #hud { transition: none !important; } }
 </style>
 </head>
 <body>
@@ -166,6 +183,7 @@ body.playing #bank, body.playing #tools { filter: saturate(.3) brightness(.65); 
 <script src="js/nav.js"></script>
 <script src="toys/plan-words.js"></script>
 <script src="toys/plan-art.js"></script>
+<script src="js/powers.js"></script>
 <script src="toys/plan.js"></script>
 <script src="js/desk.js"></script>
 <script>PLAN.start();</script>

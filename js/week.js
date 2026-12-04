@@ -13,6 +13,13 @@
 (function () {
   const RUNGS = ['', 'Meet it', 'Build it', 'Fix it', 'Spell it whole', 'Use it'];
   const TOP = 4; // the highest rung the game asks for now; 5 comes with Plan the heist
+  /* How a word climbs (brief 24, question 24-1; his answer is this one line).
+       'two'    two right-first-go answers on a rung move it up, a rung a turn: the ladder as it was (24-1 C)
+       'one'    one right first go moves it up, a rung a turn (24-1 B)
+       'climb'  one right first go moves it up, and in Rampage the word keeps climbing in the same turn: built right, it
+                goes straight on to Fix it, then Spell it whole; a miss ends the climb (24-1 A) */
+  const CLIMB = 'climb'; // 24-1 A, "It keeps climbing in the same turn" (Rory, 3 Dec 2026, 19:52)
+  const NEED = CLIMB === 'two' ? 2 : 1;
   /* Brief 9 (past weeks): every week keeps its own ladder, for good. WEEK.cur is the week on screen: this week, or a
      past week while he visits one (WEEK.go(id); WEEK.go() comes back). WEEK.latest is always this week. A got word
      comes back for a whole-word go after 1, 2, 4 and 8 weeks (then every 8); a slip makes it wobble, back the next day
@@ -202,6 +209,7 @@
     return order.map(id => {
       const w = all[id] || {}, s = seen[id] || {};
       return { id, title: weeks[id].title, weekOf: weeks[id].weekOf, light: weeks[id].light, total: weeks[id].words.length, got: gotOf(id), need: needOf(id), boss: w.boss || '', story: w.story || '',
+        loaded: weeks[id].words.filter(x => isLoaded(state(x.plain, id))).length, // the Boss wakes at `need` loaded (brief 24)
         start: w.start || s.first || w.story || '', last: [s.last || '', w.story || '', w.boss || ''].sort().pop(), latest: weeks[id] === latest };
     });
   }
@@ -275,8 +283,9 @@
     write(all);
     return first;
   }
-  // one answer on a rung: move up after two first-go answers, down one after a miss; spelled whole right = a day
-  function answer(word, rung, first, tries, game = 'rampage', id = cur && cur.id) {
+  // one answer on a rung: move up after two first-go answers (NEED: one, if 24-1 says so), down one after a miss;
+  // spelled whole right = a day
+  function answer(word, rung, first, tries, game = 'rampage', id = cur && cur.id, { keep = false } = {}) {
     STORE.logAnswer(game, word, first, tries, rung, id);
     STORE.stamp();
     const st = state(word, id);
@@ -286,11 +295,14 @@
       if (rung >= TOP && !st.days.includes(today())) st.days = [...st.days, today()];
       if (rung === st.rung) {
         st.streak++;
-        if (st.streak >= 2 && st.rung < TOP) { st.rung++; st.streak = 0; }
+        if (st.streak >= NEED && st.rung < TOP) { st.rung++; st.streak = 0; }
       }
+      // spelled whole right, first go, wherever he was asked it whole (Load out, the Boss, a comeback): the word goes up
+      // to Spell it whole, so no game asks him to build a word he has just spelled whole (brief 24)
+      if (rung >= TOP && st.rung < TOP) { st.rung = TOP; st.streak = 0; }
     } else {
       st.streak = 0;
-      if (rung === st.rung && st.rung > 2) st.rung--;
+      if (rung === st.rung && st.rung > 2 && !keep) st.rung--; // keep: a miss partway through a climb (24-1 A) keeps the rung reached
     }
     // the comeback schedule (brief 9): got stays got; a whole-word go on a got word sets its next comeback
     if (rung >= TOP && game !== 'imposter' && isGot(st)) {
@@ -310,8 +322,12 @@
   }
   const words = () => (cur ? cur.words : []);
   const gotCount = () => words().filter(x => isGot(state(x.plain))).length;
+  // loaded (brief 24, 24-3 A and 24-5): spelled whole right at least once, on any day, in any game. The Boss wakes at
+  // about 10 of 14 loaded (it was 10 got, which takes two days a word)
+  const isLoaded = st => (st.days || []).length >= 1;
+  const loadedCount = () => words().filter(x => isLoaded(state(x.plain))).length;
   const need = () => Math.min(words().length, Math.ceil(words().length * 10 / 14));
-  const bossOpen = () => gotCount() >= need();
+  const bossOpen = () => loadedCount() >= need();
   const bossBeaten = () => !!wk().w.boss;
   function beatBoss() { const { all, w } = wk(); if (!w.boss) w.boss = today(); write(all); } // the first win's day stays (a replay can't move it)
   const storyDone = () => !!wk().w.story || !!(cur && cur.light); // a catch-up week has no story to wait on (brief 16, 16-9)
@@ -341,9 +357,17 @@
   // and, in this week's Rampage, comeback slots for old words (brief 9: comebackPicks below)
   function pickRound(n = 8, { comebacks = false } = {}) {
     const list = words().map(x => ({ w: x, st: state(x.plain), week: cur.id }));
-    const notGot = shuf(list.filter(o => !isGot(o.st))).sort((a, b) => a.st.rung - b.st.rung);
+    // a word spelled whole today waits for tomorrow (brief 24, 24-4 A): a second whole spelling the same day can't make
+    // it got, so the round asks his other words first; if nothing else is left, it's asked anyway
+    const t = today(), waits = o => !isGot(o.st) && (o.st.days || []).includes(t);
+    const notGot = shuf(list.filter(o => !isGot(o.st) && !waits(o))).sort((a, b) => a.st.rung - b.st.rung);
     const got = shuf(list.filter(o => isGot(o.st)));
-    const base = m => notGot.slice(0, m - (got.length ? 1 : 0)).concat(got.slice(0, Math.max(1, m - notGot.length))).slice(0, m);
+    const later = shuf(list.filter(waits));
+    const base = m => {
+      const a = notGot.slice(0, m - (got.length ? 1 : 0)).concat(got.slice(0, Math.max(1, m - notGot.length))).slice(0, m);
+      for (const o of later) if (a.length < m) a.push(o);
+      return a;
+    };
     // comeback slots: Rampage on this week only, once there's an older week; one slot, two once the Boss is beaten
     const k = comebacks && cur === latest && order.length > 1 ? (bossBeaten() ? 2 : 1) : 0;
     let out = base(n);
@@ -355,7 +379,42 @@
     return shuf(out).map(o => ({ w: o.w, rung: o.back && isGot(o.st) ? TOP : Math.min(TOP, Math.max(2, o.st.rung)), week: o.week, back: !!o.back }));
   }
 
-  window.WEEK = { ready, get cur() { return cur; }, weeks, today, RUNGS, TOP, state, answer, storyRead, storyDone, caught, catchWord, jarPaid, payJar, payQuiz, gotCount, need, bossOpen, bossBeaten, beatBoss, pickRound, isGot, parseW };
+  /* ---------- Load out for the Boss (brief 24, 24-5 A, Rory 3 Dec 2026, "Yes, as the mock") ----------
+     Gully's gear rack: a slot for each of the week's words. A slot is read from what's already saved, nothing new:
+       gold    got (spelled whole right on two days)
+       power   loaded on an earlier day: spell it whole again today and it's got ("Power up")
+       loaded  spelled whole today: power it up on another day
+       open    not loaded yet: hear it, type it whole
+       wait    missed in Load out: it waits until Rampage (or Spray It) has it at Fix it, and never twice in a day
+     "Tried today" and "missed" come from the log's Load out entries (game 'loadout'), stamped on the device's clock. */
+  const realDay = () => ymd(new Date());
+  function loadout(id = cur && cur.id) {
+    const wkx = weeks[id]; if (!wkx) return { slots: [], ready: 0, loaded: 0, need: 0 };
+    const t = today(), d0 = realDay(), tried = new Set(), missed = new Set();
+    for (const e of (STORE.readLog ? STORE.readLog() : [])) {
+      if (!e || e[1] !== 'loadout' || e[6] !== id) continue;
+      if (String(e[0]).slice(0, 10) === d0) tried.add(e[2]);
+      if (!e[3]) missed.add(e[2]);
+    }
+    const slots = wkx.words.map(w => {
+      const st = state(w.plain, id);
+      const kind = isGot(st) ? 'gold'
+        : isLoaded(st) ? (st.days.includes(t) || tried.has(w.plain) ? 'loaded' : 'power')
+          : tried.has(w.plain) || (missed.has(w.plain) && st.rung < 3) ? 'wait' : 'open';
+      return { w, st, kind, today: tried.has(w.plain) };
+    });
+    return { slots, ready: slots.filter(s => s.kind === 'open' || s.kind === 'power').length, loaded: slots.filter(s => s.kind !== 'open' && s.kind !== 'wait').length, need: needOf(id) };
+  }
+  // one go at a slot: right first go loads it (or powers it up) as any whole spelling does; a miss is logged and
+  // changes nothing on the ladder (a miss costs nothing)
+  function loadoutGo(word, right, id = cur && cur.id) {
+    if (right) return answer(word, TOP, true, 1, 'loadout', id);
+    STORE.logAnswer('loadout', word, false, 1, TOP, id);
+    STORE.stamp();
+    return null;
+  }
+
+  window.WEEK = { ready, get cur() { return cur; }, weeks, today, RUNGS, TOP, CLIMB, NEED, state, answer, storyRead, storyDone, caught, catchWord, jarPaid, payJar, payQuiz, gotCount, loadedCount, isLoaded, need, bossOpen, bossBeaten, beatBoss, pickRound, isGot, parseW, loadout, loadoutGo };
 })();
 // brief 9's part of WEEK, added here so the export line above stays as other briefs extend it
 Object.defineProperties(window.WEEK, Object.getOwnPropertyDescriptors(window.GCH_WEEK_MORE));

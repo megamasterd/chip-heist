@@ -587,7 +587,7 @@ body.bigtext .side .gullyart, body.bigtext .side .bubble .tail { display: none; 
    Moving layers: transform and opacity only, no canvas, no per-frame code. Calm mode and Reduce Motion: nothing travels
    (no gull, no peeks, no rain falling, no flicker, the rays still); the twinkle and the moon's glow go at half speed and the
    windows still change, as brief 11 ruled. The grown-ups' corner wears the same tokens (brief 21, css/progress.css). */
-.home.noir, .grown { --night: #0c1124; --panel: #18203f; --panel2: #1f2a52; --dusk: #2b2160; --band: #070a16; --pink: #ff3d9a; --pink-hi: #ff9ccf;
+.home.noir, .grown, .lo { --night: #0c1124; --panel: #18203f; --panel2: #1f2a52; --dusk: #2b2160; --band: #070a16; --pink: #ff3d9a; --pink-hi: #ff9ccf;
   --teal: #2fe3d3; --teal-hi: #c4fff8; --sodium: #ffb347; --shade: #3b3a7a; --drop: #05070f; --line: #2c3566; }
 .home.noir .bgnight { background: linear-gradient(to top, rgba(122, 36, 132, .4), rgba(43, 33, 96, .22) 34%, rgba(12, 17, 36, 0) 58%), radial-gradient(ellipse at 26% 40%, #1f2a5c 0%, var(--night) 55%, var(--band) 100%); }
 .home.noir .logo { position: relative; align-self: flex-start; }
@@ -777,6 +777,10 @@ body.bigtext .home.shopfront .board .wkhead > b { font-size: calc(24px * var(--t
   .home.shopfront .alley::before { right: 0; border-right: 0; }
   .home.shopfront .bubble { position: absolute; left: calc(var(--gw) + 92px); right: auto; bottom: 46px; margin: 0; max-width: min(300px, calc(100% - var(--gw) - 116px)); }
   .home.shopfront .bubble .tail { display: block; left: -30px; bottom: 18px; transform: rotate(90deg); }
+  /* upright the bubble is narrow and grows upward from above Gully: at the biggest text a long line ran up under the top
+     row (the rank chip covered its first line), so here it grows as the game's tiles do (--tt, up to 1.2), never under
+     16px (3 Dec 2026) */
+  .home.shopfront .bubble { font-size: calc(26px * var(--tt)); }
   .home.shopfront .lamp { right: auto; left: calc(var(--gw) + 120px); top: 2px; }
   .home.shopfront .sign { left: auto; right: max(14px, env(safe-area-inset-right)); top: 28px; }
   /* the shop side starts under the alley (460px down): the top row and the title are placed from there, up over the sky */
@@ -795,3 +799,6 @@ body.bigtext .home.shopfront .board .wkhead > b { font-size: calc(24px * var(--t
 }
 @keyframes atFlickT { 0%, 100% { fill-opacity: 1; stroke-opacity: 1; } 71% { fill-opacity: .12; stroke-opacity: .12; } 72% { fill-opacity: 1; stroke-opacity: 1; } 74% { fill-opacity: .2; stroke-opacity: .2; } 76% { fill-opacity: 1; stroke-opacity: 1; } }
 @media (prefers-reduced-motion: no-preference) { body:not(.calm) .home .flickt { animation: atFlickT 7s steps(1) infinite; } }
+
+/* the end of every game: Load out, with how many slots are ready (brief 24, 24-5 A; js/powers.js) */
+.lo-end small { margin-left: 6px; padding: 2px 10px; border-radius: 8px; background: var(--dark); color: var(--loot); font-size: calc(20px * var(--tb)); font-weight: 700; }

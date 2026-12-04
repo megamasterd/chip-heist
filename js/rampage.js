@@ -994,7 +994,7 @@
       if (R.word && R.queue.length > 1 && R.queue[0].w.plain === R.word.plain) R.queue.push(R.queue.shift());
     }
     R.item = R.queue.shift();
-    R.word = R.item.w; R.rung = R.item.rung;
+    R.word = R.item.w; R.rung = R.item.rung; R.climbed = false;
     R.filled = 0; R.wrong = 0; R.busy = false; R.sinceNeed = 2; R.needAt = now();
     clearTiles();
     drawSlots();
@@ -1018,8 +1018,22 @@
     R.busy = true;
     const first = right && (rung === 2 ? R.wrong === 0 : T.tries <= 1);
     const tries = rung === 2 ? R.wrong + 1 : T.tries;
-    const res = WEEK.answer(w.plain, rung, first, tries, MIX ? 'mix' : 'rampage', R.item.week);
+    const res = WEEK.answer(w.plain, rung, first, tries, MIX ? 'mix' : 'rampage', R.item.week, { keep: !!R.climbed }); // a miss mid-climb keeps the rung
     R.done.push({ w, rung, right, first, res });
+    // brief 24, 24-1 A (WEEK.CLIMB 'climb'; off until he answers): built or fixed right first go, the word goes straight on
+    // to its next rung in the same turn, with no more smashing: the chunks he caught stay with the tricky bit blank (Fix
+    // it), then the word hides and he types it whole (Spell it whole). The step's chips come now; the power comes at the
+    // end of the climb. A miss ends the climb as any miss ends a word.
+    if (WEEK.CLIMB === 'climb' && first && res.up && !BOSS && res.rung > rung && res.rung <= WEEK.TOP) {
+      addChips((rung + 1) * 2); refuel(); R.firsts++; R.combo++;
+      AUDIO.play('combo', { vol: .7 });
+      R.rung = res.rung; R.item.rung = res.rung; R.climbed = true;
+      R.filled = res.rung >= WEEK.TOP ? 1 : w.syl.length; R.wrong = 0;
+      drawSlots(); drawCombo();
+      say(`Up a rung: ${WEEK.RUNGS[res.rung]}. Keep going!`);
+      setTimeout(() => { if (R.on) { R.busy = false; openTyper(res.rung >= WEEK.TOP ? 'whole' : 'fix'); } }, 700);
+      return;
+    }
     // a word is the haul: chips for the word, energy refilled, its power move, and the next street.
     // Right first time is FIRE and double chips, and builds the combo; after a slip it's the ordinary (smaller) move,
     // and the combo starts again. Nothing is taken away.
@@ -1243,10 +1257,11 @@
   }
   function lockedCard() {
     $('#hud').hidden = true;
-    const got = WEEK.gotCount(), need = WEEK.need();
+    // the Boss wakes at 10 loaded (brief 24, 24-3 A): a word is loaded once he has spelled it whole right
+    const loaded = WEEK.loadedCount(), need = WEEK.need();
     $('#over').innerHTML = `<div class="card2"><h1>Boss of the week</h1>
-  <p>${esc(bossSays('asleep', `Grumblor is still asleep. Get ${need} words and he wakes up.`, n => `${n} is still asleep. Get ${need} words to wake the Boss.`))} You've got ${got}.</p>
-  <p>A word is got when you spell it whole on two different days.</p>
+  <p>${esc(bossSays('asleep', `Grumblor is still asleep. Load ${need} words and he wakes up.`, n => `${n} is still asleep. Load ${need} words to wake the Boss.`))} You've loaded ${loaded}.</p>
+  <p>A word is loaded when you spell it whole, in Load out or anywhere else.</p>
   <div class="row"><button class="btn hot big" id="toRp">Rampage</button><a class="btn big" href="./">Home</a></div></div>`;
     // Rampage in this page's place, so the history doesn't stack (brief 20)
     $('#toRp').onclick = () => { AUDIO.play('whoosh'); location.replace('rampage.html'); };
@@ -1329,25 +1344,30 @@
   ${emo ? `<div class="emohead"><h1>Rampage over.</h1>${emo}</div>` : '<h1>Rampage over.</h1>'}
   ${R.done.length ? `<div class="dlist">${R.done.slice(0, 8).map(d => `<div class="dl">${wordHTML(d.w)}<span class="dr">${DONE_LABEL(d)}${d.res.newlyGot ? '. Got it!' : d.res.up ? '. Up a rung' : ''}</span></div>`).join('')}${R.done.length > 8 ? `<p class="dmore">and ${R.done.length - 8} more</p>` : ''}</div>` : '<p>No words this time. The town got off lightly. So did the chips.</p>'}
   <div class="stats"><div class="hot"><b>${R.firsts}</b><span>right first time</span></div><div><b>${R.done.filter(d => d.right).length}</b><span>words</span></div><div><b>+${R.chips}</b><span>chips</span></div><div><b>${R.armourBroken}</b><span>armour</span></div><div><b>${R.smashed}</b><span>blocks</span></div></div>
-  <div class="row"><button class="btn hot big" id="again">Again</button><a class="btn big" href="./">Home</a></div>
+  <div class="row"><button class="btn hot big" id="again">Again</button><a class="btn big" href="./">Home</a>${POWERS.endHTML('big')}</div>
 </div>`;
     $('#again').onclick = () => { AUDIO.play('whoosh'); startRound(); };
     if (emo) EMOTE.playStage($('#over'));
+    POWERS.wireEnd($('#over')); // Load out, with how many are ready (brief 24, 24-5 A)
   }
 
-  /* ---------- Boss of the week ---------- */
+  /* ---------- Boss of the week ----------
+     Brief 24 (24-5 A): the fight is his loaded words (spelled whole at least once, in Load out or anywhere), each one a
+     move with the power it loaded (js/powers.js), shown in a row; he fires a move by spelling its word whole again. That
+     is the word's second day, so right first go makes it got. (A week with none loaded, opened with ?force: every word.) */
   function bossHP() {
     const el = $('#bhp'); if (!el) return;
-    el.innerHTML = R.bossWords.map((w, i) => `<i class="${R.bossDone.has(w.plain) ? '' : 'on'}"></i>`).join('');
+    el.innerHTML = R.bossWords.map(w => `<i class="bmv${R.bossDone.has(w.plain) ? '' : ' on'}" role="img" aria-label="${esc(POWERS.name(w))}">${POWERS.icon(w)}</i>`).join('');
   }
   function bossStart() {
-    R.bossWords = shuf(WEEK.cur.words);
+    const loadedW = WEEK.cur.words.filter(w => WEEK.isLoaded(WEEK.state(w.plain)));
+    R.bossWords = shuf(loadedW.length ? loadedW : WEEK.cur.words);
     R.bossDone = new Set();
     R.queue = R.bossWords.map(w => ({ w, rung: 4, week: WEEK.cur.id }));
     bossHP();
     mon.face = 1;
     view(TYPE_VIEW, 600);
-    say('Hear it. Type it. Fire!');
+    say(`${R.bossWords.length} moves loaded. Hear it. Type it. Fire!`);
     setTimeout(bossNext, 900);
   }
   function bossNext() {
@@ -1378,7 +1398,8 @@
       await wait(260);
       foe.img.setTintFill(0xffffff); setTimeout(() => foe && foe.img.clearTint(), 90);
       if (!calm()) sc.tweens.add({ targets: foe.img, x: foe.x + 34, angle: 5, duration: 120, yoyo: true, ease: 'Quad.Out' });
-      hitWord('HIT!', foe.x - 40, GROUND - 330);
+      // the move his word loaded, by name (one word, as Rampage's own: STOMP!, SWEEP!, BEAM!, MEGA!); after a slip, HIT!
+      hitWord(first ? ({ Stomp: 'STOMP!', 'Tail sweep': 'SWEEP!', 'Roar beam': 'BEAM!', Mega: 'MEGA!' })[POWERS.name(w)] : 'HIT!', foe.x - 40, GROUND - 330);
       bossHP();
       await wait(1500);
       $('#flash').innerHTML = '';
@@ -1474,7 +1495,7 @@
   }
 
   // for testing: the round, and quick ways in
-  window.RP = { R, blocks, tiles, EN, spend, next() { clearTiles(); $('#flash').innerHTML = ''; nextWord(); }, word: n => WEEK.cur.words.find(w => w.plain === n), get mon() { return mon; }, get foe() { return foe; }, startRound, finale, catchNeeded() { const need = needText(); const t = [...tiles].find(o => !o.caught && o.text === need); if (t) catchTile(t); return !!t; }, dropNeed() { popFromTown(needText(), true); }, setLeft(ms) { R.end = now() + ms; }, unleash, tap, swipe, type(s) { for (const ch of s) { T.typed += ch; } drawTyper(); }, fire: checkTyped, get T() { return T; }, useTown, loosen, get townNow() { return townNow; }, monsterList, bossWin, monsterCard };
+  window.RP = { R, blocks, tiles, EN, spend, next() { if (R.typing) { R.typing = false; if (kb) { kb.destroy(); kb = null; } $('#typer').innerHTML = ''; view(0); } clearTiles(); $('#flash').innerHTML = ''; nextWord(); }, word: n => WEEK.cur.words.find(w => w.plain === n), get mon() { return mon; }, get foe() { return foe; }, startRound, finale, catchNeeded() { const need = needText(); const t = [...tiles].find(o => !o.caught && o.text === need); if (t) catchTile(t); return !!t; }, dropNeed() { popFromTown(needText(), true); }, setLeft(ms) { R.end = now() + ms; }, unleash, tap, swipe, type(s) { for (const ch of s) { T.typed += ch; } drawTyper(); }, fire: checkTyped, get T() { return T; }, useTown, loosen, get townNow() { return townNow; }, monsterList, bossWin, monsterCard };
 
   // a card tall enough to reach the top corner keeps its first row clear of the back arrow (brief 20)
   const clearCard = () => NAV.clearOf($('#over .card2 > :first-child'));

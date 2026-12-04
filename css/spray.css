@@ -91,6 +91,31 @@
 .spr-crew.home .spr-gold { position: absolute; z-index: 2; right: 26px; bottom: 12px; }
 .spr-crew.home .spr-gold svg { width: 180px; }
 
+/* V2 (brief 23): the week's mural. A word not sprayed yet is an empty outline: a dashed box a chunk, no letters */
+.spr-wallwords { align-items: flex-start; } /* a tag keeps its own height beside the villain's panel */
+.spr-empty { background: #241a36; box-shadow: none; border-style: dashed; border-color: #6f6290; }
+.spr-empty .spr-word .sl.gap { height: .9em; border-color: #8f84ad; }
+/* the week's villain, painted on the wall once every word is up: a solid painted panel, the name under it */
+.spr-villain { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 14px 8px; background: #3b2a55; border: 5px solid var(--out); border-radius: 12px; box-shadow: 6px 8px 0 var(--out); }
+.spr-villain .pic { display: block; width: calc(240px * var(--wf)); line-height: 0; }
+.spr-villain .pic svg { width: 100%; height: auto; }
+.spr-vname { padding: 2px 14px; background: #1d1530; border: 3px solid var(--out); border-radius: 8px; color: var(--ink); font-weight: 700; font-size: max(calc(18px * var(--tt)), calc(26px * var(--wf) * var(--tt))); } /* never under the reading size as the mural shrinks */
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.calm) .spr-villain.reveal .pic { animation: spr-paint-in 1.4s ease-out both; }
+}
+@keyframes spr-paint-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+/* style, earned by first goes in a row and kept for the round: new paint (2), an outline (3), drips (4). The letters keep
+   their reading colours on solid paint; the outline is a ring round the patch, the drips hang below it */
+.spr-patch.big.st-paint { background: var(--paint, #1d1530); }
+.spr-patch.big.st-outline { box-shadow: 0 0 0 8px var(--neon, #2fe3d3), 9px 12px 0 8px var(--out); }
+.spr-drips { position: absolute; z-index: 1; height: 70px; pointer-events: none; }
+.spr-drips i { position: absolute; top: 0; width: 12px; height: var(--h); background: var(--neon, #2fe3d3); border: 3px solid var(--out); border-top: 0; border-radius: 0 0 8px 8px; }
+.spr-drips i::after { content: ""; position: absolute; left: -3px; bottom: -11px; width: 12px; height: 12px; border-radius: 50%; background: var(--neon, #2fe3d3); border: 3px solid var(--out); }
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.calm) .spr-drips i { animation: spr-run .9s ease-in both; animation-delay: var(--d); }
+}
+@keyframes spr-run { from { height: 0; } to { height: var(--h); } }
+
 /* the home: Spray It is featured beside Plan the heist (in place of Spell Strike, which stays among the older games) */
 .wkcards { display: flex; gap: 12px; }
 .wkcards > .toycard { flex: 1 1 0; min-width: 0; }

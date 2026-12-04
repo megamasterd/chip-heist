@@ -3,7 +3,7 @@
    It only ever looks after the game's own files (its folder). It sends nothing anywhere.
    BUILD changes on every publish (tools/publish.py), which swaps in the new files and clears the old. A publish
    downloads only the files it changed: the rest are carried over from the last build on the device (hashes.json). */
-const BUILD = '2026-12-03T23:03';
+const BUILD = '2026-12-04T06:28';
 const CACHE = 'gully-' + BUILD;
 const CORE = [
   './', 'index.html', 'fit.html', 'rampage.html', 'manifest.webmanifest', 'css/game.css', 'css/rampage.css',
@@ -19,7 +19,7 @@ const CORE = [
   'js/week.js', 'js/story.js', 'js/keyboard.js', 'js/rampage.js', 'weeks/index.js',
   'css/shop.css', 'js/shop-data.js', 'js/shop-art.js', 'js/shop.js', 'css/keep.css', 'js/keep.js',
   'css/emotes.css', 'js/emotes.js', // brief 23-12: Gully's emotes
-  'css/past.css', 'js/past.js', 'css/progress.css', 'js/progress.js',
+  'css/past.css', 'js/past.js', 'css/progress.css', 'js/progress.js', 'js/powers.js', 'css/loadout.css', 'js/loadout.js',
   'toys/plan.html', 'toys/plan.js', 'toys/plan-art.js', 'toys/plan-words.js', 'toys/voice/E/index.json', // brief 19: Plan the heist offline too
   'fonts/lexend-latin-400-normal.woff2', 'fonts/lexend-latin-600-normal.woff2', 'fonts/lexend-latin-700-normal.woff2', 'fonts/lexend-latin-800-normal.woff2',
   'fonts/russo-one-latin-400-normal.woff2', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',

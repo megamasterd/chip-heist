@@ -58,7 +58,7 @@
     const card = s => `<button class="wkc${s.latest ? ' now' : ''}" data-w="${esc(s.id)}">
   <span class="when">${s.weekOf || s.start ? `Week of ${esc(monday(s.weekOf || s.start))}` : 'Not started yet'}</span><b>${esc(s.title)}</b>${s.light ? '<span class="ctag">Catch-up</span>' : ''}
   <span class="bar" aria-hidden="true"><i style="width:${Math.round(s.got / Math.max(1, s.total) * 100)}%"></i></span><span class="wn">${s.got} of ${s.total} got</span>
-  <span class="boss${s.boss ? ' won' : ''}">${ART.CARD.boss}<span>${s.boss ? 'Boss beaten' : `Boss at ${s.need} got`}</span></span>
+  <span class="boss${s.boss ? ' won' : ''}">${ART.CARD.boss}<span>${s.boss ? 'Boss beaten' : `Boss at ${s.need} loaded`}</span></span>
   <span class="btn small${s.latest ? ' yel' : ''} go">${s.latest ? 'This week' : 'Go back'}</span></button>`;
     G.show('weeks', `<div class="play pastpick"><div class="bgnight"></div><div class="city" aria-hidden="true">${ART.nightCity()}</div>
   <div class="topbar">${G.backBtn()}<span class="title">Your weeks</span><span class="tright" style="margin-left:auto"><span class="hint">Swipe for more weeks</span>${G.pill()}</span></div>

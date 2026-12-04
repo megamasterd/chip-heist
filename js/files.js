@@ -258,11 +258,12 @@
     <p class="vf-dl">The weakness: <b class="vf-reveal">${esc(f.facts.weakness)}</b>.</p>
     <p class="vf-chips">${I.chip}<span>${!firstTime ? 'Cracked before, so no chips this time.' : pay ? `<b>+${pay}</b> chips: ${CHIPS} for each one right first go` : 'No chips this time. They’re for answers right first go.'}</span></p>
     ${f.week || f.id === 'grumblor' ? `<p class="vf-note">${c ? 'Caught too: the Boss is beaten.' : `Beat ${f.week ? 'this week’s' : 'a week’s'} Boss and the file gets a second stamp: Caught.`}</p>` : ''}
-    <div class="vf-nav"><button class="btn yel big" id="vfWall">Back to the files</button></div>
+    <div class="vf-nav"><button class="btn yel big" id="vfWall">Back to the files</button>${window.POWERS ? POWERS.endHTML('big') : ''}</div>
    </div></div></div>`);
     // Case closed takes the crack's place, and its way back is the wall (brief 20)
     NAV.here('closed', 'file', () => wall());
     $('#vfWall').onclick = () => { AUDIO.stop(); AUDIO.play('tap'); wall(); };
+    if (window.POWERS) POWERS.wireEnd($('#screen')); // Load out, with how many are ready (brief 24, 24-5 A)
     AUDIO.play('win');
     if (window.EMOTE) EMOTE.playStage($('.vf-done')); // Gully's emote beside the stamp, if he's bought any (brief 23-12)
     if (pay) G.bumpChips(pay);
