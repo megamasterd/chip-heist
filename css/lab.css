@@ -58,3 +58,8 @@
 
 /* the limit (23-15), shown only when it's on */
 .jtoday:not(:empty) { margin-right: 10px; padding: 6px 12px; border: 3px solid var(--out); border-radius: 10px; background: var(--lab-chip-bg); color: var(--dark); font-weight: 700; }
+
+/* the "New jars today" pill is a button (brief 25-1): it opens the card that says where jars come from */
+button.jtoday { font: inherit; font-weight: 700; letter-spacing: inherit; word-spacing: inherit; cursor: pointer; }
+button.jtoday:empty { display: none; }
+button.jtoday:focus-visible { outline: 3px solid var(--loot); outline-offset: 2px; }

@@ -126,7 +126,12 @@ window.IMPOSTER = {};
     const bankWord = {};
     pairs.filter(p => p.tier <= open).forEach(p => p.words.forEach(w => { bankWord[w] = p; }));
     const plains = WK.words.map(w => w.plain), out = [];
+    // struck (brief 26): a sentence that still makes sense, or nearly, with the pigeon's word in it has no fair word to
+    // find. A person reads every line as the pigeon leaves it (tools/new-week.py swaps) and strikes those in the week's
+    // imposter.js (noswap: "<word>:<n>", n = 0 or 1, the word's first or second sentence)
+    const struck = new Set(DATA.noswap || []);
     WK.words.forEach(w => (w.s || []).forEach((text, n) => {
+      if (struck.has(`${w.plain}:${n}`)) return;
       let right = '', wrong = '';
       const toks = tokens(text), seen = new Set(toks.map(x => core(x).toLowerCase()));
       // the word swapped in is never one already in the sentence (he couldn't tell which is the pigeon's), and it
@@ -218,7 +223,7 @@ window.IMPOSTER = {};
   function done(c, word, first, tries, { rung = 0, typed = false } = {}) {
     if (!alive(R)) return;
     R.res[R.i] = !!first;
-    R.log.push({ w: wordObj(word), first: !!first, tries, shown: !first && tries >= 2 });
+    R.log.push({ w: wordObj(word), first: !!first, tries, shown: !!R.shown }); // Shown only when the answer was given after his two tries (brief 26), not a find after a wrong tap
     if (rung && weekWord(word)) WEEK.answer(word, rung, first, tries, 'imposter');
     else STORE.logAnswer('imposter', word, first, tries, 0, WK ? WK.id : '');
     noteCase(c.id, first);
@@ -408,27 +413,37 @@ window.IMPOSTER = {};
         say(`That’s the pigeon’s word. ${why(s.wrong).text} Try the other one.`, 'no');
       });
     }
+    // typing the word that fits: the typing box (brief 27). He types into the line; while he types, the case dims and
+    // the word sits big on the keyboard's own strip. The bar in the line is the box's still cursor (it never blinks).
     function startTyping(b) {
-      b.classList.add('typing'); b.innerHTML = '<span class="ip-typed"></span><i class="ip-cur"></i>';
-      const kb = KB.make($('#fix'), {
-        onKey: k => { if (typed.length < 16) { typed += k; draw(); } },
-        onBack: () => { typed = typed.slice(0, -1); draw(); },
+      b.classList.add('typing'); b.innerHTML = '<span class="ip-typed"></span>';
+      const ww = (WEEK.cur && WEEK.cur.words || []).find(x => x.plain === s.right) || { plain: s.right, syl: [s.right] };
+      const kb = KB.box({
+        keys: $('#fix'), strip: true, screen: $('.play.imp'), fireLabel: 'Fix!',
         onHear: () => AUDIO.word(s.right),
         onFire: () => check(),
+        onChange: draw,
       });
-      const fire = kb.el.querySelector('.fire'); if (fire) fire.textContent = 'Fix!';
       IMPOSTER.kb = kb;
+      kb.word(ww, { max: 16 });
+      // a tap on the word in the line: back to typing it, big
+      b.addEventListener('pointerdown', e => { if (b.classList.contains('typing') && !kb.off) { e.preventDefault(); kb.focus(true); } });
       $('#ib').classList.add('typing');
       fitTyping(); // measuring forces the layout, so this needs no animation frame
-      function draw() { const t = $('.ip-typed'); if (t) t.textContent = typed; }
+      function draw() {
+        const t = $('.ip-typed'); if (!t) return;
+        const c = kb.caret < 0 ? kb.text.length : kb.caret;
+        t.innerHTML = [...kb.text].map((ch, i) => (i === c ? '<i class="ip-cur"></i>' : '') + esc(ch)).join('') + (c >= kb.text.length ? '<i class="ip-cur"></i>' : '');
+      }
       function check() {
+        typed = kb.text;
         if (!typed) return;
         if (typed === s.right) { kb.destroy(); $('#ib').classList.remove('typing'); return putBack(null); }
         // a wrong try is cleared straight away: no wrong spelling stays on the screen
         fixTries++;
         AUDIO.play('wrong');
         b.classList.remove('wobble'); void b.offsetWidth; b.classList.add('wobble');
-        typed = ''; draw();
+        kb.clear();
         if (fixTries >= 2) { kb.destroy(); $('#ib').classList.remove('typing'); return showIt(); }
         say('Not quite. Hear it, and try again.', 'no');
         AUDIO.word(s.right);

@@ -91,6 +91,8 @@
       rp.style.transform = `translate(${(innerWidth - DW * scale) / 2}px, ${(innerHeight - DH * scale) / 2}px) scale(${scale})`;
     }
     document.body.classList.toggle('follow', CAM.follow);
+    // the typing focus's letters are 78 px on the screen itself (brief 27): bigger on the stage by as much as it's scaled down
+    document.getElementById('typer').style.setProperty('--kt-k', Math.max(1, 1 / scale).toFixed(3));
     placeView();
   }
   const placeView = () => { vw.style.transform = CAM.follow ? `translate(${-CAM.x}px, ${CAM.oy}px)` : ''; };
@@ -570,7 +572,7 @@
     const g = bossM();
     await svgTex('foe', g.svg || ART.kaijuSVG(g, 'all', ART.KJ.w, 'stand'), 330 * q, 330 * q * ART.KJ.h / ART.KJ.w);
     const img = sc.add.image(985, GROUND + 4, 'foe').setDisplaySize(330, 330 * ART.KJ.h / ART.KJ.w).setOrigin(.5, .96).setDepth(18).setFlipX(true);
-    foe = { img, m: g, hp: 0, x: 985 };
+    foe = { img, m: g, hp: 0, x: 985, sy: img.scaleY };
     if (!calm()) foe.idle = sc.tweens.add({ targets: img, scaleY: img.scaleY * 1.02, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
   }
   const mx = () => mon.body.position.x, my = () => mon.body.position.y;
@@ -884,11 +886,12 @@
   function fire(dir, { toX, quiet } = {}) { mvBeam(true, 1, () => {}, { dir: dir || sideWithMore(), toX, quiet }); }
   // full HEAT's finisher (23-2; 23-43 A): INFERNO, in the monster's own look, both ways at once and then a ground pound;
   // it takes the town's landmark with everything else
-  function inferno(done = () => {}) {
+  function inferno(done = () => {}, at = {}) {
     if (!mon || !(R.on || R.finale)) return done();
     R.infernos = (R.infernos || 0) + 1;
     const look = LOOKS[mon.style] || LOOKS.kaiju;
-    R.mv = { pop: movePop('INFERNO!', (CAM.follow ? CAM.x + CAM.w / 2 : DW / 2), 330) };
+    // at the Boss, over his head as his moves' names are, clear of Gully's line in the middle
+    R.mv = { pop: movePop('INFERNO!', at.popX !== undefined ? at.popX : (CAM.follow ? CAM.x + CAM.w / 2 : DW / 2), at.popY || 330) };
     const glow = $('#glow'); if (glow) { glow.classList.remove('on'); void glow.offsetWidth; glow.classList.add('on'); }
     AUDIO.play('roar', { rate: .75 }); AUDIO.play('inhale');
     mon.hold = true; mon.tx = null; mon.aura = 1; mon.hotLoad = true;
@@ -898,10 +901,11 @@
       AUDIO.play('blast');
       for (const dir of [-1, 1]) {
         const x0 = mx() + dir * 50, y0 = my() - 30;
-        jet({ x0, y0, dir, reach: dir > 0 ? DW + 40 - x0 : x0 + 40, speed: 44, w0: 40, w1: 200, lit: true, cols: look.jet, bits: look.bits, burn: look.burn, hold: 700, name: null });
+        jet({ x0, y0, dir, reach: dir > 0 ? DW + 40 - x0 : x0 + 40, speed: 44, w0: 40, w1: 200, lit: true, cols: look.jet, bits: look.bits, burn: look.burn, hold: 700, name: null,
+          onFoe: at.onFoe && (at.foeX - x0) * dir > 0 ? at.onFoe : undefined, foeX: at.foeX });
       }
     });
-    mcAt(1700, () => { if (mon) mvStomp(true, 1.2, () => {}, true); });
+    mcAt(1700, () => { if (mon) mvStomp(true, 1.2, () => {}, true, at.onFoe2 ? { onFoe: at.onFoe2, foeX: at.foeX } : {}); });
     mcAt(3800, () => { const gl = $('#glow'); if (gl) gl.classList.remove('on'); });
     mcAt(4300, () => { if (mon) { mon.hold = false; mon.aura = 0; mon.hotLoad = false; } dimTo(0, 300); done(); });
   }
@@ -1112,8 +1116,14 @@
   }
   // the beam on its own (the Boss's slip)
   function beam(dir, quiet, toX) { mvBeam(false, 1, () => {}, { dir, toX, quiet }); }
+  // Tail sweep's gust in the Boss fight: a low, fast rush of air (on fire, after a first go) along the street to him
+  function gust(x0, lit, at) {
+    AUDIO.play('swish', { rate: .8 });
+    jet({ x0, y0: GROUND - 58, dir: 1, reach: Math.max(120, at.foeX - x0), speed: 46, w0: 18, w1: lit ? 90 : 60, lit, hold: 160, name: null,
+      cols: lit ? null : [OUT, 0xcfd8e2, 0xffffff], onFoe: at.onFoe, foeX: at.foeX });
+  }
   // Tail sweep (3 chunks): a crouch and a turn, then the tail whips all the way round, low; lit, it's on fire and reaches further
-  function mvSweep(lit, k, done) {
+  function mvSweep(lit, k, done, opt = {}) {
     const cx = mx(), rx = (lit ? 400 : 290) * k, ry = 70, dur = calm() ? 600 : 520, floors = lit ? 3 : 2;
     mon.tx = null; mon.hold = true;
     if (!calm()) sc.tweens.add({ targets: mon.sq, y: .86, x: 1.08, duration: 220, ease: 'Quad.Out' });
@@ -1140,12 +1150,14 @@
           const col = [...blocks].filter(o => !sw.hit.has(o) && Math.abs(o.body.position.x - bx) < 10 && o.body.position.y >= GROUND - floors * BH - 10);
           col.forEach(o => sw.hit.add(o));
           const out = Math.sign(bx - cx) || 1;
-          if (sw.first) { sw.first = false; freeze(85); shake(150, 13, 1, .4); R.mv.pop = movePop('SWEEP!', mx(), my() - 200); } else freeze(40);
+          if (sw.first) { sw.first = false; freeze(85); shake(150, 13, 1, .4); if (!opt.quiet) R.mv.pop = movePop('SWEEP!', mx(), my() - 200); } else freeze(40);
           playGap('thwack', { rate: rand(.9, 1.1) }, 50);
           star(bx - out * BW / 2, by, 40);
           for (const o of col) { countHit(); flashBlock(o); push(o, out * rand(13, 19) * (lit ? 1.15 : .85) * k, -rand(6, 11), .5); hurt(o, 1, 'power'); if (lit && blocks.has(o)) ignite(o, now(), rand(250, 500)); }
           emit.dust.explode(calm() ? 2 : 6, bx, GROUND - 8);
         }
+        // the Boss V2: as the tail comes round to the front, it throws a low gust along the street to him
+        if (opt.onFoe && !sw.gust && k1 >= .62) { sw.gust = true; gust(cx + rx, lit, opt); }
         if (k1 >= 1 && !sw.end) { sw.end = sw.t; mon.spin = 1; }
         drawSmear(gB, gF, sw.trail, lit, sw.end ? clamp(1 - (sw.t - sw.end) / 300, 0, 1) : 1, !sw.end);
         if (sw.end && sw.t - sw.end > 300) { gB.destroy(); gF.destroy(); sw.done = true; }
@@ -1188,7 +1200,7 @@
   }
   // Stomp (2 chunks): a crouch, a leap right off the top of the screen (only his shadow shows), the slam, cracks in the
   // road, and a shock wave along the street that bounces each building as it gets there; lit, the wave is fire
-  function mvStomp(lit, k, done, quiet) {
+  function mvStomp(lit, k, done, quiet, at = {}) {
     const H = lit ? 900 : 820, x = mx();
     mon.tx = null; mon.hold = true;
     if (!calm()) sc.tweens.add({ targets: mon.sq, y: .76, x: 1.16, duration: 190, ease: 'Quad.Out' });
@@ -1220,7 +1232,8 @@
       cracks(x, (lit ? 470 : 300) * k, lit);
       emit.dust.explode(calm() ? 10 : 44, x, GROUND - 6);
       if (lit) emit.burn.explode(calm() ? 6 : 24, x, GROUND - 10);
-      wave(x, (lit ? 680 : 440) * k, lit);
+      const reach = (lit ? 680 : 440) * k;
+      wave(x, at.onFoe ? Math.max(reach, Math.abs(at.foeX - x) + 60) : reach, lit, at);
     });
     mcAt(1300, () => { dimTo(0, 400); if (mon) mon.hold = false; });
     mcAt(2100, () => { if (mon) { mon.aura = 0; mon.glow = 0; } done(); });
@@ -1235,10 +1248,12 @@
     }
     mcAt(1200, () => sc.tweens.add({ targets: g, alpha: 0, duration: 500, onComplete: () => g.destroy() }));
   }
-  function wave(x, reach, lit) {
+  function wave(x, reach, lit, at = {}) {
     const g = sc.add.graphics().setDepth(9), w = { r: 50, hit: new Set() };
     w.step = d => {
       w.r += 24 * d / 16.7;
+      // the Boss V2: the wave reaches his feet
+      if (at.onFoe && !w.foeHit && w.r >= Math.abs(at.foeX - x) - 110) { w.foeHit = true; at.onFoe(); }
       if (!calm()) for (const s2 of [-1, 1]) { emit.dust.explode(1, x + s2 * w.r, GROUND - 6); if (lit) emit.burn.explode(1, x + s2 * w.r, GROUND - 12); }
       const cols = new Map();
       for (const b of blocks) {
@@ -1416,58 +1431,46 @@
   }
 
   /* ---------- typing: Fix it (the missing letters) and Spell it whole ---------- */
+  // the typing box (brief 27, js/keyboard.js): the focus dims the town while he types, the bar goes between letters, a
+  // held delete stops at each chunk. T.typed is the box's letters (Fix it: the gaps' letters, in order).
   let kb = null;
-  const T = { mode: '', typed: '', tries: 0 };
+  addEventListener('resize', () => { if (kb) requestAnimationFrame(() => kb && kb.fit()); });
+  const T = { mode: '', tries: 0, get typed() { return kb ? kb.text : ''; }, set typed(v) { if (kb) kb.set(v); } };
   function openTyper(mode) {
     R.typing = true;
     clearTiles();
-    Object.assign(T, { mode, typed: '', tries: 0 });
+    Object.assign(T, { mode, tries: 0 });
     if (!BOSS) view(TYPE_VIEW);
-    $('#typer').innerHTML = `<div class="tybar"><div class="tyline" id="tyline"></div><button class="btn small" id="tysent">In a sentence</button></div><div id="kbwrap"></div>`;
+    $('#typer').innerHTML = `<div class="tybar kb-band"><div class="tyline" id="tyline"></div><button class="btn small" id="tysent">In a sentence</button></div><div id="kbwrap"></div>`;
+    // the stage is one size, scaled to the screen: the typing takes the Grown-ups' text size (--ts), here only
+    $('#typer').style.setProperty('--ts', (window.STORE && STORE.S && STORE.S.size) || 1);
     $('#tysent').onclick = () => { const s = R.word.s.length ? R.word.s[Math.random() * R.word.s.length | 0] : ''; if (s) AUDIO.seq([() => AUDIO.word(R.word.plain), 250, () => AUDIO.line(`ws-${R.item.week}-${W.slug(R.word.plain)}-${R.word.s.indexOf(s)}`, s), 300, () => AUDIO.word(R.word.plain)]); };
     if (kb) kb.destroy();
-    kb = KB.make($('#kbwrap'), {
-      onKey: k => { const max = mode === 'fix' ? R.word.fix.size : 18; if (T.typed.length < max) { T.typed += k; drawTyper(); } },
-      onBack: () => { T.typed = T.typed.slice(0, -1); drawTyper(); },
+    kb = KB.box({
+      keys: $('#kbwrap'), line: $('#tyline'), screen: $('#rp'), lift: [$('#typer')], endSlot: true,
       onFire: checkTyped,
       onHear: () => AUDIO.word(R.word.plain),
     });
-    drawTyper();
+    kb.word(R.word, { gaps: mode === 'fix' ? [...R.word.fix] : null, max: 18 });
     say(mode === 'fix' ? 'Type the missing letters, then Fire!' : 'Hear it. Type it. Fire!');
     setTimeout(() => { if (R.typing) AUDIO.word(R.word.plain); }, 300);
   }
-  function drawTyper(mark) {
-    const w = R.word, line = $('#tyline');
-    if (!line) return;
-    if (T.mode === 'fix') {
-      let k = 0;
-      line.innerHTML = `<span class="tyw">${[...w.plain].map((ch, i) => {
-        if (!w.fix.has(i)) return `<span class="tl">${esc(ch)}</span>`;
-        const t = T.typed[k], cls = mark ? (t === ch ? ' ok' : ' bad') : '';
-        const next = k === T.typed.length && !mark ? ' next' : '';
-        k++;
-        return `<span class="tl tg${cls}${next}">${t ? esc(t) : ''}</span>`;
-      }).join('')}</span>`;
-    } else {
-      const shown = T.typed.split('');
-      line.innerHTML = `<span class="tyw">${shown.map((ch, i) => `<span class="tl tt${mark ? (ch === w.plain[i] ? ' ok' : ' bad') : ''}">${esc(ch)}</span>`).join('')}${mark ? '' : '<span class="tl tg next"></span>'}</span>`;
-    }
-  }
   function checkTyped() {
-    if (!R.typing || R.busy) return;
+    if (!R.typing || R.busy || !kb) return;
     const w = R.word;
-    if (T.mode === 'fix' && T.typed.length < w.fix.size) { say('Fill every gap first.'); AUDIO.play('wrong', { vol: .4 }); return; }
-    if (T.mode === 'whole' && !T.typed.length) { say('Type the word first.'); return; }
+    if (T.mode === 'fix' && !kb.full) { say('Fill every gap first.'); AUDIO.play('wrong', { vol: .4 }); return; }
+    if (T.mode === 'whole' && !kb.text.length) { say('Type the word first.'); return; }
     const want = T.mode === 'fix' ? [...w.fix].sort((a, b) => a - b).map(i => w.plain[i]).join('') : w.plain;
     T.tries++;
-    if (T.typed === want) { drawTyper(true); AUDIO.play('right'); return closeTyper(true); }
-    drawTyper(true);
+    if (kb.text === want) { kb.light(); AUDIO.play('right'); return closeTyper(true); } // its chunks light up (27-2 A)
+    // the check after Fire!, as it was: each letter right or wrong (orange, never red)
+    kb.mark([...kb.text].map((ch, i) => (ch === want[i] ? 'ok' : 'bad')));
     AUDIO.play('wrong');
     if (BOSS) foeHits();
     if (T.tries < 2) {
       say(T.mode === 'fix' ? 'Not quite. The orange ones are wrong. Try again.' : 'Not quite. The orange letters are wrong. Try again.');
       // the gaps empty again; a whole word stays typed, so he can delete back to the first wrong letter
-      setTimeout(() => { if (R.typing && T.tries === 1) { if (T.mode === 'fix') T.typed = ''; drawTyper(); } }, 900);
+      setTimeout(() => { if (R.typing && T.tries === 1 && kb) { if (T.mode === 'fix') kb.clear(); else kb.mark(null); } }, 900);
       return;
     }
     closeTyper(false);
@@ -1481,7 +1484,7 @@
       say("Here it is. It'll be back.");
       AUDIO.seq([200, () => AUDIO.word(R.word.plain), 350, () => AUDIO.word(R.word.plain, { slow: true })]);
       await wait(2600);
-    } else await wait(500);
+    } else await wait(800); // long enough to see its chunks lit
     R.typing = false;
     if (kb) { kb.destroy(); kb = null; }
     $('#typer').innerHTML = '';
@@ -1808,7 +1811,7 @@
   <span class="outslot" aria-hidden="true"></span>
   ${BOSS ? `<div class="bossplate"><b>${(foe ? foe.m : bossM()).parts.map(p => `<span class="word">${p.map(c => `<span class="c">${esc(c)}</span>`).join('')}</span>`).join(' ')}</b><span class="hp" id="bhp"></span></div>`
     : `<div class="wordbar"><button class="btn yel" id="rhear">${I.speaker} Hear it</button><div class="rungcol"><span class="rung" id="rung"></span><div class="slots2" id="slots"></div></div></div>`}
-  <div class="rright"><span class="pill">${I.chip}<b id="rchips">${S.chips}</b></span>${BOSS ? '' : '<div class="ebox" id="renbox"><span class="elbl">Energy</span><div class="emeter"><i id="ren"></i></div></div><div class="ebox cbox" id="rcombo"><span class="elbl">Heat</span><span class="cpips"><i></i><i></i><i></i></span></div><div class="timer" aria-hidden="true"><i id="rtime"></i></div>'}</div>
+  <div class="rright"><span class="pill">${I.chip}<b id="rchips">${S.chips}</b></span>${BOSS ? '<div class="ebox cbox" id="rcombo"><span class="elbl">Heat</span><span class="cpips"><i></i><i></i><i></i></span></div>' : '<div class="ebox" id="renbox"><span class="elbl">Energy</span><div class="emeter"><i id="ren"></i></div></div><div class="ebox cbox" id="rcombo"><span class="elbl">Heat</span><span class="cpips"><i></i><i></i><i></i></span></div><div class="timer" aria-hidden="true"><i id="rtime"></i></div>'}</div>
 </div>
 <div class="rsay" id="rsay" hidden></div>
 <div class="mvtray" id="mvtray"></div>
@@ -1864,7 +1867,8 @@
     $('#over').innerHTML = `<div class="card2"><h1>Boss of the week</h1>
   <p>${esc(bossSays('asleep', `Grumblor is still asleep. Load ${need} words and he wakes up.`, n => `${n} is still asleep. Load ${need} words to wake the Boss.`))} You've loaded ${loaded}.</p>
   <p>A word is loaded when you spell it whole, in Load out or anywhere else.</p>
-  <div class="row"><button class="btn hot big" id="toRp">Rampage</button><a class="btn big" href="./">Home</a></div></div>`;
+  <div class="row"><button class="btn hot big" id="toRp">Rampage</button><a class="btn big" href="./">Home</a>${window.POWERS ? POWERS.endHTML('big') : ''}</div></div>`;
+    if (window.POWERS) POWERS.wireEnd($('#over')); // Load out, with how many are ready (brief 25-1)
     // Rampage in this page's place, so the history doesn't stack (brief 20)
     $('#toRp').onclick = () => { AUDIO.play('whoosh'); location.replace('rampage.html'); };
   }
@@ -1876,7 +1880,7 @@
     MC.ev.length = 0; if (stopped) unfreeze(); stopUntil = 0; SHK.dur = 0; if (dimRect) dimRect.setAlpha(0);
     [...blocks].forEach(removeBlock); clearTiles();
     if (mon) { sc.matter.world.remove(mon.body); mon.img.destroy(); if (mon.glowImg) mon.glowImg.destroy(); mon = null; }
-    if (foe) { foe.img.destroy(); foe = null; }
+    if (foe) { if (foe.box) foe.box.destroy(); foe.img.destroy(); foe = null; }
     if (BOSS && R.town === undefined) R.town = STORE.shop.town || 'monster';
     if (R.town && R.town !== 'monster' && !STORE.shop.owned.includes(R.town)) R.town = 'monster';
     useTown(R.town || 'monster');
@@ -1958,20 +1962,143 @@
     POWERS.wireEnd($('#over')); // Load out, with how many are ready (brief 24, 24-5 A)
   }
 
-  /* ---------- Boss of the week ----------
+  /* ---------- Boss of the week: V2 (brief 23, 23-2 A; the second of 23-44 A's two builds, on the feel) ----------
      Brief 24 (24-5 A): the fight is his loaded words (spelled whole at least once, in Load out or anywhere), each one a
      move with the power it loaded (js/powers.js), shown in a row; he fires a move by spelling its word whole again. That
-     is the word's second day, so right first go makes it got. (A week with none loaded, opened with ?force: every word.) */
+     is the word's second day, so right first go makes it got. (A week with none loaded, opened with ?force: every word.)
+     V2: the week's Boss (its own, weeks/<id>/boss.js, or Grumblor) wears armour plates, one for each word in the fight,
+     each made of that word's chunks, its tricky bit glowing as the weak spot. The plates carry no letters, so nothing on
+     the street gives a spelling away (the card shows the word once it's spelled). Three phases, a third of the plates
+     each: his belly, then his jaw, then a visor round his head.
+     - His word fires the move it loaded at the Boss (Stomp's wave, Tail sweep's gust, the Roar beam, Mega: the beam and
+       the wave). Right first go it's on fire and knocks the plate clean off; a weak spot bursts. After a slip it's plain:
+       the plate cracks and drops.
+     - A miss: the Boss hits back and steals the word; its plate flashes red, and it comes back later in the same phase.
+     - HEAT: a first go adds a step, a slip or a miss cools it a step; full HEAT is INFERNO at the Boss (23-43 A).
+     - A phase's plates all off: he reels back, roars, and comes on angrier (a redder look, a quicker bob, harder hits).
+     Every move is set off only by a word spelled right; nothing is timed while he spells; nothing new is saved. */
+  const PHASES = 3;
+  const PLATE = { seg: 17, h: 28, pad: 4, gap: 6 };
+  // each phase's band on the Boss (the kaiju frame, 330 wide; 0 is his feet): belly, jaw, then a visor round his head.
+  // All three sit above the keyboard while he types (it covers the Boss's last 49 px).
+  const BANDS = [-80, -152, -232], BAND_X = 18;
+  const PHASE_TINT = [null, 0xffcdbd, 0xffa08a];
+  // a word's chunks, and which of them hold its tricky bit
+  function chunkTricky(w) { let i = 0; return w.syl.map(c => { let t = false; for (let k = 0; k < c.length; k++) if (w.tricky.has(i + k)) t = true; i += c.length; return t; }); }
+  const plateW = w => w.syl.length * PLATE.seg + PLATE.pad * 2;
+  function drawPlate(p) {
+    const g = p.g, w = plateW(p.w), h = PLATE.h, x0 = -w / 2, y0 = -h / 2;
+    g.clear();
+    if (p.mark) g.lineStyle(5, 0xffd23f, 1).strokeRoundedRect(x0 - 5, y0 - 5, w + 10, h + 10, 8);
+    g.fillStyle(p.red ? 0xd8402f : 0x8a93a6, 1).fillRoundedRect(x0, y0, w, h, 5);
+    g.fillStyle(p.red ? 0xff8a6a : 0xbcc3d2, 1).fillRect(x0 + 3, y0 + 3, w - 6, 4);
+    g.fillStyle(p.red ? 0x9a2a1e : 0x5b6273, 1).fillRect(x0 + 3, y0 + h - 6, w - 6, 3);
+    p.tr.forEach((t, i) => {
+      const sx = x0 + PLATE.pad + i * PLATE.seg;
+      // the tricky bit: the glowing weak spot
+      if (t) g.fillStyle(0xff8a2a, 1).fillRect(sx + 2, y0 + 5, PLATE.seg - 4, h - 9).fillStyle(0xfff1a8, 1).fillRect(sx + 5, y0 + 8, PLATE.seg - 10, h - 15);
+      if (i) g.lineStyle(2, OUT, 1).lineBetween(sx, y0 + 3, sx, y0 + h - 3);
+    });
+    g.fillStyle(0x4a5163, 1).fillCircle(x0 + 4, y0 + h - 5, 2).fillCircle(x0 + w - 4, y0 + h - 5, 2);
+    if (p.crack) g.lineStyle(3, OUT, 1)
+      .strokePoints([{ x: x0 + w * .22, y: y0 }, { x: x0 + w * .4, y: y0 + h * .45 }, { x: x0 + w * .3, y: y0 + h * .62 }, { x: x0 + w * .52, y: y0 + h }], false)
+      .strokePoints([{ x: x0 + w * .4, y: y0 + h * .45 }, { x: x0 + w * .72, y: y0 + h * .3 }, { x: x0 + w * .86, y: y0 }], false);
+    g.lineStyle(3, OUT, 1).strokeRoundedRect(x0, y0, w, h, 5);
+  }
+  function makePlates() {
+    if (foe.box) foe.box.destroy();
+    const box = foe.box = sc.add.container(foe.img.x, foe.img.y).setDepth(19);
+    R.plates = [];
+    R.phaseWords.forEach((ws, ph) => {
+      if (!ws.length) return;
+      const half = Math.ceil(ws.length / 2), rows = ws.length <= 3 ? [ws] : [ws.slice(0, half), ws.slice(half)];
+      rows.forEach((row, ri) => {
+        const y = BANDS[ph] + (rows.length > 1 ? (ri ? 1 : -1) * (PLATE.h + PLATE.gap) / 2 : 0);
+        let x = BAND_X - (row.reduce((s, w) => s + plateW(w), 0) + PLATE.gap * (row.length - 1)) / 2;
+        row.forEach(w => {
+          const pw = plateW(w), p = { w, phase: ph, x0: x + pw / 2, y0: y, tr: chunkTricky(w), st: 'on', mark: false, crack: false, red: false };
+          buildPlate(p); R.plates.push(p);
+          x += pw + PLATE.gap;
+        });
+      });
+    });
+    // the plates go where he goes: his stagger, his lean, his fall
+    FX.push({ step: () => { if (!foe || !box.active) return; box.x = foe.img.x; box.y = foe.img.y; box.angle = foe.img.angle; box.alpha = foe.img.alpha; } });
+  }
+  function buildPlate(p) {
+    const pw = plateW(p.w), pc = p.pc = sc.add.container(p.x0, p.y0), g = p.g = sc.add.graphics();
+    // the weak spot's glow (steady in calm mode)
+    const glow = p.tr.some(Boolean) ? sc.add.graphics().setBlendMode(Phaser.BlendModes.ADD) : null;
+    if (glow) {
+      p.tr.forEach((t, i) => { if (t) glow.fillStyle(0xffaa3c, .7).fillCircle(-pw / 2 + PLATE.pad + (i + .5) * PLATE.seg, 0, 16); });
+      pc.add(glow);
+      if (!calm()) sc.tweens.add({ targets: glow, alpha: .3, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    }
+    pc.add(g); foe.box.add(pc);
+    drawPlate(p);
+  }
+  // a knockdown (23-52 'rematch'): a plate he'd knocked off clanks back on
+  function replate(p) {
+    if (p.pc && p.pc.active) p.pc.destroy();
+    Object.assign(p, { st: 'on', crack: false, red: false, mark: false });
+    buildPlate(p);
+    p.pc.y = p.y0 - 140; p.pc.alpha = 0;
+    sc.tweens.add({ targets: p.pc, y: p.y0, alpha: 1, duration: calm() ? 260 : 340, ease: 'Bounce.Out' });
+    AUDIO.play('strike', { rate: 1.25, vol: .55 });
+  }
+  const plateOf = w => (R.plates || []).find(p => p.w === w && p.st !== 'off');
+  function markPlate(w) { (R.plates || []).forEach(p => { const m = p.w === w && p.st !== 'off'; if (p.mark !== m) { p.mark = m; drawPlate(p); } }); }
+  const plateAt = p => ({ x: foe.img.x + p.pc.x, y: foe.img.y + p.pc.y });
+  // right first go: knocked clean off (a weak spot bursts); after a slip: cracked, then it drops
+  function plateOff(p, lit) {
+    if (!p || p.st === 'off') return;
+    p.st = 'off'; p.mark = false; drawPlate(p);
+    const at = plateAt(p), weak = p.tr.some(Boolean);
+    if (lit) {
+      AUDIO.play('strike', { rate: 1.5, vol: .8 }); playGap('thwack', { rate: 1.2 }, 60);
+      star(at.x, at.y, weak ? 60 : 40);
+      if (weak) { freeze(90); emit.sparks.explode(calm() ? 6 : 20, at.x, at.y); }
+      sc.tweens.add({ targets: p.pc, x: p.pc.x + rand(90, 170), y: p.pc.y - rand(90, 170), angle: rand(200, 420), alpha: 0, duration: calm() ? 450 : 650, ease: 'Quad.Out', onComplete: () => p.pc.destroy() });
+    } else {
+      p.crack = true; drawPlate(p);
+      AUDIO.play('strike', { rate: .85, vol: .7 });
+      mcAt(380, () => { AUDIO.play('thwack', { rate: .7, vol: .6 }); sc.tweens.add({ targets: p.pc, y: p.pc.y + 260, angle: rand(-40, 40), alpha: 0, duration: 700, ease: 'Quad.In', onComplete: () => p.pc.destroy() }); });
+    }
+  }
+  // a miss: the Boss steals the word (its plate flashes red); it comes back later in the same phase
+  function plateStolen(p) {
+    if (!p) return;
+    p.red = true; p.mark = false; drawPlate(p);
+    setTimeout(() => { if (p.st !== 'off') { p.red = false; drawPlate(p); } }, 800);
+  }
+  // INFERNO scorches the plates still on in this phase: they crack (each still needs its own word to come off)
+  function scorch() { (R.plates || []).forEach(p => { if (p.st !== 'off' && p.phase === R.phase && !p.crack) { p.crack = true; drawPlate(p); } }); }
+  const foeTint = () => { if (!foe) return; const t = PHASE_TINT[R.phase || 0]; if (t) foe.img.setTint(t); else foe.img.clearTint(); };
+  // a hit lands: a flash on him (not in calm mode), a freeze, a shake and a stagger
+  function foeStagger(big) {
+    if (!foe) return;
+    if (!calm()) { foe.img.setTintFill(0xffffff); setTimeout(foeTint, 90); }
+    freeze(big ? 150 : 110); shake(big ? 260 : 200, big ? 18 : 14, 1, .6);
+    AUDIO.play('hit', { rate: big ? .7 : .85, vol: .8 });
+    if (!calm()) sc.tweens.add({ targets: foe.img, x: foe.x + (big ? 48 : 30), angle: big ? 8 : 5, duration: 130, yoyo: true, ease: 'Quad.Out' });
+  }
   function bossHP() {
     const el = $('#bhp'); if (!el) return;
-    el.innerHTML = R.bossWords.map(w => `<i class="bmv${R.bossDone.has(w.plain) ? '' : ' on'}" role="img" aria-label="${esc(POWERS.name(w))}">${POWERS.icon(w)}</i>`).join('');
+    const ph = R.phaseWords || [R.bossWords];
+    el.innerHTML = ph.map((ws, p) => ws.length ? `<span class="bph${p === R.phase ? ' now' : p > R.phase ? ' later' : ''}">${ws.map(w => `<i class="bmv${R.bossDone.has(w.plain) ? '' : ' on'}" role="img" aria-label="${esc(POWERS.name(w))}">${POWERS.icon(w)}</i>`).join('')}</span>` : '').join('');
   }
   function bossStart() {
     const loadedW = WEEK.cur.words.filter(w => WEEK.isLoaded(WEEK.state(w.plain)));
     R.bossWords = shuf(loadedW.length ? loadedW : WEEK.cur.words);
     R.bossDone = new Set();
-    R.queue = R.bossWords.map(w => ({ w, rung: 4, week: WEEK.cur.id }));
-    bossHP();
+    // three phases, a third of the words each (10: 4, 3, 3; 14: 5, 5, 4)
+    const n = R.bossWords.length, base = Math.floor(n / PHASES), extra = n % PHASES;
+    R.phaseWords = []; let at = 0;
+    for (let p = 0; p < PHASES; p++) { const c = base + (p < extra ? 1 : 0); R.phaseWords.push(R.bossWords.slice(at, at + c)); at += c; }
+    R.phase = 0; R.stolenFight = 0; R.stolenPhase = 0; R.stolenSet = new Set();
+    R.queue = R.bossWords.map(w => ({ w, rung: 4, week: WEEK.cur.id, phase: R.phaseWords.findIndex(ws => ws.includes(w)) }));
+    makePlates();
+    bossHP(); drawHeat();
     mon.face = 1;
     view(TYPE_VIEW, 600);
     say(`${R.bossWords.length} moves loaded. Hear it. Type it. Fire!`);
@@ -1981,42 +2108,148 @@
     if (!R.queue.length) return bossWin();
     R.item = R.queue.shift();
     R.word = R.item.w; R.rung = 4; R.wrong = 0; R.busy = false;
+    markPlate(R.word);
     openTyper('whole');
   }
-  // a wrong word: Grumblor hits back (it costs nothing but a building or two)
+  // a wrong try: the Boss hits back (it costs nothing but a building or two), harder in each phase
   function foeHits() {
     if (!foe) return;
-    AUDIO.play('roar', { rate: .9, vol: .7 });
-    if (!calm()) sc.tweens.add({ targets: foe.img, x: foe.x - 40, duration: 160, yoyo: true, ease: 'Quad.Out' });
-    shockwave(mx() + 160, GROUND - 40, 260, 12, 1);
-    if (!calm()) sc.cameras.main.shake(250, .008);
+    const k = 1 + .25 * (R.phase || 0);
+    AUDIO.play('roar', { rate: .9 - .05 * (R.phase || 0), vol: .7 });
+    if (!calm()) sc.tweens.add({ targets: foe.img, x: foe.x - 40 * k, duration: 160, yoyo: true, ease: 'Quad.Out' });
+    shockwave(mx() + 160, GROUND - 40, 260 * k, 12 * k, 1);
+    if (!calm()) sc.cameras.main.shake(250, .008 * k);
+  }
+  // the word's own move (24-5: the one it loaded), fired at the Boss; it lands on the word's plate
+  const BOSS_POP = { stomp: 'STOMP!', sweep: 'SWEEP!', beam: 'BEAM!', mega: 'MEGA!' };
+  // the names pop over the Boss's chest: as they rise and fade (with a count under them) they stay clear of his plate
+  // and Gully's line at the top of the screen
+  const BOSS_POP_Y = GROUND - 160;
+  function bossMove(w, lit, p) {
+    return new Promise(done => {
+      if (!mon || !foe) return done();
+      const kind = POWER(w.syl.length), k = 1 + .12 * (R.heat || 0), foeX = foe.x - 70;
+      R.mv = { pop: null };
+      R.powerUntil = Math.max(R.powerUntil || 0, now() + 4000);
+      if (lit) R.fireUntil = Math.max(R.fireUntil || 0, now() + 4000);
+      let hits = kind === 'mega' ? 2 : 1;
+      const onFoe = () => {
+        if (!foe || hits <= 0) return;
+        hits--;
+        if (hits > 0) { foeStagger(false); if (p && !p.crack) { p.crack = true; drawPlate(p); } return; } // Mega's beam: the first of its two hits
+        foeStagger(lit);
+        // the move his word loaded, by name, as Rampage's own (STOMP!, SWEEP!, BEAM!, MEGA!); after a slip, HIT!
+        hitWord(lit ? BOSS_POP[kind] : 'HIT!', foe.x - 40, BOSS_POP_Y);
+        plateOff(p, lit);
+        bossHP();
+      };
+      const at = { onFoe, foeX, quiet: true };
+      if (kind === 'stomp') return mvStomp(lit, k, done, true, at);
+      if (kind === 'sweep') return mvSweep(lit, k, done, at);
+      if (kind === 'beam') return mvBeam(lit, k, done, { dir: 1, toX: foeX, onFoe, quiet: true });
+      mvBeam(lit, k, () => mvStomp(lit, k, done, true, at), { dir: 1, toX: foeX, onFoe, quiet: true });
+    });
+  }
+  // full HEAT at the Boss: INFERNO in his monster's own look; the jet and the ground pound both land on him
+  function bossInferno() {
+    return new Promise(done => inferno(done, { foeX: foe.x - 70, popX: foe.x - 40, popY: BOSS_POP_Y, onFoe: () => { foeStagger(true); scorch(); }, onFoe2: () => foeStagger(true) }));
+  }
+  // a phase's plates all off: he reels back, roars, and comes on angrier
+  async function phaseUp() {
+    R.phase++; R.stolenPhase = 0; R.stolenSet.clear();
+    bossHP(); foeTint();
+    AUDIO.play('roar', { rate: .75 });
+    shake(420, 16, 1, .7);
+    emit.dust.explode(calm() ? 6 : 22, foe.x, GROUND - 6);
+    if (foe.idle) { foe.idle.remove(); foe.idle = null; }
+    foe.img.scaleY = foe.sy;
+    if (!calm()) {
+      sc.tweens.add({ targets: foe.img, x: foe.x + 60, angle: 10, duration: 260, yoyo: true, hold: 220, ease: 'Quad.Out' });
+      foe.idle = sc.tweens.add({ targets: foe.img, scaleY: foe.sy * (1.02 + .01 * R.phase), duration: 900 - 220 * R.phase, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    }
+    await wait(950);
+  }
+  /* ---------- 23-52 RULED A (5 Dec): can the fight be lost? WEEK.LOSE, in js/week.js: 'rematch' ---------- */
+  const STOLEN_MAX = 3;
+  // 'rematch': three words stolen in one phase knock his monster down. He's straight back up and that phase starts
+  // again: its plates clank back on, the stolen words first. The phases already won stay won; HEAT starts again.
+  async function knockdown() {
+    const ph = R.phase;
+    R.heat = 0; drawHeat();
+    AUDIO.play('slam'); freeze(120); shake(380, 18, 1, .8);
+    if (!calm()) sc.tweens.add({ targets: mon.sq, y: .8, x: 1.15, duration: 220 });
+    tilt(-75, 220);
+    emit.dust.explode(calm() ? 6 : 24, mx(), GROUND - 6);
+    await wait(900);
+    tilt(0, 380);
+    if (!calm()) sc.tweens.add({ targets: mon.sq, y: 1, x: 1, duration: 380, ease: 'Back.Out' });
+    const mine = R.queue.filter(it => it.phase === ph), rest = R.queue.filter(it => it.phase !== ph);
+    const again = R.plates.filter(p => p.phase === ph && p.st === 'off');
+    again.forEach((p, i) => { R.bossDone.delete(p.w.plain); mcAt(i * 120, () => replate(p)); });
+    R.queue = [...mine.filter(it => R.stolenSet.has(it.w.plain)), ...mine.filter(it => !R.stolenSet.has(it.w.plain)),
+      ...again.map(p => ({ w: p.w, rung: 4, week: WEEK.cur.id, phase: ph })), ...rest];
+    R.stolenPhase = 0; R.stolenSet.clear();
+    bossHP();
+    await wait(450 + again.length * 120);
+  }
+  // 'wait': three words stolen in one fight and the Boss wins tonight. He walks off, and he's back tomorrow (WEEK.bossRest)
+  // with every word; the home's step says he's resting until then.
+  async function bossWinsTonight() {
+    R.on = false; R.typing = false; if (kb) { kb.destroy(); kb = null; } $('#typer').innerHTML = '';
+    WEEK.bossRest();
+    AUDIO.play('roar', { rate: .8 });
+    if (foe.idle) { foe.idle.remove(); foe.idle = null; }
+    sc.tweens.add({ targets: foe.img, x: DW + 280, duration: calm() ? 900 : 1600, ease: 'Quad.In' });
+    await wait(1700);
+    view(0, 600); say(''); $('#hud').hidden = true;
+    NAV.round(false);
+    $('#over').innerHTML = `<div class="card2"><h1>Rematch tomorrow.</h1>
+  <p>${esc(bossSays('wins', 'Grumblor won this one.', n => `${n} won this one.`))} Every word he took comes back tomorrow.</p>
+  <div class="row"><a class="btn hot big" href="./">Home</a></div></div>`;
+  }
+  // 'wait', the same day: he's resting
+  function restingCard() {
+    $('#hud').hidden = true;
+    $('#over').innerHTML = `<div class="card2"><h1>Boss of the week</h1>
+  <p>${esc(bossSays('resting', 'Grumblor is resting. Rematch tomorrow.', n => `${n} is resting. Rematch tomorrow.`))}</p>
+  <div class="row"><button class="btn hot big" id="toRp">Rampage</button><a class="btn big" href="./">Home</a></div></div>`;
+    $('#toRp').onclick = () => { AUDIO.play('whoosh'); location.replace('rampage.html'); };
   }
   async function bossAnswered(right) {
-    const w = R.word, first = right && T.tries <= 1;
+    const w = R.word, first = right && T.tries <= 1, p = plateOf(w);
     const res = WEEK.answer(w.plain, 4, first, T.tries, 'boss', R.item.week);
     R.done.push({ w, rung: 4, right, first, res });
-    if (right) {
-      R.bossDone.add(w.plain);
-      addChips(first ? 2 : 1);
-      $('#flash').innerHTML = `<div class="wflash"><div class="big">${wordHTML(w)}</div>${w.tip ? `<div class="tip">${esc(w.tip)}</div>` : ''}</div>`;
-      AUDIO.play(first ? 'rankup' : 'combo', { vol: .8 });
-      // right first time: FIRE at Grumblor; after a slip, the ordinary beam
-      // right first time: FIRE at Grumblor; after a slip, the ordinary beam. The hit lands when the jet gets to him.
-      await new Promise(res => mvBeam(first, 1, res, { dir: 1, toX: foe.x - 70, quiet: true, onFoe: () => {
-        if (!foe) return;
-        foe.img.setTintFill(0xffffff); setTimeout(() => foe && foe.img.clearTint(), 90);
-        freeze(120); shake(200, 14, 1, .6);
-        if (!calm()) sc.tweens.add({ targets: foe.img, x: foe.x + 34, angle: 5, duration: 120, yoyo: true, ease: 'Quad.Out' });
-        // the move his word loaded, by name (one word, as Rampage's own: STOMP!, SWEEP!, BEAM!, MEGA!); after a slip, HIT!
-        hitWord(first ? ({ Stomp: 'STOMP!', 'Tail sweep': 'SWEEP!', 'Roar beam': 'BEAM!', Mega: 'MEGA!' })[POWERS.name(w)] : 'HIT!', foe.x - 40, GROUND - 330);
-        bossHP();
-      } }));
-      await wait(300);
-      $('#flash').innerHTML = '';
-    } else {
-      R.queue.push(R.item); // it comes back before the fight ends
-      await wait(300);
+    R.heat = first ? Math.min(HEAT_MAX, (R.heat || 0) + 1) : Math.max(0, (R.heat || 0) - 1);
+    drawHeat();
+    if (!right) {
+      plateStolen(p);
+      R.stolenFight++; R.stolenPhase++; R.stolenSet.add(w.plain);
+      const later = R.queue.findIndex(it => it.phase > R.item.phase);
+      R.queue.splice(later < 0 ? R.queue.length : later, 0, R.item); // back later in the same phase
+      await wait(800);
+      if (!R.on) return;
+      // 23-52 (WEEK.LOSE): as now, a knockdown and straight back up, or the Boss wins tonight
+      if (WEEK.LOSE === 'wait' && R.stolenFight >= STOLEN_MAX) return bossWinsTonight();
+      if (WEEK.LOSE === 'rematch' && R.stolenPhase >= STOLEN_MAX) await knockdown();
+      if (R.on) bossNext();
+      return;
     }
+    R.bossDone.add(w.plain);
+    addChips(first ? 2 : 1);
+    if (p) { p.mark = false; drawPlate(p); }
+    const finisher = first && R.heat >= HEAT_MAX;
+    $('#flash').innerHTML = `<div class="wflash${first ? ' hot' : ''}"><div class="big">${wordHTML(w)}</div>${w.tip ? `<div class="tip">${esc(w.tip)}</div>` : ''}</div>`;
+    AUDIO.play(first ? 'rankup' : 'combo', { vol: .8 });
+    // the card has the screen to itself, then his word's chunks fly into the monster (23-42 A), then its move
+    await wait(700);
+    if (R.on && mon) await loadChunks(first);
+    if (R.on && mon) await bossMove(w, first, p);
+    if (p && p.st !== 'off') { plateOff(p, first); bossHP(); } // the word is in: its plate comes off whatever the move did
+    $('#flash').innerHTML = '';
+    if (finisher && R.on && foe) { R.heat = 0; drawHeat(); await bossInferno(); }
+    await wait(250);
+    if (!R.on) return;
+    for (let i = 0; i < PHASES && R.queue.length && R.queue[0].phase > R.phase; i++) await phaseUp();
     if (R.on) bossNext();
   }
   async function bossWin() {
@@ -2073,7 +2306,7 @@
   <div class="wkboxes">
    <div class="box"><div class="art">${v ? await villainPic(v) : ''}</div><span class="stamp">CASE CLOSED</span><b>${esc(v ? v.name : name)}</b><span>The file is stamped Caught.</span></div>
    <div class="box"><div class="art">${it ? SHOP.pic(it, it.kind === 'town' ? 220 : 170) : ART.I.chip}</div><b>From the mystery crate</b><span>${esc(crate)}</span></div>
-   <div class="box"><div class="art sil">${await nextShadow()}</div><span class="q" aria-hidden="true">?</span><b>Next week’s villain</b><span>Classified. Opens Monday.</span></div>
+   <div class="box"><div class="art sil">${await nextShadow()}</div><span class="q" aria-hidden="true">?</span><b>Next week’s villain</b><span>Classified. Opens ${WEEK.dayName()}.</span></div>
   </div><div class="row"><button class="btn yel big" id="doneOk">Back to the street</button></div></div>`;
     $('#doneOk').onclick = () => { AUDIO.play('tap'); $('#over').innerHTML = winCard(`From the mystery crate: ${it ? it.name : `${SHOPDATA.PRIZE_CHIPS} chips`}.`); if (emo) EMOTE.playStage($('#over')); };
   }
@@ -2105,9 +2338,11 @@
   }
 
   // for testing: the round, and quick ways in
-  window.RP = { R, blocks, tiles, EN, spend, next() { if (R.typing) { R.typing = false; if (kb) { kb.destroy(); kb = null; } $('#typer').innerHTML = ''; view(0); } clearTiles(); $('#flash').innerHTML = ''; nextWord(); }, word: n => WEEK.cur.words.find(w => w.plain === n), get mon() { return mon; }, get foe() { return foe; }, startRound, finale, catchNeeded() { const need = needText(); const t = [...tiles].find(o => !o.caught && o.text === need); if (t) catchTile(t); return !!t; }, dropNeed() { popFromTown(needText(), true); }, setLeft(ms) { R.end = now() + ms; }, unleash, tap, swipe, type(s) { for (const ch of s) { T.typed += ch; } drawTyper(); }, fire: checkTyped, get T() { return T; }, useTown, loosen, get townNow() { return townNow; }, monsterList, bossWin, monsterCard,
+  window.RP = { R, blocks, tiles, EN, spend, next() { if (R.typing) { R.typing = false; if (kb) { kb.destroy(); kb = null; } $('#typer').innerHTML = ''; view(0); } clearTiles(); $('#flash').innerHTML = ''; nextWord(); }, word: n => WEEK.cur.words.find(w => w.plain === n), get mon() { return mon; }, get foe() { return foe; }, startRound, finale, catchNeeded() { const need = needText(); const t = [...tiles].find(o => !o.caught && o.text === need); if (t) catchTile(t); return !!t; }, dropNeed() { popFromTown(needText(), true); }, setLeft(ms) { R.end = now() + ms; }, unleash, tap, swipe, type(s) { if (kb) kb.type(s); }, fire: checkTyped, get T() { return T; }, useTown, loosen, get townNow() { return townNow; }, monsterList, bossWin, monsterCard,
     // the feel (brief 23)
-    get CAM() { return CAM; }, get MC() { return MC; }, get FX() { return FX; }, get FLIES() { return FLIES; }, get stopped() { return stopped; }, get SHK() { return SHK; }, get dim() { return dimRect ? dimRect.alpha : 0; }, get scale() { return scale; }, get VIEW() { return VIEW; }, finishWord, leapTo, pawSmash, nearBlock, inferno, fitStage, drawHeat, addBuilding, removeBlock, nextStreet };
+    get CAM() { return CAM; }, get MC() { return MC; }, get FX() { return FX; }, get FLIES() { return FLIES; }, get stopped() { return stopped; }, get SHK() { return SHK; }, get dim() { return dimRect ? dimRect.alpha : 0; }, get scale() { return scale; }, get VIEW() { return VIEW; }, finishWord, leapTo, pawSmash, nearBlock, inferno, fitStage, drawHeat, addBuilding, removeBlock, nextStreet,
+    // the Boss V2 (brief 23, 23-2)
+    get boss() { return { plates: R.plates || [], phase: R.phase, phaseWords: R.phaseWords || [], queue: R.queue, stolen: [R.stolenFight, R.stolenPhase] }; }, bossMove, phaseUp, chunkTricky, knockdown };
 
   // a card tall enough to reach the top corner keeps its first row clear of the back arrow (brief 20)
   const clearCard = () => NAV.clearOf($('#over .card2 > :first-child'));
@@ -2117,6 +2352,7 @@
     AUDIO.loadVoices();
     hud();
     if (BOSS && !WEEK.bossOpen() && !/[?&]force\b/.test(location.search)) return lockedCard();
+    if (BOSS && WEEK.bossResting() && !/[?&]force\b/.test(location.search)) return restingCard();
     monsterCard();
   });
   if (rmq.addEventListener) rmq.addEventListener('change', () => document.body.classList.toggle('calm', calm()));

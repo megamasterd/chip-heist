@@ -20,6 +20,7 @@
 .spr-word .sl.gap.cur { border-color: #ffd23f; box-shadow: 0 0 0 .04em #6b5a1a; }
 .spr-word .sl.gap.typed, .spr-word .sl.typed { width: auto; min-width: .62em; padding: 0 .04em; color: #efe6d2; text-align: center; filter: none; }
 .spr-word .sl.wet { color: #ff7a45; }
+.spr-word .kc { flex: none; align-self: center; width: .11em; height: 1em; margin: 0 .05em; } /* the typing box's still bar (brief 27), letter-sized */
 .spr-word .sl .drip { position: absolute; left: 42%; top: 82%; width: .09em; height: .55em; background: #ff7a45; border-radius: 0 0 .06em .06em; }
 .spr-word .sl .drip::after { content: ""; position: absolute; left: -.04em; bottom: -.08em; width: .17em; height: .17em; border-radius: 50%; background: #ff7a45; }
 @media (prefers-reduced-motion: no-preference) {
@@ -75,8 +76,9 @@
 .spr .kb.off .k { background: #2b2238; color: #8a7fa6; }
 
 /* the crew wall: every word sprayed right this week, a star on each one got */
-.spr-wallwords { --wf: 1; position: absolute; z-index: 2; left: max(26px, env(safe-area-inset-left)); right: max(26px, env(safe-area-inset-right)); top: 118px; bottom: 300px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 18px 22px; overflow: hidden; }
-.spr-patch.small { padding: 8px 18px; }
+.spr-wallwords { --wf: 1; position: absolute; z-index: 2; left: max(26px, env(safe-area-inset-left)); right: max(26px, env(safe-area-inset-right)); top: 118px; bottom: 300px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: calc(18px * var(--wf)) calc(22px * var(--wf)); overflow: hidden; }
+.spr-wallwords.scrolls { overflow-y: auto; } /* never a word cut off: a mural too big even at its smallest scrolls */
+.spr-patch.small { padding: calc(8px * max(var(--wf), .5)) calc(18px * max(var(--wf), .5)); }
 .spr-patch.small .spr-word { font-size: calc(44px * var(--wf) * var(--tt)); }
 .spr-patch.small .spr-word .sl { text-shadow: 0 .05em 0 var(--out); }
 .spr-star { position: absolute; right: -16px; top: -18px; line-height: 0; }

@@ -38,7 +38,22 @@
     full: ['Every slot gold. Go and flatten him.'],
     none: ['Nothing to load right now. Rampage builds the rest.'],
   };
-  let at = -1, typed = '', heard = 0, after = false, kb = null, slots = [];
+  let at = -1, heard = 0, after = false, kb = null, slots = [], backing = false, visit = 0;
+  // a line that sends him to Rampage carries the button that goes there (brief 25-1)
+  const RP = '<button class="btn hot small lo-rp" id="loRp" type="button">Rampage</button>';
+  const wireRp = () => { const b = $('#loRp'); if (b) b.onclick = () => { AUDIO.play('whoosh'); NAV.away('rampage.html'); }; };
+  // Rampage can still build something here: a slot waiting for it (not one waiting for tomorrow)
+  const rpCan = () => slots.some(s => s.kind === 'wait' && !s.today);
+
+  /* ---------- a lesson's comeback (24-10 A; what a right go does is WEEK.COMEBACK, 24-12) ----------
+     A word he misses gets the lesson (js/loadout-lesson.js), then comes back at the end of the round, from memory, once at
+     least one other go has come in between (or when he next opens Load out today). Kept for today in this tab only
+     (sessionStorage), so nothing new is saved. */
+  const BACK_KEY = 'gchBack';
+  function backList() { try { const b = JSON.parse(sessionStorage.getItem(BACK_KEY) || 'null'); return b && b.day === WEEK.today() && b.week === WEEK.cur.id ? b.words : []; } catch (e) { return []; } }
+  function setBack(words) { try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ day: WEEK.today(), week: WEEK.cur.id, words })); } catch (e) { /* private mode: no comeback */ } }
+  const isBack = plain => backList().some(b => b.p === plain);
+  const gapAll = () => setBack(backList().map(b => Object.assign(b, { gap: (b.gap || 0) + 1 }))); // another go came in between
 
   /* ---------- the room (24-8 B) ---------- */
   const OUT = '#0b0710';
@@ -101,13 +116,25 @@
     <div class="lo-side${job ? ' withbp' : ''}">${job ? `<div class="lo-bp"><i class="pin l" aria-hidden="true"></i><i class="pin r" aria-hidden="true"></i>${job.svg}<span class="lo-bpt">${esc(job.place)}${job.where ? `<br>at ${esc(inLine(job.where))}` : ''}</span></div>` : ''}<div class="bubble" id="loSay"></div><div class="lo-g">${gully}</div></div>
     <div class="lo-main">
       <div class="lo-rack"><div class="lo-rh"><b class="lo-tag">Gully’s gear</b><span class="lo-count lo-tag" id="loCount"></span></div><div class="lo-slots" id="loSlots"></div></div>
-      <div class="lo-line"><div class="lo-typed" id="loTyped"></div><p class="lo-msg" id="loMsg" role="status"></p></div>
+      <div class="lo-line kb-band"><div class="lo-trow"><span class="lo-mini" id="loMini" aria-hidden="true"></span><div class="lo-typed" id="loTyped"></div></div><p class="lo-msg" id="loMsg" role="status"></p></div>
     </div>
   </div>
   <div class="lo-kb" id="loKb"></div></div>`);
     NAV.here('loadout', null, () => G.home()); // a step from the home, wherever he came from: its arrow goes home (brief 20)
-    kb = KB.make($('#loKb'), { onKey, onBack, onFire: fire, onHear: hear });
-    at = -1; typed = ''; after = false;
+    // the keyboard is the lesson's while it's open (24-10)
+    if (window.LESSON) LESSON.close(false);
+    // the typing box (brief 27, js/keyboard.js): the room dims while he types and the line sits big above the keys,
+    // the bar goes between letters, a held delete stops at each chunk. The lesson borrows it for Cover it.
+    const lesson = () => window.LESSON && LESSON.on;
+    kb = KB.box({
+      keys: $('#loKb'), line: $('#loTyped'), screen: $('.play.lo'), lift: [$('.lo-line')],
+      key: k => { if (lesson()) return LESSON.key(k); if (after) { next(); return true; } return at < 0; }, // after a go: a key for the next one
+      back: held => (lesson() ? LESSON.back(held) : after || at < 0 ? '' : undefined),
+      onFire: () => (lesson() ? LESSON.fire() : fire()),
+      onHear: () => (lesson() ? LESSON.hear() : hear()),
+      onChange: () => drawDials(),
+    });
+    at = -1; after = false; backing = false; visit = Date.now();
     draw();
     const s = WEEK.loadout();
     say(s.slots.every(x => x.kind === 'gold') ? SAY.full : s.ready ? (job ? SAY.job(job.place) : SAY.start) : SAY.none);
@@ -122,47 +149,85 @@
     $('#loCount').textContent = `${s.loaded} of ${slots.length} loaded`;
     $('#loSlots').innerHTML = slots.map((x, i) => {
       const k = x.kind, power = POWERS.name(x.w);
-      const lab = k === 'gold' ? 'Got' : k === 'power' ? '<span class="lo-up">Power up</span>' : k === 'wait' ? '<span class="lo-wait">After Rampage</span>' : esc(power);
+      const lab = k === 'gold' ? 'Got' : k === 'power' ? '<span class="lo-up">Power up</span>' : k === 'wait' ? `<span class="lo-wait">${isBack(x.w.plain) ? 'Back later' : 'After Rampage'}</span>` : esc(power);
       const shown = k === 'gold' || k === 'power' || k === 'loaded';
       return `<button class="lo-slot ${k}${i === at ? ' pick' : ''}${i === fresh && !G.calm() ? ' clunk' : ''}" data-i="${i}" aria-label="${esc(shown ? x.w.plain : `Slot ${i + 1}, ${power}`)}">
-        <span class="ic">${POWERS.ICON[power]}</span>${shown ? PAST.wordHTML(x.w) : `<span class="dots" aria-hidden="true">${x.w.syl.map(() => '<i></i>').join('')}</span>`}<span class="pw">${lab}</span></button>`;
+        ${shown ? `<span class="ic">${POWERS.ICON[power]}</span>${PAST.wordHTML(x.w)}` : lockHTML(x.w, i)}<span class="pw">${lab}</span></button>`;
     }).join('');
     $$('.lo-slot').forEach(b => b.onclick = () => tap(+b.dataset.i));
+    // a week's count varies, 8 to 20 (Rory, on 24-9): held sideways, as many across as two rows need (4 for 8 words), and
+    // never more than 7, so a bigger week takes a third row; if the case can't show it all, only the case scrolls, and
+    // the picked slot is kept in view
+    $('#loSlots').style.setProperty('--lo-cols', Math.max(4, Math.min(7, Math.ceil(slots.length / 2))));
+    const pk = $('.lo-slot.pick'); if (pk) pk.scrollIntoView({ block: 'nearest' });
     mugState();
-    drawTyped();
-    if (kb) kb.off = at < 0 && !after;
+    if (kb) { kb.draw(); kb.off = at < 0 && !after && !(window.LESSON && LESSON.on); }
   }
-  const drawTyped = () => { $('#loTyped').innerHTML = [...typed].map(ch => `<span>${esc(ch)}</span>`).join('') || '<span class="lo-hint">Type it here</span>'; };
+  /* the padlocks (24-13 A, Rory 4 Dec 13:02, "Padlocks, clicking as he types"): a slot not loaded yet has a padlock with
+     one dial a chunk (how many chunks, never the letters). As he types the word whole, each dial clicks green the moment
+     its chunk goes in right, in order: on the small lock beside his typing and on the slot's own padlock. Only Fire
+     counts, so a word he fixes before Fire is still right first go. */
+  let clicked = 0;
+  const inNow = () => (at >= 0 && slots[at] && window.LESSON && kb ? LESSON.countIn(slots[at].w, kb.text) : 0);
+  function lockHTML(w, i) {
+    const n = i === at ? inNow() : 0;
+    return `<span class="lo-lock" aria-hidden="true"><i class="sh"></i><span class="bd">${w.syl.map((c, k) => `<i class="${k < n ? 'in' : ''}"></i>`).join('')}</span></span>`;
+  }
+  function drawDials() {
+    const n = inNow(), w = at >= 0 && slots[at] ? slots[at].w : null, mini = $('#loMini');
+    if (mini) mini.innerHTML = w ? w.syl.map((c, k) => `<i class="${k < n ? 'in' : ''}"></i>`).join('') : '';
+    if (mini) mini.hidden = !w;
+    const b = at >= 0 ? $(`.lo-slot[data-i="${at}"] .lo-lock .bd`) : null;
+    if (b) [...b.children].forEach((d, k) => d.classList.toggle('in', k < n));
+    if (n > clicked && !after) AUDIO.play('tile', { vol: .8 }); // the click as a chunk goes in
+    clicked = n;
+  }
+  // the word he's typing is the box's (it starts empty on each slot)
+  const setWord = () => { if (kb) kb.word(at >= 0 && slots[at] ? slots[at].w : null, { max: 18 }); };
 
   // the next slot that's ready (open, or one to power up), after the one he's on
   function next(speak = true) {
-    after = false; typed = '';
+    after = false;
     const n = slots.length;
     let i = -1;
     for (let k = 1; k <= n; k++) { const j = (Math.max(at, -1) + k + n) % n; if (slots[j].kind === 'open' || slots[j].kind === 'power') { i = j; break; } }
+    backing = false;
+    // nothing else ready: a lesson's word comes back, once another go has come in between (or from an earlier visit)
+    if (i < 0) {
+      const b = backList().find(x => (x.gap || 0) >= 1 || x.v !== visit), j = b ? slots.findIndex(s => s.w.plain === b.p) : -1;
+      if (j >= 0) {
+        at = j; backing = true; setWord(); draw();
+        msg('<b>Back again:</b> hear it, type it whole.'); say(['This lock again. From memory this time.']);
+        if (speak) setTimeout(hear, 250);
+        return;
+      }
+    }
     at = i;
+    setWord();
     draw();
-    if (i < 0) { msg(''); return; }
+    if (i < 0) { msg(backList().length ? 'Back later: it comes back after another go.' : rpCan() ? RP : ''); wireRp(); return; }
     msg(slots[i].kind === 'power' ? 'Power up: spell it whole again.' : 'Hear it. Type it whole.');
     if (speak) setTimeout(hear, 250);
   }
   function tap(i) {
     const x = slots[i];
     AUDIO.play('tap');
-    if (x.kind === 'open' || x.kind === 'power') { at = i; after = false; typed = ''; draw(); msg(x.kind === 'power' ? 'Power up: spell it whole again.' : 'Hear it. Type it whole.'); heard = 0; hear(); return; }
-    msg(x.kind === 'gold' ? 'Got. That one’s yours.' : x.kind === 'loaded' ? 'Loaded today. Power it up tomorrow.' : x.today ? 'Back here tomorrow.' : 'Not yet. Build it in Rampage first.');
+    if (x.kind === 'open' || x.kind === 'power') { at = i; after = false; setWord(); draw(); msg(x.kind === 'power' ? 'Power up: spell it whole again.' : 'Hear it. Type it whole.'); heard = 0; hear(); return; }
+    msg(x.kind === 'gold' ? 'Got. That one’s yours.' : x.kind === 'loaded' ? 'Loaded today. Power it up tomorrow.' : isBack(x.w.plain) ? 'Back later: it comes back at the end of the round.' : x.today ? 'Back here tomorrow.' : `Not yet. Build it in Rampage first. ${RP}`);
+    wireRp();
   }
   function hear() { if (at < 0) return; heard++; AUDIO.word(slots[at].w.plain, { slow: heard % 2 === 0 }); }
-  function onKey(k) { if (after) { next(); return; } if (at < 0 || typed.length >= 18) return; typed += k; drawTyped(); }
-  function onBack() { if (after || at < 0) return; typed = typed.slice(0, -1); drawTyped(); }
   function fire() {
     if (after) { next(); return; }
-    if (at < 0 || !typed) return;
-    const x = slots[at], right = typed === x.w.plain.toLowerCase(), was = WEEK.loadedCount(), up = x.kind === 'power';
+    if (at < 0 || !kb || !kb.text) return;
+    if (backing) return comeback();
+    const typed = kb.text, x = slots[at], right = typed === x.w.plain.toLowerCase(), was = WEEK.loadedCount(), up = x.kind === 'power';
     WEEK.loadoutGo(x.w.plain, right);
+    gapAll();
     after = true;
     if (right) {
       AUDIO.play('right');
+      kb.light(); // its chunks light up (27-2 A)
       G.addChips(10); G.bumpChips(10);
       draw(at);
       const lamp = $('#loLamp'); if (lamp && !G.calm()) { lamp.classList.remove('swing'); void lamp.offsetWidth; lamp.classList.add('swing'); }
@@ -171,9 +236,41 @@
       say(was < need && now >= need ? SAY.awake(now) : slots.every(s => s.kind === 'gold') ? SAY.full : up ? SAY.gold : SAY.loaded);
       setTimeout(() => { if (after && $('#loSlots')) next(); }, 1600);
     } else {
+      // a miss: the lesson (24-10 A), then the word is back at the end of the round
       AUDIO.play('wrong', { vol: .6 });
       draw();
-      msg(`Not yet. Here it is: ${PAST.wordHTML(x.w)}. ${up ? 'Power it up tomorrow.' : 'Rampage will build it with you.'} <span class="lo-go">Tap a key for the next one.</span>`);
+      const go = typed;
+      LESSON.open({ w: x.w, go, box: kb, done: () => { setBack(backList().filter(b => b.p !== x.w.plain).concat([{ p: x.w.plain, gap: 0, v: visit }])); after = false; if ($('#loSlots')) next(); } });
+    }
+  }
+  // the lesson's word, back from memory (24-12 by WEEK.COMEBACK): right with 'today', it loads as today's spelling whole
+  function comeback() {
+    const typed = kb.text, x = slots[at], right = typed === x.w.plain.toLowerCase(), was = WEEK.loadedCount(), up = WEEK.isLoaded(WEEK.state(x.w.plain)); // loaded on an earlier day: this was its power-up
+    WEEK.comebackGo(x.w.plain, right);
+    setBack(backList().filter(b => b.p !== x.w.plain)); gapAll();
+    backing = false; after = true;
+    if (right) {
+      AUDIO.play('right');
+      kb.light();
+      if (WEEK.COMEBACK === 'today') {
+        G.addChips(10); G.bumpChips(10);
+        draw(at);
+        const lamp = $('#loLamp'); if (lamp && !G.calm()) { lamp.classList.remove('swing'); void lamp.offsetWidth; lamp.classList.add('swing'); }
+        const got = (WEEK.state(x.w.plain).days || []).length >= 2, now = WEEK.loadedCount(), need = WEEK.need();
+        msg(got ? '<b>Powered up from memory: got!</b> Spelled whole on two days.' : '<b>Loaded from memory!</b> Spelled whole today. Power it up tomorrow and it’s got.');
+        say(was < need && now >= need ? SAY.awake(now) : ['Cracked it from memory. In the case.']);
+      } else {
+        draw();
+        msg(up ? '<b>From memory!</b> Power it up tomorrow.' : WEEK.COMEBACK === 'tomorrow' ? '<b>From memory!</b> Its lock opens again tomorrow: load it then.' : '<b>From memory!</b> Rampage will build it with you, then it’s back here.');
+        say(['Cracked it from memory.']);
+      }
+      setTimeout(() => { if (after && $('#loSlots')) next(); }, 1600);
+    } else {
+      AUDIO.play('wrong', { vol: .6 });
+      draw();
+      // a loaded word stays loaded after a miss (week.js), so it's powered up tomorrow; one not loaded goes to Rampage
+      msg(`Not yet. Here it is: ${PAST.wordHTML(x.w)}. ${up ? 'Power it up tomorrow.' : `Rampage will build it with you. ${RP}`} <span class="lo-go">Tap a key for the next one.</span>`);
+      wireRp();
       say(up ? SAY.missUp : SAY.miss);
     }
   }

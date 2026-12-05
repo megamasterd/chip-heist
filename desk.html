@@ -3,9 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- the zoom lock first (4 Dec 2026): its stylesheet inline, so it is there from the first moment, then js/nozoom.js before anything else -->
+<!-- the zoom lock first (4-5 Dec 2026): its stylesheet and its guards inline, so they're there from the first moment, then js/nozoom.js before anything else -->
 <style id="gch-nozoom">html, body, body * { touch-action: pan-x pan-y; }
 html.gch-zoomed, html.gch-zoomed body, html.gch-zoomed body * { touch-action: manipulation !important; }</style>
+<script>/* the zoom lock's guards, inline (5 Dec 2026), so nothing waits on a file: Safari's pinch (its gesture events), and a
+   second finger's touchstart and any two-finger move; never while zoomed, so the pinch back out works. js/nozoom.js
+   does the rest (the snap back, the turn), and leaves these be. */
+(function () {
+  if (window.GCH_GUARDS) return; window.GCH_GUARDS = true;
+  var vv = window.visualViewport, top = window.self === window.top;
+  var zoomed = function () { return !!vv && top && (vv.scale > 1.05 || vv.scale < .95); };
+  var no = function (e) { if (e.cancelable && !zoomed()) e.preventDefault(); };
+  var two = function (e) { if (e.touches && e.touches.length > 1) no(e); };
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) { document.addEventListener(n, no, { passive: false, capture: true }); });
+  document.addEventListener('touchstart', two, { passive: false, capture: true });
+  document.addEventListener('touchmove', two, { passive: false, capture: true });
+})();</script>
 <script src="js/nozoom.js"></script>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#16121f">

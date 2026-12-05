@@ -2,7 +2,7 @@
    Progress (brief 21, Rory 3 Dec 2026: its first tab): what's stuck, wobbling and not yet, the days he played and roughly
    how long, every week, Keeps tripping him, his chips, the backup, and "Print or save for school" (js/progress.js). It
    took over This week (brief 4) and All weeks (brief 9). Spellings: a school list typed in by hand (the fallback), with a
-   sound-chunk preview (fix a split: tr.ai.n), and the level for the old games. Reading: text size, spacing, calm mode.
+   sound-chunk preview (fix a split: tr.ai.n), the level for the old games, and the day the school week starts. Reading: text size, spacing, calm mode.
    Sound: the voice, its speed, volumes. Credits: every licence. The look is the shop-window home's noir (brief 21). */
 (function () {
   const { $, $$, esc, wordHTML, toast } = G;
@@ -46,7 +46,15 @@
   <h3>Level for the old games</h3>
   <p>For Spell Strike, Monster Attack and Snipe the Pic (the week's words are in Rampage).</p>
   <div class="levels" id="lvls" role="group" aria-label="Level"></div>
-  <label><input type="checkbox" id="blends" ${S.showBlends ? 'checked' : ''}> Show the Blends level (the first and easiest one)</label>`;
+  <label><input type="checkbox" id="blends" ${S.showBlends ? 'checked' : ''}> Show the Blends level (the first and easiest one)</label>
+  <h3>The school week</h3>
+  <p>The day each new spelling list starts. The week's words, story and villain arrive that day.</p>
+  <div class="seg" role="group" aria-label="The school week starts on">${[1, 2, 3, 4, 5].map(n => `<button data-wd="${n}" aria-pressed="${n === WEEK.startDay()}">${WEEK.dayName(n)}</button>`).join('')}</div>
+  <p class="hint" id="wkN"></p>`;
+      // the day his school week starts (Rory, 4 Dec 2026: "we run Tuesday to Monday"): one setting, read by js/week.js
+      const wkN = () => { const n = WEEK.startDay(); $('#wkN').textContent = `Weeks run ${WEEK.dayName(n)} to ${WEEK.dayName((n + 6) % 7)}. A change shows the next time the game opens.`; };
+      wkN();
+      $$('[data-wd]').forEach(b => b.onclick = () => { S.weekStart = +b.dataset.wd; save(); AUDIO.play('tap'); $$('[data-wd]').forEach(x => x.setAttribute('aria-pressed', x === b)); wkN(); });
       // the level picker (moved here from This week, brief 21): My spellings joins it once there's a word above
       const levels = () => {
         const lv = G.curLevel();

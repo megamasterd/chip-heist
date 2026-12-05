@@ -5,9 +5,22 @@
 <!-- the toy lives in toys/ but uses the game's own files: every address below is from the game's folder -->
 <base href="../">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- the zoom lock first (4 Dec 2026): its stylesheet inline, so it is there from the first moment, then js/nozoom.js before anything else -->
+<!-- the zoom lock first (4-5 Dec 2026): its stylesheet and its guards inline, so they're there from the first moment, then js/nozoom.js before anything else -->
 <style id="gch-nozoom">html, body, body * { touch-action: pan-x pan-y; }
 html.gch-zoomed, html.gch-zoomed body, html.gch-zoomed body * { touch-action: manipulation !important; }</style>
+<script>/* the zoom lock's guards, inline (5 Dec 2026), so nothing waits on a file: Safari's pinch (its gesture events), and a
+   second finger's touchstart and any two-finger move; never while zoomed, so the pinch back out works. js/nozoom.js
+   does the rest (the snap back, the turn), and leaves these be. */
+(function () {
+  if (window.GCH_GUARDS) return; window.GCH_GUARDS = true;
+  var vv = window.visualViewport, top = window.self === window.top;
+  var zoomed = function () { return !!vv && top && (vv.scale > 1.05 || vv.scale < .95); };
+  var no = function (e) { if (e.cancelable && !zoomed()) e.preventDefault(); };
+  var two = function (e) { if (e.touches && e.touches.length > 1) no(e); };
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) { document.addEventListener(n, no, { passive: false, capture: true }); });
+  document.addEventListener('touchstart', two, { passive: false, capture: true });
+  document.addEventListener('touchmove', two, { passive: false, capture: true });
+})();</script>
 <script src="js/nozoom.js"></script>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#16121f">
@@ -71,6 +84,9 @@ html, body { background: #0c0912; }
 /* the card that shows what a school word means */
 #card { position: absolute; right: 14px; top: 82px; z-index: 6; width: 520px; display: flex; gap: 14px; align-items: flex-start; background: var(--paper); color: var(--dark); border: 4px solid var(--out); border-radius: 8px; padding: 10px 10px 12px; box-shadow: 5px 6px 0 var(--out); }
 #card[hidden], #sayline[hidden], #finale[hidden] { display: none; }
+/* while a word's card is up (right of the job, from x 646), the line under the job keeps left of it, so no words sit under
+   the card (it ran under it after a win: "It got there. In bits."; found by brief 26's check, 5 Dec; from card-once's report) */
+#scene:has(> #card:not([hidden])) #topleft { max-width: 530px; }
 .cpic svg { width: 180px; height: 117px; border: 3px solid var(--out); border-radius: 4px; }
 .ctext { flex: 1; }
 .cword { font-size: 40px; font-weight: 700; line-height: 1.15; }

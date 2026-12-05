@@ -133,12 +133,14 @@
     if (!bar) { bar = document.createElement('div'); bar.id = 'shbar'; bar.className = 'shbar'; $('.shmain').appendChild(bar); }
     const mine = owns(it.id) || it.id === 'monster';
     let btn;
-    if (!mine) btn = it.price > S.chips ? `<button class="btn" id="shact" disabled>${I.chip}<span>${it.price - S.chips} more to go</span></button>` : `<button class="btn yel" id="shact">${I.chip}<span>Buy for ${it.price}</span></button>`;
+    // too few chips: how many more, and where they come from (brief 25-1): home, the next step glowing
+    if (!mine) btn = it.price > S.chips ? `<button class="btn" id="shact" disabled>${I.chip}<span>${it.price - S.chips} more to go</span></button><button class="btn hot" id="shEarn" type="button">Earn chips</button>` : `<button class="btn yel" id="shact">${I.chip}<span>Buy for ${it.price}</span></button>`;
     else if (it.kind === 'outfit') btn = `<button class="btn yel" id="shact">${worn(it) ? 'Take off' : 'Wear'}</button>`;
     else if (it.kind === 'emote') btn = `<button class="btn yel" id="shact">Watch it</button>`;
     else btn = inUse(it) || (it.id === 'monster' && (!sh.town || sh.town === 'monster')) ? `<button class="btn" id="shact" disabled>${I.tick}<span>In use</span></button>` : `<button class="btn yel" id="shact">Use</button>`;
     bar.innerHTML = `<span class="shsel"><b>${esc(it.name)}</b><span>${esc(it.kind === 'outfit' ? `For ${it.who === 'gully' ? 'Gully' : 'Gordon'}. ${it.line}` : it.line)}</span></span>${btn}`;
     $('#shact').onclick = () => action(it.id);
+    const earn = $('#shEarn'); if (earn) earn.onclick = () => { AUDIO.play('whoosh'); G.home(); G.nudge('.home .step.next'); };
   }
   function action(id) {
     const it = itemFor(id); if (!it) return;

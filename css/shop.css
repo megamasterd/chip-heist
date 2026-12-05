@@ -188,3 +188,6 @@ body.bigtext .wkcards.four .tag { display: block; }
   .shmirror .mg { right: 48%; top: 4px; height: calc(100% - 8px); }
   .shmirror .mgold { left: 50%; height: calc(100% - 8px); }
 }
+
+/* too few chips: "Earn chips" beside "N more to go" (brief 25-1) */
+.shbar #shEarn { flex: none; }

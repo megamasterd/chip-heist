@@ -542,9 +542,38 @@ window.GAMES = {};
       if (mk(c.a, c.o, STORE.zoo[at].s1, STORE.zoo[at].s2).name === c.name) return 'Already in the Zoo.';
       Object.assign(STORE.zoo[at], { s1: c.s1, s2: c.s2 }); STORE.saveZoo(); return `Same jar, new name: ${c.name}.`;
     }
-    if (!jarsLeft()) return `Right. ${fullLine()}`;
+    // no jar left (brief 25-1): the line is true to the day (3 bottled: done), and the round's end opens the jar card
+    if (!jarsLeft()) { noJar = true; return `Right. ${jarsAllowed() >= 3 ? 'That’s 3 new jars today.' : fullLine()}`; }
     STORE.zoo = [{ a: c.a, o: c.o, s1: c.s1, s2: c.s2, d: labToday(), n: 0 }, ...STORE.zoo]; STORE.saveZoo();
     return `Bottled. ${c.name} joins the Zoo.`;
+  }
+  /* ---------- where jars come from (brief 25-1, Rory's photo of 4 Dec: "where do I go to spell the word right?") ----------
+     A card in the leave card's look (brief 20) with the places a week word is spelled, never just a note: Load out (when
+     a slot is ready) and Rampage, or the story first. The back arrow and Escape close it (its Not now is data-no). The
+     "New jars today" pill opens it too. Nothing new is saved. */
+  let noJar = false; // a find in Read the creatures that couldn't be bottled: no jar left today
+  function jarCard() {
+    if (document.getElementById('jarBox')) return;
+    const allowed = jarsAllowed(), left = jarsLeft(), more = allowed < 3, story = !WEEK.cur || WEEK.storyDone();
+    const ready = story && window.POWERS ? POWERS.ready() : 0;
+    const title = left ? `${left} new jar${left === 1 ? '' : 's'} to open today.` : more ? 'Jars open with this week’s words.' : 'That’s 3 new jars today.';
+    const line = more ? 'Each week word you spell right first go today opens a jar. Up to 3 a day.' : 'More tomorrow.';
+    const goes = !more ? '' : !story ? '<button class="btn hot big" id="jarRead" type="button">Read the story</button>'
+      : `${ready ? `<button class="btn yel big lo-end" id="jarLoad" type="button">Load out <small>${ready} ready</small></button>` : ''}<button class="btn hot big" id="jarRp" type="button">Rampage</button>`;
+    const box = document.createElement('div');
+    box.className = 'navdim jarbox'; box.id = 'jarBox';
+    box.innerHTML = `<div class="navcard" role="dialog" aria-label="${esc(title)}"><span class="cf" aria-hidden="true">${ART.gully(150, '172 16 180 116')}</span><span class="ct"><b>${esc(title)}</b><span>${esc(line)}</span></span>
+  <span class="cb">${goes}<button class="btn big" id="jarNo" type="button" data-no>${more ? 'Not now' : 'OK'}</button></span></div>`;
+    document.body.appendChild(box);
+    const behind = [...document.body.children].filter(el => el !== box && !/^(SCRIPT|STYLE|NOSCRIPT)$/.test(el.tagName) && !el.inert && el.id !== 'back');
+    behind.forEach(el => { el.inert = true; });
+    const close = () => { box.remove(); behind.forEach(el => { el.inert = false; }); };
+    const go = f => () => { close(); AUDIO.play('whoosh'); f(); };
+    box.querySelector('#jarNo').onclick = () => { AUDIO.play('tap'); close(); };
+    box.addEventListener('click', e => { if (e.target === box) { AUDIO.play('tap'); close(); } });
+    if (box.querySelector('#jarRead')) box.querySelector('#jarRead').onclick = go(() => STORY.open());
+    if (box.querySelector('#jarLoad')) box.querySelector('#jarLoad').onclick = go(() => LOADOUT.open());
+    if (box.querySelector('#jarRp')) box.querySelector('#jarRp').onclick = go(() => NAV.away('rampage.html'));
   }
   function mend(j) { Object.assign(j, { d: labToday(), n: (j.n || 0) + 1 }); STORE.saveZoo(); }
   // a crack across a jar's glass: ink, with a pale edge (its colours are the Lab's tokens, in lab.css)
@@ -553,7 +582,7 @@ window.GAMES = {};
   function labHome() {
     const L = { a: 0, o: 0, s1: S1[0], s2: S2[0] };
     G.show('lab', `<div class="play"><div class="bgnight"></div>
-  <div class="topbar">${backBtn()}<span class="title">Brainrot Lab</span><span class="tright" style="margin-left:auto">${LAB_LIMIT !== 'none' ? '<span class="jtoday" id="jtoday"></span>' : ''}${pill()}</span></div>
+  <div class="topbar">${backBtn()}<span class="title">Brainrot Lab</span><span class="tright" style="margin-left:auto">${LAB_LIMIT !== 'none' ? '<button class="jtoday" id="jtoday" type="button"></button>' : ''}${pill()}</span></div>
   <div class="body"><div class="board panel" id="board"></div></div></div>`);
     NAV.here('lab', null, () => G.home()); // a step from the home (brief 20)
     // the board is drawn once; a tap on a picker redraws only the creature on the bench, and saving redraws only the Zoo
@@ -568,7 +597,7 @@ window.GAMES = {};
   <div class="pickrow" id="s2">${S2.map(x => `<button class="lv" data-v="${x}" aria-pressed="${x === L.s2}">-${x}</button>`).join('')}</div>
   <div id="zooBox"></div>`;
     const press = (row, on) => $$(`#${row} .lv`).forEach(b => b.setAttribute('aria-pressed', String(on(b))));
-    const jtoday = () => { const t = $('#jtoday'); if (t) t.textContent = jarsAllowed() === Infinity ? '' : `New jars today: ${jarsLeft()}`; };
+    const jtoday = () => { const t = $('#jtoday'); if (t) { t.textContent = jarsAllowed() === Infinity ? '' : `New jars today: ${jarsLeft()}`; t.onclick = () => { AUDIO.play('tap'); jarCard(); }; } };
     // the bench: the creature, its name to read out loud and hear, and Bottle it (which hides the name and asks for it)
     const bench = () => {
       const c = mk(L.a, L.o, L.s1, L.s2);
@@ -578,7 +607,7 @@ window.GAMES = {};
       $('#saveC').onclick = () => {
         const at = STORE.zoo.findIndex(z => z.a === c.a && z.o === c.o);
         if (at >= 0 && mk(c.a, c.o, STORE.zoo[at].s1, STORE.zoo[at].s2).name === c.name) return toast('Already in the Zoo.');
-        if (at < 0 && !jarsLeft()) return toast(fullLine());
+        if (at < 0 && !jarsLeft()) { AUDIO.play('back'); return jarCard(); }
         AUDIO.play('tap');
         findIt($('#benchR'), c, { onRight: () => bottle(c), done: r => {
           G.answer({ res: [], log: [], i: 0, g: 'brain' }, { word: c.name, parts: [...c.w1, ...c.w2], tricky: [] }, r.first, r.tries);
@@ -632,6 +661,7 @@ window.GAMES = {};
   }
   function labRead() {
     const R = newRound('brain', wild(5));
+    noJar = false;
     G.show('lab', `<div class="play"><div class="bgnight"></div>
   <div class="topbar">${backBtn()}<span class="title">Brainrot Lab</span><span id="pips"></span><span class="tright">${pill()}</span></div>
   <div class="body"><div class="board panel" id="board"></div></div></div>`);
@@ -641,7 +671,12 @@ window.GAMES = {};
     NAV.round(true, { pause: () => AUDIO.stop() });
     const ask = () => {
       if (!alive(R)) return;
-      if (R.i >= R.qs.length) return G.roundEnd(R);
+      if (R.i >= R.qs.length) {
+        G.roundEnd(R);
+        // a find that couldn't be bottled: over the end card, where jars come from (brief 25-1)
+        if (noJar && jarsAllowed() < 3) setTimeout(() => { if (G.screen === 'end') jarCard(); }, 1400);
+        return;
+      }
       $('#pips').innerHTML = pips(5, R.res, R.i);
       const q = R.qs[R.i]; R.tries = 0;
       $('#board').innerHTML = `<div class="labbox panel lab-find">${pic(q, 300)}<div id="findBox"></div></div>

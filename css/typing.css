@@ -1,0 +1,44 @@
+/* Brief 27 (Rory 4 Dec 2026, 14:08, all A): the typing box (js/keyboard.js, KB.box), the same in every game that types a
+   word. Each game sizes its own line with --kt-fs (the letters), --kt-w and --kt-h (a letter's box); the focus makes
+   them big: 78 px at text 1, up to 109 at 1.4 (--ts), times --kt-k where a game's stage is scaled (Rampage), and
+   --kz shrinks a long word to fit. Reading rules as the game: Lexend, plain upright letters on solid colour, no red. */
+
+/* typing focus (27-1 A): the rest of the screen dims; a tap on the dim part brings it all back */
+.kb-veil { position: absolute; inset: 0; z-index: 40; background: #05070f; opacity: 0; pointer-events: none; transition: opacity .3s ease; }
+.kb-veil.on { opacity: .82; pointer-events: auto; }
+.kb-lift { z-index: 41 !important; }
+.kb-pos { position: relative; }        /* a lifted thing that sits in the flow: placed, so it can sit over the veil */
+body.calm .kb-veil { transition: none; }
+
+/* the word: plain letters while he types (27-2 A). Each game's line is a flex row of its own */
+.kb-line { align-items: center; flex-wrap: nowrap; gap: calc(6px * var(--kz, 1)); min-width: 0; overflow: hidden; cursor: text; }
+.kt { flex: none; display: grid; place-items: center; min-width: calc(var(--kt-w, 46px) * var(--kz, 1)); height: calc(var(--kt-h, 66px) * var(--kz, 1)); padding: 0 calc(6px * var(--kz, 1)); border: 4px solid #3e3263; border-radius: 8px; background: #2b2238; color: var(--ink); font-size: calc(var(--kt-fs, 44px) * var(--kz, 1)); font-weight: 700; line-height: 1; }
+.kt.given { border-color: transparent; background: none; }
+.kt.kg { border: 4px dashed #5b4f78; background: none; }
+.kt.kg.full { border-style: solid; border-color: #3e3263; background: #2b2238; }
+.kt.kg.next { border-color: var(--loot); }            /* the gap the next letter goes in (a tap picks another) */
+.kt.new { box-shadow: 0 0 0 4px var(--noir-teal); }    /* the letter just put in at the bar */
+.kt.ok { border: 4px solid var(--ok); background: #19322b; }   /* the check after Fire!, as it was: never red */
+.kt.bad { border: 4px solid var(--miss); background: #4c2822; }
+/* a right word: its chunks light up when he fires, a colour each (the game's own: ink, then gold), a gap between */
+.kt.c1 { color: var(--loot); }
+.kt.cs { margin-left: calc(12px * var(--kz, 1)); }
+.kt-hint { flex: none; color: var(--soft); font-size: calc(20px * var(--tb, 1)); font-weight: 600; }
+/* the cursor (27-4 A): a thick teal bar, still (it never blinks); the letters part round it */
+.kc { flex: none; width: 10px; height: calc(var(--kt-h, 66px) * var(--kz, 1) + 8px); margin: 0 4px; border-radius: 4px; background: var(--noir-teal); box-shadow: 0 0 0 3px var(--out); }
+
+/* in the focus: the word big, on its own dark strip with a teal edge, just above the keys */
+.kb-focus .kb-line { --kt-fs: calc(78px * var(--ts, 1) * var(--kt-k, 1)); --kt-w: calc(84px * var(--ts, 1) * var(--kt-k, 1)); --kt-h: calc(116px * var(--ts, 1) * var(--kt-k, 1)); gap: calc(10px * var(--kz, 1)); }
+.kb-focus .kb-line .kt { border-radius: 12px; background: #1b2350; }
+.kb-focus .kb-line .kt.given { background: none; }
+.kb-focus .kb-line .kt.kg:not(.full) { background: none; }
+.kb-focus .kb-line .kc { width: 12px; }
+.kb-focus .kb-band { background: #070a16; box-shadow: 0 0 0 4px var(--noir-teal), 5px 6px 0 var(--out); }
+
+/* a game that types into its own line (the Imposter, a word in a sentence): the box's own strip, on the keyboard */
+.kb-strip { display: none; }
+.kb-strip.on { display: flex; justify-content: flex-start; padding: 14px 18px; margin-bottom: 2px; border: 4px solid var(--out); border-radius: 14px; background: #070a16; box-shadow: 0 0 0 4px var(--noir-teal); }
+
+/* delete (27-3 A): bigger, and lit while it's held */
+.kb .k.back { flex: 2.2 1 0; }
+.kb .k.back.held { filter: brightness(1.25); }

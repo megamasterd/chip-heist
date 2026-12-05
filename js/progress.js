@@ -25,9 +25,9 @@
   const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
 
   /* ---------- what's saved, read once per drawing ---------- */
-  // a week's Monday-to-Sunday: its school week (brief 16), or the week of its first day
+  // a week's seven days from its start day: its school week (brief 16), or the week of its first day
   function rangeOf(s) {
-    const m = s.weekOf || (s.start ? WEEK.mondayOf(s.start) : '');
+    const m = s.weekOf ? WEEK.opensOn(s.weekOf) : s.start ? WEEK.weekStartOf(s.start) : '';
     return m ? [m, WEEK.addDays(m, 6)] : null;
   }
   function weekPlay(s) {
@@ -64,8 +64,8 @@
     shown = s.id;
     const ws = wordsOf(s.id), G3 = groupsOf(ws), play = weekPlay(s);
     const thisOne = s === latest;
-    // this week's days, Monday to Sunday
-    const mon = WEEK.mondayOf(WEEK.today()), wkDays = Array.from({ length: 7 }, (_, i) => WEEK.addDays(mon, i));
+    // this week's days, from its start day (Tuesday to Monday since Rory's 4 Dec note)
+    const mon = WEEK.weekStartOf(WEEK.today()), wkDays = Array.from({ length: 7 }, (_, i) => WEEK.addDays(mon, i));
     const now = WEEK.played(wkDays[0], wkDays[6]), top = Math.max(10, ...Object.values(now.minutes));
     // every week together
     const every = L.map(x => groupsOf(wordsOf(x.id))).reduce((a, g) => ({ stuck: a.stuck + g.stuck.length, wob: a.wob + g.wob.length, yet: a.yet + g.yet.length }), { stuck: 0, wob: 0, yet: 0 });

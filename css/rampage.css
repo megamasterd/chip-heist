@@ -105,14 +105,10 @@ body.calm .hitw, .hitw.still { animation: hitfade 1s forwards; }
 .wflash .ladder { font-size: 24px; font-weight: 700; color: #2a6a3f; }
 /* the typing line and the big keyboard */
 .tybar { display: flex; align-items: center; gap: 16px; padding: 10px 20px; margin: 0 16px 10px; border: 4px solid var(--out); border-radius: 12px; background: #100c16; box-shadow: 5px 6px 0 var(--out); } /* solid under the letters (it was 94% see-through, before brief 24) */
-.tyline { flex: 1; min-height: 74px; display: flex; align-items: center; }
-.tyw { display: flex; gap: 6px; flex-wrap: wrap; }
-.tl { min-width: 46px; height: 66px; padding: 0 6px; display: grid; place-items: center; font-size: 44px; font-weight: 700; line-height: 1; color: var(--ink); border-radius: 8px; }
-.tl.tg { border: 4px dashed #5b4f78; }
-.tl.tt { border: 4px solid #3e3263; background: #2b2238; }
-.tl.next { border-color: var(--loot); }
-.tl.ok { border: 4px solid var(--ok); background: #19322b; } /* the old see-through green and orange, made solid on the bar */
-.tl.bad { border: 4px solid var(--miss); background: #4c2822; }
+/* the letters are the typing box's (brief 27, css/typing.css): 44 px here, as before; in the focus 78 px on the screen, times
+   the Grown-ups' text size (fitStage sets --kt-k on #typer: the stage is scaled to fit, so a little more on the stage) */
+.tyline { flex: 1; min-height: 74px; display: flex; --kt-fs: 44px; --kt-w: 46px; --kt-h: 66px; }
+@media (orientation: portrait) { #rp.kb-focus .tybar { flex-wrap: wrap; } #rp.kb-focus .tyline { flex-basis: 100%; } } /* upright, in the focus: In a sentence goes under, so the word has the width */
 .tyshow { font-size: 56px; font-weight: 700; }
 .tyshow .word .c:nth-child(even) { color: var(--loot); }
 .tyshow .tr { color: #c9a6ff; border: .06em solid #a77ad6; border-radius: .14em; padding: 0 .04em; }
@@ -234,6 +230,13 @@ body.calm .hitw, .hitw.still { animation: hitfade 1s forwards; }
 .bossplate .hp i.bmv { width: 42px; height: 42px; display: grid; place-items: center; padding: 3px; border-radius: 8px; background: #100c16; color: #3a4475; }
 .bossplate .hp i.bmv.on { background: #1f2a52; color: var(--loot); }
 .bossplate .hp i.bmv svg { width: 100%; height: 100%; }
+/* the Boss V2 (brief 23, 23-2): the moves in his three phases; this phase full strength, the ones still to come dimmer */
+.bossplate .hp .bph { display: flex; gap: 5px; flex-wrap: wrap; }
+.bossplate .hp .bph + .bph { border-left: 3px solid #3a2f4f; padding-left: 8px; }
+.bossplate .hp .bph.later i.bmv { opacity: .45; }
+/* one row, so Gully's line under the plate never lands on a move */
+.bossplate .hp { flex-wrap: nowrap; max-width: 720px; }
+.bossplate .hp .bph i.bmv { width: 34px; height: 34px; padding: 2px; }
 
 /* ---------- the feel (brief 23: 23-40 to 23-46) ---------- */
 /* held upright in a round: the HUD wraps onto two rows in the sky above the street, the card sits under it */

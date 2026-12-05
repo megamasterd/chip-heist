@@ -1,13 +1,14 @@
 /* Gully's Chip Heist: the week and the word ladder (brief 4).
    The weeks live in weeks/<id>/ (words.js, story.js, voice/E/), listed in weeks/index.js. Each week's words carry
-   weekOf, the Monday of his school week (brief 16): the weeks go in that order, this week is the newest week whose
-   Monday has come, and a week made early waits for its Monday. A week without weekOf keeps its place before the dated ones.
+   weekOf, the first day of his school week (brief 16; a Tuesday since Rory's 4 Dec note, "we run Tuesday to Monday"):
+   the weeks go in that order, this week is the newest week whose start day has come, and a week made early waits for
+   it. A week without weekOf keeps its place before the dated ones. The start day is one setting (startDay, below).
    Each word climbs its own ladder, saved on this iPad only (localStorage "gullyLadder"):
      1 Meet it (read in the story)   2 Build it (chunks in order, with fakes)   3 Fix it (type the missing tricky bit)
      4 Spell it whole (hear it, type every letter)   5 Use it (in a sentence: comes with Plan the heist; a slot for now)
    Two right-first-go answers on a rung move a word up; a miss moves it down one (never below Build once met).
    A word caught into the story's jar is met at once (brief 10).
-   A word is GOT when he has spelled it whole right on two different days. Boss of the week unlocks at about 10 of 14.
+   A word is GOT when he has spelled it whole right on two different days. Boss of the week wakes at 10 loaded, or every word in a week of fewer.
    Every answer goes in gullyLog: [time, game, word, right first go, tries, rung, week].
    Testing only: ?dayshift=N moves the clock on N days (kept for the session, so Rampage sees it too). */
 (function () {
@@ -20,6 +21,22 @@
                 goes straight on to Fix it, then Spell it whole; a miss ends the climb (24-1 A) */
   const CLIMB = 'climb'; // 24-1 A, "It keeps climbing in the same turn" (Rory, 3 Dec 2026, 19:52)
   const NEED = CLIMB === 'two' ? 2 : 1;
+  /* A word he misses in Load out gets the lesson (brief 24, 24-10 A), then comes back at the end of the round, from
+     memory, with other words in between. What a right go then does is ONE setting (24-12, open on the board, rewritten
+     4 Dec from Rory's worry about the days), so his answer is a one-line change:
+       'today'     it loads today, as that day's spelling whole; got still needs another day (24-12 A, my pick)
+       'tomorrow'  it doesn't count today, but its slot opens tomorrow without waiting for Rampage (24-12 B)
+       'rampage'   it waits until Rampage has it at Fix it, as before the lesson (24-12 C)
+     A word never counts twice in one day (24-4), whichever. */
+  const COMEBACK = 'today';
+  // 23-52 RULED A, "Knocked down, straight back up" (Rory, 5 Dec 00:56): can the Boss fight be lost? One setting, read by
+  // rampage.js and the home (WEEK.LOSE). 'none' and 'wait' stay, unused.
+  // 'none' (as now): a missed word is stolen and comes back later in its phase; the fight can't be lost.
+  // 'rematch': three words stolen in one phase knock his monster down; he's straight back up and that phase starts
+  //   again, the stolen words first. Nothing is saved.
+  // 'wait': three words stolen in one fight and the Boss wins tonight; he's back tomorrow (the day is saved in the
+  //   week's ladder as bossRest). Brief 25's 25-7 (if the week ends and he isn't beaten) is unchanged by any of them.
+  const LOSE = 'rematch';
   /* Brief 9 (past weeks): every week keeps its own ladder, for good. WEEK.cur is the week on screen: this week, or a
      past week while he visits one (WEEK.go(id); WEEK.go() comes back). WEEK.latest is always this week. A got word
      comes back for a whole-word go after 1, 2, 4 and 8 weeks (then every 8); a slip makes it wobble, back the next day
@@ -36,6 +53,25 @@
   const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const today = () => ymd(new Date(Date.now() + shift * 864e5));
   const addDays = (d, n) => { const t = new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)); t.setDate(t.getDate() + n); return ymd(t); };
+  /* the day his school week starts (Rory, 4 Dec 2026: "we run Tuesday to Monday"): ONE setting, STORE.S.weekStart, a
+     getDay() number (1 Monday ... 5 Friday), changed in the Grown-ups' corner (Spellings); until it's set, weeks/index.js's
+     GCH_WEEK_START (2, Tuesday), which tools/new-week.py reads too. Everything that asks when a week starts asks here:
+     this week, Past weeks and the Heist Map's "Week of", Progress's week, the shop's played weeks, heist night. */
+  const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const okDay = n => Number.isInteger(n) && n >= 0 && n <= 6;
+  const startDay = () => { const s = window.STORE && STORE.S ? STORE.S.weekStart : null; return okDay(s) ? s : okDay(window.GCH_WEEK_START) ? GCH_WEEK_START : 2; };
+  const dayName = (n = startDay()) => DAYS[n];
+  const dateOf = s => new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
+  // the first day of the school week a day falls in: the last start day on or before it
+  const weekStartOf = s => { const d = dateOf(s); d.setDate(d.getDate() - ((d.getDay() - startDay() + 7) % 7)); return ymd(d); };
+  // the day a week opens: its weekOf when that's the start day, else the start day nearest it (so a new setting moves
+  // every week's opening with it, the weeks' data unchanged)
+  const opensOn = s => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s || '')) return '';
+    const d = dateOf(s), k = (startDay() - d.getDay() + 7) % 7;
+    d.setDate(d.getDate() + (k > 3 ? k - 7 : k));
+    return ymd(d);
+  };
 
   /* ---------- words: "a.br[oa]d" -> abroad, chunks [a, broad], tricky letters {2, 3} ---------- */
   function parseW(item) {
@@ -51,7 +87,13 @@
     syl.push(cur);
     // the letters that go missing on Fix it: the tricky bit, or the ones the list names
     const fix = new Set(item.fix || [...tricky]);
-    return { plain, syl, tricky, fix, tip: item.tip || '', fakes: (item.fakes || []).filter(d => !syl.includes(d)), mean: item.mean || '', s: item.s || [] };
+    // brief 24-11 A: how each chunk sounds on its own ("say": ["uh", "broad"], recorded as ck-<week>-<word>-<n>; never
+    // letter names) and its sound buttons ("snd": "a|b.r.oa.d": a chunk's sounds, a dot or a line under each), when the
+    // week's list has them and they match the chunks. A week without them still teaches, with the word said slowly.
+    const say = Array.isArray(item.say) && item.say.length === syl.length ? item.say.map(String) : null;
+    let snd = null;
+    if (typeof item.snd === 'string') { const parts = item.snd.split('|').map(c => c.split('.')); if (parts.length === syl.length && parts.every((p, i) => p.join('') === syl[i])) snd = parts; }
+    return { plain, syl, tricky, fix, tip: item.tip || '', fakes: (item.fakes || []).filter(d => !syl.includes(d)), mean: item.mean || '', s: item.s || [], say, snd };
   }
 
   /* ---------- loading the weeks ---------- */
@@ -103,7 +145,7 @@
       const raw = (window.GCH_WEEKS || {})[id];
       if (!raw || !raw.words) continue;
       const weekOf = /^\d{4}-\d{2}-\d{2}$/.test(raw.words.weekOf || '') ? raw.words.weekOf : '';
-      if (weekOf && weekOf > today()) continue; // made early: it waits for its own Monday (brief 16)
+      if (weekOf && opensOn(weekOf) > today()) continue; // made early: it waits for its own start day (brief 16)
       weeks[id] = { id, title: raw.words.title || id, words: raw.words.words.map(parseW), story: null, imposter: false, weekOf, light: !!raw.words.light };
       order.push(id);
     }
@@ -195,7 +237,9 @@
     w.words[word] = st; write(all);
   }
   const gotOf = id => (weeks[id] ? weeks[id].words : []).filter(x => isGot(state(x.plain, id))).length;
-  const needOf = id => { const n = weeks[id] ? weeks[id].words.length : 0; return Math.min(n, Math.ceil(n * 10 / 14)); };
+  // the Boss wakes at 10 loaded (24-3 A, "At 10 spelled whole once"), or every word in a week of fewer: a week's count
+  // varies, 8 to 20 (Rory, on 24-9)
+  const needOf = id => Math.min(10, weeks[id] ? weeks[id].words.length : 0);
   // each week for its card and the meter: got, the Boss, its first day and when it was last played
   function weekList() {
     const all = read(), seen = {};
@@ -222,8 +266,7 @@
      Zoo log little or nothing, so it undercounts: the page says "about", and that's all it claims. Nothing is saved. */
   const SIT_GAP = 10, SIT_START = 2;
   const saved = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
-  const mondayOf = s => { const d = new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d); };
-  // played(from, to): { days: ['2026-11-30', ...] (oldest first), minutes: { '2026-11-30': 14, ... } }, both ends kept
+  // played(from, to): { days: ['2026-12-01', ...] (oldest first), minutes: { '2026-12-01': 14, ... } }, both ends kept
   function played(from = '0000-00-00', to = '9999-99-99') {
     const days = new Set(), times = {};
     const add = s => {
@@ -253,7 +296,8 @@
   }
 
   window.GCH_WEEK_MORE = { go, get latest() { return latest; }, get ids() { return order.slice(); }, get visiting() { return !!cur && cur !== latest; },
-    backOf, pickMix, trippers, pin, gotOf, needOf, weekList, addDays, played, mondayOf };
+    backOf, pickMix, trippers, pin, gotOf, needOf, weekList, addDays, played, startDay, dayName, weekStartOf, opensOn,
+    mondayOf: weekStartOf }; // mondayOf: its old name, kept for code that still calls it (it follows the start day now)
 
   /* ---------- the ladder ---------- */
   const read = () => { try { return JSON.parse(localStorage.getItem('gullyLadder') || '{}'); } catch (e) { return {}; } };
@@ -323,13 +367,16 @@
   const words = () => (cur ? cur.words : []);
   const gotCount = () => words().filter(x => isGot(state(x.plain))).length;
   // loaded (brief 24, 24-3 A and 24-5): spelled whole right at least once, on any day, in any game. The Boss wakes at
-  // about 10 of 14 loaded (it was 10 got, which takes two days a word)
+  // 10 loaded, or every word in a week of fewer (it was 10 got, which takes two days a word)
   const isLoaded = st => (st.days || []).length >= 1;
   const loadedCount = () => words().filter(x => isLoaded(state(x.plain))).length;
-  const need = () => Math.min(words().length, Math.ceil(words().length * 10 / 14));
+  const need = () => Math.min(10, words().length);
   const bossOpen = () => loadedCount() >= need();
   const bossBeaten = () => !!wk().w.boss;
   function beatBoss() { const { all, w } = wk(); if (!w.boss) w.boss = today(); write(all); } // the first win's day stays (a replay can't move it)
+  // 23-52 'wait': the Boss won tonight, so he rests until tomorrow (only ever written with WEEK.LOSE = 'wait')
+  function bossRest() { const { all, w } = wk(); w.bossRest = today(); write(all); }
+  const bossResting = () => { const w = wk().w; return window.WEEK.LOSE === 'wait' && !w.boss && w.bossRest === today(); };
   const storyDone = () => !!wk().w.story || !!(cur && cur.light); // a catch-up week has no story to wait on (brief 16, 16-9)
 
   // the story's jar (brief 10, Rory: "Yes, into the jar"): a week's word caught in the story is met, so it's ready for
@@ -390,9 +437,12 @@
   const realDay = () => ymd(new Date());
   function loadout(id = cur && cur.id) {
     const wkx = weeks[id]; if (!wkx) return { slots: [], ready: 0, loaded: 0, need: 0 };
-    const t = today(), d0 = realDay(), tried = new Set(), missed = new Set();
+    const t = today(), d0 = realDay(), tried = new Set(), missed = new Set(), cameBack = new Set();
     for (const e of (STORE.readLog ? STORE.readLog() : [])) {
-      if (!e || e[1] !== 'loadout' || e[6] !== id) continue;
+      if (!e || e[6] !== id) continue;
+      // a lesson's comeback right from memory on an earlier day (24-12 'tomorrow'): its slot opens without waiting for Rampage
+      if (e[1] === 'comeback' && e[3] && String(e[0]).slice(0, 10) < d0) cameBack.add(e[2]);
+      if (e[1] !== 'loadout') continue;
       if (String(e[0]).slice(0, 10) === d0) tried.add(e[2]);
       if (!e[3]) missed.add(e[2]);
     }
@@ -400,7 +450,7 @@
       const st = state(w.plain, id);
       const kind = isGot(st) ? 'gold'
         : isLoaded(st) ? (st.days.includes(t) || tried.has(w.plain) ? 'loaded' : 'power')
-          : tried.has(w.plain) || (missed.has(w.plain) && st.rung < 3) ? 'wait' : 'open';
+          : tried.has(w.plain) || (missed.has(w.plain) && st.rung < 3 && !cameBack.has(w.plain)) ? 'wait' : 'open';
       return { w, st, kind, today: tried.has(w.plain) };
     });
     return { slots, ready: slots.filter(s => s.kind === 'open' || s.kind === 'power').length, loaded: slots.filter(s => s.kind !== 'open' && s.kind !== 'wait').length, need: needOf(id) };
@@ -413,8 +463,18 @@
     STORE.stamp();
     return null;
   }
+  // a lesson's comeback, from memory at the end of the round (24-10 A, 24-12 by COMEBACK above): right with 'today', it
+  // loads today as that day's spelling whole (it was a miss before, so it counts once); otherwise it's logged, and a right
+  // go with 'tomorrow' opens the slot tomorrow (loadout() reads the log). Logged as 'comeback', so the slot's own tries
+  // today stay as they were.
+  function comebackGo(word, right, id = cur && cur.id) {
+    if (right && COMEBACK === 'today') return answer(word, TOP, true, 1, 'comeback', id);
+    STORE.logAnswer('comeback', word, !!right, 1, TOP, id);
+    STORE.stamp();
+    return null;
+  }
 
-  window.WEEK = { ready, get cur() { return cur; }, weeks, today, RUNGS, TOP, CLIMB, NEED, state, answer, storyRead, storyDone, caught, catchWord, jarPaid, payJar, payQuiz, gotCount, loadedCount, isLoaded, need, bossOpen, bossBeaten, beatBoss, pickRound, isGot, parseW, loadout, loadoutGo };
+  window.WEEK = { ready, get cur() { return cur; }, weeks, today, RUNGS, TOP, CLIMB, NEED, COMEBACK, comebackGo, LOSE, bossRest, bossResting, state, answer, storyRead, storyDone, caught, catchWord, jarPaid, payJar, payQuiz, gotCount, loadedCount, isLoaded, need, bossOpen, bossBeaten, beatBoss, pickRound, isGot, parseW, loadout, loadoutGo };
 })();
 // brief 9's part of WEEK, added here so the export line above stays as other briefs extend it
 Object.defineProperties(window.WEEK, Object.getOwnPropertyDescriptors(window.GCH_WEEK_MORE));

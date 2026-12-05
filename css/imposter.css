@@ -69,9 +69,8 @@
 .ip-tw.swapped { border-color: var(--miss); background: #ffe2d2; }
 .ip-tw.typing { display: inline-flex; align-items: center; min-width: 4.5em; border: 5px dashed var(--loot); background: #fff8e6; }
 .ip-tw.fixed { border-color: var(--ok); background: #d9f5e3; }
-.ip-cur { display: inline-block; width: 4px; height: .9em; margin-left: 2px; background: var(--dark); }
-@media (prefers-reduced-motion: no-preference) { body:not(.calm) .ip-cur { animation: ip-blink 1s steps(2) infinite; } }
-@keyframes ip-blink { 50% { opacity: 0; } }
+.ip-typed { display: inline-flex; align-items: center; }
+.ip-cur { display: inline-block; width: 6px; height: .9em; margin: 0 2px; border-radius: 2px; background: var(--dark); } /* still: it never blinks (brief 27) */
 .ip-row { display: flex; align-items: center; gap: 20px; }
 .ip-row .say { flex: 1; }
 .ip-fix { display: flex; flex-direction: column; gap: 12px; }

@@ -8,14 +8,19 @@
 .lo-side { display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; min-height: 0; }
 .lo-side .bubble { font-size: calc(21px * var(--tb)); padding: 12px 16px; }
 .lo-g svg { width: 100%; height: auto; display: block; max-height: 260px; }
-.lo-main { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; }
+.lo-main { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: hidden; }
+/* a week's count varies, 8 to 20 (Rory, on 24-9): the case takes what's left above his typing, and if a big week's slots
+   don't all fit, only the case scrolls, so what he types and what it says always sit above the keyboard */
+.lo-main > .lo-rack { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.lo-main > .lo-line { flex: none; }
+.lo-rack .lo-slots { min-height: 0; overflow-y: auto; padding: 5px; margin: -5px; }
 /* the rack */
 .lo-rack { padding: 12px 14px 14px; border: 5px solid var(--out); border-radius: 16px; background: repeating-linear-gradient(90deg, #1a2246 0 6px, var(--panel) 6px 40px);
   box-shadow: 0 0 0 4px var(--teal), 8px 10px 0 4px var(--drop); }
 .lo-rh { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
 .lo-rh b { font-size: calc(24px * var(--tb)); }
 .lo-count { margin-left: auto; padding: 2px 12px; border: 3px solid var(--out); border-radius: 8px; background: var(--band); font-size: calc(19px * var(--tb)); font-weight: 700; white-space: nowrap; }
-.lo-slots { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+.lo-slots { display: grid; grid-template-columns: repeat(var(--lo-cols, 7), minmax(0, 1fr)); gap: 10px; }
 .lo-slot { position: relative; overflow: hidden; min-height: 100px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px 4px;
   border: 4px dashed #3a4475; border-radius: 12px; background: var(--band); color: var(--ink); text-align: center; }
 .lo-slot .ic { width: 34px; height: 34px; flex: none; color: #3a4475; }
@@ -42,13 +47,20 @@ body.calm .lo-slot.clunk .ic { animation: none; }
 @media (prefers-reduced-motion: reduce) { .lo-slot.clunk .ic { animation: none; } }
 /* what he types, and what it says */
 .lo-line { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px; border: 4px solid var(--out); border-radius: 14px; background: var(--panel); box-shadow: 6px 8px 0 var(--drop); }
-.lo-typed { display: flex; flex-wrap: wrap; gap: 6px; min-height: 50px; align-items: center; }
-.lo-typed span { min-width: calc(40px * var(--tt)); height: calc(48px * var(--tt)); line-height: 1; padding: 0 6px; display: grid; place-items: center; border-radius: 8px; border: 3px solid var(--out); background: var(--panel2); font-size: calc(32px * var(--tt)); font-weight: 600; }
-.lo-typed .lo-hint { min-width: 0; border: 0; background: none; font-size: calc(20px * var(--tb)); color: var(--soft); }
+.lo-typed { display: flex; gap: 6px; min-height: 50px; align-items: center; --kt-fs: calc(32px * var(--tt)); --kt-w: calc(40px * var(--tt)); --kt-h: calc(48px * var(--tt)); }
+.lo-typed .kt { border-width: 3px; border-color: var(--out); background: var(--panel2); font-weight: 600; } /* the typing box's letters (brief 27, css/typing.css) */
+/* brief 27, the typing focus: the line sits big just above the keys, across the screen; the little padlock grows with it */
+.lo.kb-focus .lo-line { position: absolute; left: max(26px, env(safe-area-inset-left)); right: max(26px, env(safe-area-inset-right)); bottom: 12px; }
+.lo.kb-focus .lo-typed .kt { border-width: 4px; }
+.lo.kb-focus .lo-mini { gap: 8px; padding: 8px 10px; }
+.lo.kb-focus .lo-mini i { width: 30px; height: 50px; }
+@media (orientation: portrait) { .lo.kb-focus .lo-trow { flex-direction: column; align-items: flex-start; } .lo.kb-focus .lo-trow .lo-typed { align-self: stretch; } } /* upright: the padlock above, so the word has the width */
 .lo-msg { min-height: 1.4em; font-size: calc(20px * var(--tb)); font-weight: 600; color: var(--soft); line-height: 1.4; }
 .lo-msg b { color: var(--ink); }
 .lo-msg .word { font-size: calc(24px * var(--tb)); color: var(--ink); }
 .lo-go { display: block; color: var(--ink); }
+/* a line that sends him to Rampage carries the button (brief 25-1) */
+.lo-msg .lo-rp { min-height: 44px; padding: 2px 16px; margin-left: 8px; font-size: calc(19px * var(--tb)); vertical-align: middle; }
 /* the big keyboard (brief 4's), as Spray It has it */
 .lo-kb { position: relative; }
 .lo .kb { display: flex; flex-direction: column; gap: 10px; padding: 12px max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: linear-gradient(#18203f, #0c1124); border-top: 4px solid var(--out); }
@@ -61,7 +73,7 @@ body.calm .lo-slot.clunk .ic { animation: none; }
 .lo .k.fire { background: linear-gradient(#ff6e50 0 50%, #e5371e 50%); color: #fff4ec; font-size: 28px; }
 .lo .k.down { transform: translate(2px, 3px); box-shadow: 1px 1px 0 var(--drop); }
 .lo .kb.off .k { background: #1a2041; color: #8a86ab; }
-/* the iPad upright: the rack 5 across (three rows of the week's 14), Gully's line above it */
+/* the iPad upright: the rack 5 across (three rows of a 14-word week), Gully's line above it */
 @media (max-aspect-ratio: 1/1) {
   .lo-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .lo-side { flex-direction: row; align-items: flex-end; }
@@ -171,3 +183,100 @@ body.calm .lo.room .lo-slot.clunk .ic, body.calm .lo-lamp.swing { animation: non
   .lo.room .withbp .lo-g svg { max-height: 165px; }
   body.bigtext .lo.room .withbp .lo-g svg { max-height: 115px; }
 }
+
+/* ---------- a miss teaches the word (24-10 A, 24-11 A; Rory 4 Dec 2026, 12:50): the lock, full screen above the keyboard ----------
+   Solid all through (nothing see-through under a word); Lexend, nothing under 16 px; no red cross: wrong is an orange
+   ring. Calm mode and Reduce Motion: no spin, shake or swing. js/loadout-lesson.js shrinks the lock (--lz) to fit. */
+.lo-lesson { position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 14px;
+  padding: 14px max(20px, env(safe-area-inset-right)) 14px max(20px, env(safe-area-inset-left)); overflow: hidden;
+  background: radial-gradient(ellipse 70% 80% at 50% 40%, #232836 0%, #141722 70%, #0d0f18 100%); }
+.lo-lesson.in { animation: lsIn .3s cubic-bezier(.2, 1.2, .4, 1); }
+@keyframes lsIn { 0% { transform: scale(.6); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.ls-steps { align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-height: 68px; padding-left: 86px; } /* clear of the arrow, which stays (brief 20) */
+.lo.lesson-on > .lo-body { visibility: hidden; }
+.ls-steps span { display: flex; align-items: center; gap: 8px; padding: 5px 14px 5px 5px; border-radius: 30px; background: #1d2130; border: 3px solid var(--out); color: #a8a3c2; font-size: calc(17px * var(--tb)); font-weight: 600; }
+.ls-steps span b { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #2c3144; color: #c8c3dc; font-size: 16px; }
+.ls-steps span.now { color: var(--ink); background: var(--panel2); box-shadow: 0 0 0 3px var(--loot); }
+.ls-steps span.now b { background: var(--loot); color: var(--dark); }
+.ls-steps span.done b { background: var(--ok); color: var(--dark); }
+.ls-lock { --lz: 1; display: flex; flex-direction: column; align-items: center; transform: scale(var(--lz)); transform-origin: 50% 0; }
+.ls-shackle { width: 46%; min-width: 200px; height: 80px; margin-bottom: -26px; border: 28px solid #9aa0b0; border-bottom: 0; border-radius: 130px 130px 0 0; box-shadow: inset 0 6px 0 #c9cfdc, 0 -4px 0 var(--out); position: relative; z-index: 0; transition: transform .5s cubic-bezier(.3, 1.6, .5, 1); transform-origin: calc(100% - 14px) 100%; }
+.ls-lock.open .ls-shackle { transform: translateY(-14px) rotate(16deg); }
+.lo-lesson.cracked .ls-steps { visibility: hidden; } /* the swung shackle could cross them; every step is done by then */
+.ls-body { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 14px 26px; border: 6px solid var(--out); border-radius: 26px; background: linear-gradient(#b6bccb, #7f8596 60%, #6a7080); box-shadow: inset 0 6px 0 #dde2ec, 10px 12px 0 var(--drop); }
+.ls-dials { display: flex; gap: 14px; padding: 14px; border-radius: 16px; background: #1a1c24; box-shadow: inset 0 6px 14px rgba(0, 0, 0, .9); }
+.ls-dial { position: relative; flex: none; height: 124px; padding: 0 14px; border: 0; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 2px; color: var(--ink); font: inherit;
+  background: repeating-linear-gradient(180deg, #2b2f3c 0 10px, #252833 10px 20px); box-shadow: inset 0 0 0 3px #0b0b0e; transition: box-shadow .15s, transform .15s; }
+.ls-dial .g { position: relative; font-size: 58px; font-weight: 700; line-height: 1; padding-bottom: 20px; color: var(--ink); }
+.ls-dial.even .g { color: var(--loot); }
+.ls-dial .g.tr { border: 0; padding: 0 0 20px; border-radius: 0; } /* the one box drawn below spans the tricky bit, not a box a letter */
+.ls-dial .g.tr::before { content: ""; position: absolute; left: -4px; right: -4px; top: -6px; bottom: 16px; border: 4px solid var(--pink); border-radius: 8px; }
+.ls-dial .g.tr + .g.tr::before { left: -6px; border-left: 0; border-radius: 0 8px 8px 0; }
+.ls-dial .g.tr:has(+ .g.tr)::before { right: -6px; border-right: 0; border-radius: 8px 0 0 8px; }
+.ls-dial .g.tr + .g.tr:has(+ .g.tr)::before { border-radius: 0; }
+.ls-dial .snd { position: relative; display: inline-flex; }
+/* sound buttons, as at school: a dot under a one-letter sound, a line under letters that make one sound together */
+.ls-dials.buttons .snd::after { content: ""; position: absolute; bottom: 4px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--teal); }
+.ls-dials.buttons .snd.many::after { left: 8%; right: 8%; width: auto; height: 7px; margin: 0; border-radius: 4px; }
+.ls-dial .slot2 { width: 44px; height: 60px; margin: 0 3px 20px; border-bottom: 5px solid #b9b3d6; display: grid; place-items: end center; font-size: 56px; font-weight: 700; line-height: 1; color: var(--ink); }
+.ls-dial .slot2.next { border-color: var(--loot); }
+.ls-dial .slot2.ghost { color: #8a87a3; }
+.ls-dial .slot2.ghost.done { color: var(--ink); }
+.ls-dial.now { box-shadow: inset 0 0 0 3px #0b0b0e, 0 0 0 5px var(--loot); }
+.ls-dial.in { box-shadow: inset 0 0 0 3px #0b0b0e, 0 0 0 5px var(--ok); animation: lsClick .3s; }
+.ls-dial.in::after { content: ""; position: absolute; right: -12px; top: -12px; width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--out);
+  background: var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10l3.5 3.5L15 6.5' fill='none' stroke='%231d1526' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 80% no-repeat; }
+.ls-dial.bad { box-shadow: inset 0 0 0 3px #0b0b0e, 0 0 0 5px var(--miss); animation: lsShake .4s; }
+.ls-dial.lit { box-shadow: inset 0 0 0 3px #0b0b0e, 0 0 0 5px var(--teal); transform: translateY(-6px); }
+.ls-dial.spin { animation: lsSpin .5s linear infinite; }
+@keyframes lsSpin { 0% { background-position: 0 0; } 100% { background-position: 0 40px; } }
+@keyframes lsClick { 0% { transform: scale(1.12); } 100% { transform: none; } }
+@keyframes lsShake { 0%, 100% { transform: none; } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+/* his go, chunk by chunk under the dials */
+.ls-mine { display: flex; gap: 14px; padding: 0 14px; align-items: flex-start; align-self: stretch; }
+.ls-mine:empty { display: none; }
+.ls-mine .ch { display: flex; justify-content: center; gap: 4px; }
+.ls-mine .l { min-width: 34px; height: 46px; padding: 0 4px; display: grid; place-items: center; border-radius: 6px; font-size: 32px; font-weight: 700; color: var(--dark); background: var(--paper, #efe6d2); border: 3px solid var(--out); }
+.ls-mine .l.ok { background: #c9f2d9; }
+.ls-mine .l.x { background: var(--miss); }
+.ls-mine .l.gap { background: #1a1c24; border: 3px dashed var(--miss); }
+.ls-mine .l.ex { background: #8d88a8; }
+.ls-tip { display: none; padding: 6px 16px; border: 4px solid var(--out); border-radius: 10px; background: #efe6d2; color: var(--dark); font-size: 26px; font-weight: 700; box-shadow: 5px 6px 0 var(--drop); white-space: nowrap; }
+.ls-tip.on { display: block; }
+.ls-typed { display: none; gap: 6px; min-width: 360px; min-height: 64px; padding: 6px 10px; border-radius: 10px; background: var(--band); border: 3px solid var(--out); align-items: center; --kt-fs: 32px; --kt-w: 40px; --kt-h: 52px; }
+.ls-typed.on { display: flex; }
+.ls-typed .kt { border-color: transparent; background: var(--panel2); } /* the typing box's letters (brief 27): big in the focus */
+.ls-g { position: absolute; left: 10px; bottom: -6px; width: 130px; z-index: 2; }
+.ls-g svg { width: 100%; height: auto; display: block; }
+.ls-say { position: absolute; left: 146px; bottom: 16px; max-width: min(640px, calc(100% - 470px)); z-index: 3; font-size: calc(22px * var(--tb)); padding: 12px 18px; }
+.ls-say .tr { padding: 0 4px; border: 3px solid var(--pink); border-radius: 6px; }
+.ls-acts { position: absolute; right: max(20px, env(safe-area-inset-right)); bottom: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; z-index: 3; }
+.ls-act { white-space: nowrap; display: inline-flex; align-items: center; gap: 10px; }
+.ls-act svg { width: 28px; height: 28px; }
+body.calm .lo-lesson *, body.calm .lo-lesson { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .lo-lesson, .lo-lesson * { animation: none !important; transition: none !important; } }
+/* upright: Gully's line above the buttons, the buttons in a row */
+@media (max-aspect-ratio: 1/1) {
+  .ls-say { left: 146px; right: 20px; max-width: none; bottom: 96px; }
+  .ls-acts { flex-direction: row; left: 146px; right: auto; }
+}
+
+/* the padlocks (24-13 A, Rory 4 Dec 13:02, "Padlocks, clicking as he types"): a slot not loaded yet is locked, one dial
+   a chunk (never the letters); as he types the word whole, each dial clicks green as its chunk goes in right, in order */
+.lo-lock { position: relative; display: block; flex: none; min-width: 46px; height: 50px; }
+.lo-lock .sh { position: absolute; left: 50%; top: 0; width: 28px; height: 26px; margin-left: -14px; border: 6px solid #8b8f9c; border-bottom: 0; border-radius: 16px 16px 0 0; }
+.lo-lock .bd { position: relative; margin-top: 20px; display: flex; gap: 4px; justify-content: center; align-items: center; height: 30px; padding: 0 7px; border: 3px solid var(--out); border-radius: 6px; background: linear-gradient(#8b8f9c, #5c6070); }
+.lo-lock .bd i { width: 8px; height: 14px; border-radius: 2px; background: #23252d; }
+.lo-lock .bd i.in { background: var(--ok); }
+.lo-slot.wait .lo-lock .sh { border-color: #5c6070; }
+.lo-slot.wait .lo-lock .bd { background: linear-gradient(#5c6070, #3f4352); }
+/* beside his typing: the small lock, its dials clicking as each chunk goes in */
+.lo-trow { display: flex; align-items: center; gap: 12px; }
+.lo-trow .lo-typed { flex: 1; min-width: 0; }
+.lo-mini { flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 8px; border: 3px solid var(--out); border-radius: 10px; background: linear-gradient(#8b8f9c, #5c6070); }
+.lo-mini[hidden] { display: none; }
+.lo-mini i { width: 22px; height: 36px; border-radius: 5px; background: #262a36; box-shadow: inset 0 0 0 2px #0b0b0e; display: grid; place-items: center; }
+.lo-mini i.in { background: var(--ok); animation: lsClick .25s; }
+.lo-mini i.in::after { content: ""; width: 8px; height: 14px; border: solid var(--dark); border-width: 0 4px 4px 0; transform: rotate(45deg) translate(-1px, -2px); }
+body.calm .lo-mini i.in { animation: none; }
+@media (prefers-reduced-motion: reduce) { .lo-mini i.in { animation: none; } }

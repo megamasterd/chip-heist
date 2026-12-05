@@ -7,9 +7,14 @@
    labels: the week's picture with its labels (map units, 400 x 250); the pigeon swaps two of the `swap` words.
    Voice keys (voice E, tools/imposter_voice.py, in this week's voice folder): im-u3w4-look-<id>-<n>,
    im-u3w4-why-<word>, im-u3w4-oops-<id>-<n>, im-u3w4-swap-<line> (the line as the pigeon left it),
-   im-u3w4-mean-<word>. The block between DATA and END is strict JSON. */
+   im-u3w4-mean-<word>. The block between DATA and END is strict JSON.
+   noswap (brief 26): the week's sentences struck after a person read them as the pigeon leaves them (tools/new-week.py
+   swaps): with the pigeon's word in, each still makes sense, or nearly, so he'd have no fair word to find. "<word>:<n>",
+   n = 0 or 1, the word's first or second sentence. swapsRead: the stamp of that read (new-week.py swaps --read). */
 window.GCH_WEEKS = window.GCH_WEEKS || {};
 window.GCH_WEEKS.u3w4 = Object.assign(window.GCH_WEEKS.u3w4 || {}, { imposter: /*DATA*/{
+ "swapsRead": "f78e11ce43e8",
+ "noswap": ["authority:0", "contour:1", "country:0", "county:0", "county:1", "estuary:1", "habitat:1", "island:0", "landscape:0", "landscape:1"],
  "looks": [
   {"id": "desert", "words": ["desert", "dessert"], "chunks": {"dessert": "des.sert"},
    "items": [

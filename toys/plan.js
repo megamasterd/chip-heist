@@ -615,7 +615,8 @@
     const extra = tipK ? [350, L('tip-' + tipK)] : [];
     const tp = topicsIn(tile);
     if (tile.kind !== 'mark' && tile.kind !== 'and') {
-      if (tp.length) showCard(tp[tp.length - 1], tile, extra);
+      // a week word's card only the first time this visit (CARDED); after that its tile goes in, said as any tile is
+      if (tp.length && !CARDED.has(tp[tp.length - 1])) showCard(tp[tp.length - 1], tile, extra);
       else say([T(tile.text), ...extra]);
     } else if (extra.length) say(extra.slice(1));
   }
@@ -680,9 +681,17 @@
     return fresh ? k : null;   // the caller says it, after anything else it is saying
   }
 
-  /* ---------- the topic card: the word in chunks, what it means, and a picture of it ---------- */
+  /* ---------- the topic card: the word in chunks, what it means, and a picture of it ----------
+     One explanation a word a visit (Rory, 5 Dec 2026: "Every time you push one of this week's words, you get an explanation
+     of what it is. It's a bit too much. If you're doing the thing a couple of times, can we just maybe get one explanation
+     of what it is per visit"). A week word's card shows the first time he uses it after opening Plan the heist: from the
+     tiles, or as the plan plays. After that its tile just goes in, said aloud as every tile is, and the play doesn't show
+     it again. A visit lasts until he leaves the page (back to the home): the list is in memory only, nothing is saved. */
+  const CARDED = new Set();
   let cardT = 0;
   function showCard(id, tile, extra = [], quiet = false) {
+    if (quiet && CARDED.has(id)) return;   // as the plan plays: only a card he hasn't had this visit
+    CARDED.add(id);
     const w = TOPIC[id];
     const el = $('#card');
     el.innerHTML = `<div class="cpic">${PA.card(id)}</div><div class="ctext"><div class="cword">${topicHTML(id, false)}</div><div class="cmean">${esc(w.means)}</div></div><button class="spk" id="cardhear" aria-label="Hear it">${I.speaker}</button>`;

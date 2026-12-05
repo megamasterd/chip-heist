@@ -118,7 +118,8 @@
   // a pin: its tag, the push pin, and its state
   function pinHTML(p, city) {
     const { s, h, spot } = p;
-    const lamps = p.state !== 'live' ? '' : `<span class="hmlamps" aria-hidden="true">${Array.from({ length: s.total }, (_, i) => `<i class="${i < s.got ? 'on' : ''}"></i>`).join('')}</span>`;
+    // a lamp a word, in two rows whatever the week's count (8 to 20, Rory on 24-9): half the words across, at least 4
+    const lamps = p.state !== 'live' ? '' : `<span class="hmlamps" aria-hidden="true" style="grid-template-columns: repeat(${Math.max(4, Math.ceil(s.total / 2))}, 9px)">${Array.from({ length: s.total }, (_, i) => `<i class="${i < s.got ? 'on' : ''}"></i>`).join('')}</span>`;
     let mark = '';
     if (p.state === 'done') {
       const dn = districtName(city, h.district);
@@ -135,12 +136,12 @@
     return `<button class="hmpin s-${p.state} d-${DONE} l-${LIVE} ${hang}${p.full ? ' full' : ''}" data-hang="${hang}" data-w="${esc(s.id)}" style="${pct(spot)}" aria-label="${esc(h.place)}, ${esc(s.title)}">
   ${ring}<span class="tag">${esc(h.place)}</span><span class="push" aria-hidden="true"></span>${lamps}${mark}</button>`;
   }
-  // the dates of a week, as "Week of 30 Nov"
-  const monday = ymd => { const d = new Date(+ymd.slice(0, 4), +ymd.slice(5, 7) - 1, +ymd.slice(8, 10)); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
+  // the dates of a week, as "Week of 1 Dec": the day it opens, on the week's start day (js/week.js)
+  const startOf = s => { const m = s.weekOf ? WEEK.opensOn(s.weekOf) : WEEK.weekStartOf(s.start); return new Date(+m.slice(0, 4), +m.slice(5, 7) - 1, +m.slice(8, 10)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
   // a note on the board for each week: when, its title, the heist, and how it stands
   function noteHTML(p, city) {
     const { s, h } = p;
-    const when = s.weekOf || s.start ? `Week of ${monday(s.weekOf || s.start)}` : 'Not started yet';
+    const when = s.weekOf || s.start ? `Week of ${startOf(s)}` : 'Not started yet';
     const where = h ? `${h.place}, ${inLine(districtName(city, h.district))}` : s.light ? 'Catch-up week' : '';
     const how = s.boss ? 'Case closed' : `${s.got} of ${s.total} words got`;
     return `<button class="hmnote${s.latest ? ' now' : ''}" data-w="${esc(s.id)}"><span class="when">${esc(when)}${s.latest ? ' · this week' : ''}</span><b>${esc(s.title)}</b>${where ? `<span class="where">${esc(where)}</span>` : ''}<span class="how${s.boss ? ' closed' : ''}">${esc(how)}</span></button>`;

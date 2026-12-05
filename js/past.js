@@ -24,9 +24,9 @@
     done: ['That week’s done. Grumblor’s up for a rematch, for chips.', 'Old week, beaten. Fight again if you fancy the chips.'],
   };
 
-  // the Monday of a day's week as "30 Nov"
+  // the first day of a week as "1 Dec": the day it opens (its weekOf, on the start day), or the start of its first day's week
   const dateOf = ymd => new Date(+ymd.slice(0, 4), +ymd.slice(5, 7) - 1, +ymd.slice(8, 10));
-  const monday = ymd => { const d = dateOf(ymd); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
+  const startOf = s => dateOf(s.weekOf ? WEEK.opensOn(s.weekOf) : WEEK.weekStartOf(s.start)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   // a week's word in its chunks, its tricky letters boxed (as Rampage draws it)
   function wordHTML(w) {
     let i = 0;
@@ -61,7 +61,7 @@
   function listOpen() {
     const list = WEEK.weekList();
     const card = s => `<button class="wkc${s.latest ? ' now' : ''}" data-w="${esc(s.id)}">
-  <span class="when">${s.weekOf || s.start ? `Week of ${esc(monday(s.weekOf || s.start))}` : 'Not started yet'}</span><b>${esc(s.title)}</b>${s.light ? '<span class="ctag">Catch-up</span>' : ''}
+  <span class="when">${s.weekOf || s.start ? `Week of ${esc(startOf(s))}` : 'Not started yet'}</span><b>${esc(s.title)}</b>${s.light ? '<span class="ctag">Catch-up</span>' : ''}
   <span class="bar" aria-hidden="true"><i style="width:${Math.round(s.got / Math.max(1, s.total) * 100)}%"></i></span><span class="wn">${s.got} of ${s.total} got</span>
   <span class="boss${s.boss ? ' won' : ''}">${ART.CARD.boss}<span>${s.boss ? 'Boss beaten' : `Boss at ${s.need} loaded`}</span></span>
   <span class="btn small${s.latest ? ' yel' : ''} go">${s.latest ? 'This week' : 'Go back'}</span></button>`;

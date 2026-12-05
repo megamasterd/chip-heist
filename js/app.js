@@ -48,9 +48,26 @@
     el.querySelector('#ruleOk').onclick = () => { AUDIO.play('back'); close(); };
     el.addEventListener('click', e => { if (e.target === el) close(); });
   }
-  function toast(t) {
-    const el = $('#toast'); el.textContent = t; el.classList.add('on');
-    clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 2400);
+  // the note at the bottom. With somewhere to go (brief 25-1, Rory 4 Dec: "where do I go?"), it carries that button,
+  // stays up longer, and the thing it means glows: go = { label, go(), glow: a selector }
+  const unNudge = () => $$('.nudge').forEach(n => n.classList.remove('nudge'));
+  function nudge(sel, ms = 4500) { unNudge(); const n = sel && $(sel); if (!n) return; n.classList.add('nudge'); clearTimeout(nudge.h); nudge.h = setTimeout(unNudge, ms); }
+  function toast(t, go) {
+    const el = $('#toast');
+    clearTimeout(toast.h); unNudge();
+    el.classList.toggle('go2', !!go);
+    if (go) {
+      el.innerHTML = `<span>${esc(t)}</span><button class="btn hot small" id="toastGo" type="button">${esc(go.label)}</button>`;
+      el.querySelector('#toastGo').onclick = () => { clearTimeout(toast.h); hide(); unNudge(); AUDIO.play('whoosh'); go.go(); };
+      if (go.glow) nudge(go.glow);
+    } else el.textContent = t;
+    el.classList.add('on');
+    toast.h = setTimeout(hide, go ? 4500 : 2400);
+  }
+  // a note with a button leaves nothing behind once it has faded (no words or button at opacity 0 for the audit, or Tab)
+  function hide() {
+    const el = $('#toast'); el.classList.remove('on');
+    if (el.classList.contains('go2')) setTimeout(() => { if (!el.classList.contains('on')) { el.textContent = ''; el.classList.remove('go2'); } }, 260);
   }
   const centre = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
   // chips are saved the moment they are won; the counter on screen catches up as each chip lands
@@ -106,7 +123,9 @@
     boss: ['The Boss is awake. Grumblor wants a rematch.', 'Boss of the week is open. Warm up your typing fingers.'],
     done: ['Week done. Free play. Smash responsibly.', 'You beat the week. Statues are being built. Small ones.'],
   };
-  // Spot the Imposter (flip) is retired: the Imposter (brief 7) took its place as step 3 of the week
+  // Spot the Imposter (flip) is retired: the Imposter (brief 7) took its place as step 3 of the week. That step is off the
+  // home too now (Rory, 26-3 B, 5 Dec 2026: "Take it off now"): the Imposter becomes the mole in Plan the heist (26-1 B).
+  // Its code stays (js/imposter.js, IMPOSTER.start, ?imposter for testing), since the mole reuses parts; nothing links to it.
   // Rory, 2 Dec 2026 ("tidy it"): the old games come off the home: Spell Strike (Spray It replaces it), Snipe the Pic,
   // Monster Attack (Rampage and the Boss replace it) and Villain Files (being rescoped, back later with more villains).
   // Their code stays in games.js, unlinked. Brainrot Lab stays, as a card beside the others.
@@ -129,7 +148,7 @@
     const wk = WEEK.cur;
     const story = wk ? WEEK.storyDone() : true, got = wk ? WEEK.gotCount() : 0, need = wk ? WEEK.need() : 0;
     const loaded = wk ? WEEK.loadedCount() : 0; // the Boss wakes at `need` loaded: spelled whole at least once (brief 24, 24-3 A)
-    const open = wk && WEEK.bossOpen(), beaten = wk && WEEK.bossBeaten(), past = !!(wk && WEEK.visiting); // past: he's gone back to an old week (brief 9)
+    const open = wk && WEEK.bossOpen(), beaten = wk && WEEK.bossBeaten(), resting = !!(wk && WEEK.bossResting && WEEK.bossResting()), past = !!(wk && WEEK.visiting); // past: he's gone back to an old week (brief 9)
     const next = !wk ? 'play' : !story ? 'story' : beaten ? 'done' : open ? 'boss' : 'play';
     const bossed = s => WEEK.bossName ? s.replace(/Grumblor/g, WEEK.bossName()) : s; // the week's own Boss by name (brief 16)
     // the week's own handful of Gully's lines join his usual ones for that moment (brief 16, 16-8: weeks/<id>/lines.js,
@@ -150,12 +169,11 @@
     <div class="path">
       ${wk.light ? '' : `<button class="step${!story ? ' next' : ' done'}" id="stStory"><span class="num">${nx()}</span><span class="st"><b>Read the story</b><small>${esc(wk.story ? wk.story.title : '')}</small></span><span class="go">${story ? `${tick}<span>${again('Read')}</span>` : 'Read'}</span></button>`}
       <button class="step${story && next === 'play' ? ' next' : ''}${!story ? ' locked' : ''}" id="stPlay"><span class="num">${nx()}</span><span class="st"><b>Rampage</b><small>${!story ? 'Read the story first.' : !past ? 'Smash the town. Catch the words.' : got < wk.words.length ? `Still ${wk.words.length - got} word${wk.words.length - got === 1 ? '' : 's'} to get.` : 'Every word got. Play for chips.'}</small></span><span class="go">${story ? 'Play' : I.lock}</span></button>
-      ${wk.imposter === false ? '' : `<button class="step imp-step${!story ? ' locked' : ''}" id="stImp"><span class="num">${nx()}</span><span class="st"><b>The Imposter</b><small>${story ? 'Find the pigeon’s swaps. 6 cases.' : 'Read the story first.'}</small></span><span class="go">${story ? 'Play' : I.lock}</span></button>`}
       ${(() => {
         // Load out for the Boss (brief 24, 24-5 A) sits in the Boss's own row, above Fight: a fifth step didn't fit the
         // shop window held sideways. It's open from the first day (after the story), with how many slots are ready.
         const ready = story && window.POWERS ? POWERS.ready() : 0;
-        return `<div class="step boss-step${open && !beaten ? ' next' : ''}${!open ? ' locked' : ''}${beaten ? ' done' : ''}" id="stBoss" role="group" aria-label="Boss of the week"><span class="num">${nx()}</span><span class="st"><b>Boss of the week</b><small>${beaten ? 'Beaten. Week complete.' : open ? `${esc(WEEK.bossName())} is awake. Every loaded word, spelled whole.` : `Load ${need} to wake ${esc(WEEK.bossName())}.<span class="lo-n"> ${loaded} loaded.</span>`}</small></span>
+        return `<div class="step boss-step${open && !beaten && !resting ? ' next' : ''}${!open || resting ? ' locked' : ''}${beaten ? ' done' : ''}" id="stBoss" role="group" aria-label="Boss of the week"><span class="num">${nx()}</span><span class="st"><b>Boss of the week</b><small>${beaten ? 'Beaten. Week complete.' : open ? `${esc(WEEK.bossName())} is awake. Every loaded word, spelled whole.` : `Load ${need} to wake ${esc(WEEK.bossName())}.<span class="lo-n"> ${loaded} loaded.</span>`}</small></span>
         <span class="gos"><button class="go lo${story ? '' : ' off'}" id="stLoad">${story ? `Load out${ready ? ` <i>${ready}</i>` : ''}` : `${I.lock}<span>Load out</span>`}</button><button class="go" id="stFight">${beaten ? `${tick}<span>${again('Fight')}</span>` : open ? 'Fight' : I.lock}</button></span></div>`;
       })()}
     </div>` : '';
@@ -227,13 +245,14 @@
     if (wk) {
       if ($('#stStory')) $('#stStory').onclick = () => { AUDIO.play('whoosh'); STORY.open(); };
       if ($('#ruleChip')) $('#ruleChip').onclick = () => { AUDIO.play('tap'); ruleCard(wk.id, rule); };
-      $('#stPlay').onclick = () => { if (!story) { AUDIO.play('back'); toast('Read the story first. It’s short.'); return; } AUDIO.play('whoosh'); NAV.away('rampage.html'); };
-      $('#stBoss').onclick = () => { if (!open) { AUDIO.play('back'); toast(`Load ${need} words to wake ${WEEK.bossName()}. You have ${loaded}.`); return; } AUDIO.play('whoosh'); NAV.away('rampage.html?boss'); };
+      // a locked step says where to go, with the button (brief 25-1): the story first, or Load out for the Boss
+      const readFirst = () => { AUDIO.play('back'); toast('Read the story first. It’s short.', { label: 'Read', glow: '#stStory', go: () => STORY.open() }); };
+      $('#stPlay').onclick = () => { if (!story) return readFirst(); AUDIO.play('whoosh'); NAV.away('rampage.html'); };
+      $('#stBoss').onclick = () => { if (resting) { AUDIO.play('back'); toast(`${WEEK.bossName()} is resting. Rematch tomorrow.`); return; } if (!open) { if (!story) return readFirst(); AUDIO.play('back'); toast(`Load ${need} words to wake ${WEEK.bossName()}. You have ${loaded}.`, { label: 'Load out', glow: '#stLoad', go: () => LOADOUT.open() }); return; } AUDIO.play('whoosh'); NAV.away('rampage.html?boss'); };
       // Load out for the Boss (brief 24, 24-5 A): after the story, open from the first day (its button sits in the Boss's
       // row, so a tap on it is its own, not the Boss's)
-      $('#stLoad').onclick = e => { e.stopPropagation(); if (!story) { AUDIO.play('back'); toast('Read the story first. It’s short.'); return; } AUDIO.play('whoosh'); LOADOUT.open(); };
-      if ($('#stImp')) $('#stImp').onclick = () => { if (!story) { AUDIO.play('back'); toast('Read the story first. It’s short.'); return; } AUDIO.play('whoosh'); IMPOSTER.start(); };
-      $('#sprayCard').onclick = () => { if (!story) { AUDIO.play('back'); toast('Read the story first. It’s short.'); return; } AUDIO.play('whoosh'); SPRAY.open(); };
+      $('#stLoad').onclick = e => { e.stopPropagation(); if (!story) return readFirst(); AUDIO.play('whoosh'); LOADOUT.open(); };
+      $('#sprayCard').onclick = () => { if (!story) return readFirst(); AUDIO.play('whoosh'); SPRAY.open(); };
     }
     $('#labCard').onclick = () => { AUDIO.play('whoosh'); GAMES.start('lab'); };
     // Plan the heist is its own page: going there leaves the history as it is, and its way home is a step back
@@ -290,6 +309,7 @@
   // round-end lines (the tone pass, from stage 2): a low score is never mocked, it was a warm-up
   const END_LINES = n => n >= 5 ? ['5 out of 5.', 'Flawless. Suspiciously flawless.'] : n === 4 ? ['4 out of 5.', 'Basically a legend.'] : n === 3 ? ['3 out of 5.', 'Chips were had.'] : [`${n} out of 5.`, 'That was a warm-up. Obviously.'];
   async function roundEnd(R, opts = {}) {
+    // each word's line: Shown only when the answer was given after his two tries (brief 26), not a word he got on a later go
     const n = R.res.filter(Boolean).length;
     const total = R.qs.length;
     let won, lines;
@@ -311,7 +331,7 @@
     }
     const bonus = R.g === 'boss' && won ? 5 : 0;
     const startRank = R.rank0;
-    const rows = R.log.map(l => `<div class="lr"><span class="li">${l.first ? I.tick : I.again}</span>${wordHTML(l.w)}<span class="ls">${l.first ? 'First go' : l.tries >= 2 ? 'Shown' : 'Second go'}</span></div>`).join('');
+    const rows = R.log.map(l => `<div class="lr"><span class="li">${l.first ? I.tick : I.again}</span>${wordHTML(l.w)}<span class="ls">${l.first ? 'First go' : l.shown ? 'Shown' : 'Second go'}</span></div>`).join('');
     show('end', `<div class="bgnight"></div><div class="end">
   <div class="lhs">
     <div class="hitrow"><span class="burst">${won ? ART.bigW() : ART.bigL()}</span><span><p class="score">${esc(lines[0])}</p><p class="sub">${esc(lines[1])}</p></span></div>
@@ -373,5 +393,5 @@
     if (rmQuery.addEventListener) rmQuery.addEventListener('change', applySettings);
   }
 
-  window.G = { $, $$, esc, shuf, pickOne, calm, applySettings, wordHTML, pill, pips, backBtn, toast, centre, addChips, bumpChips, levels, curLevel, mySpellings, show, home, answer, roundEnd, start, get screen() { return current; }, get tok() { return tok; } };
+  window.G = { $, $$, esc, shuf, pickOne, calm, applySettings, wordHTML, pill, pips, backBtn, toast, nudge, centre, addChips, bumpChips, levels, curLevel, mySpellings, show, home, answer, roundEnd, start, get screen() { return current; }, get tok() { return tok; } };
 })();

@@ -51,19 +51,19 @@
 
   /* ---------- every price up a little each week he plays (brief 16, 16-13 B, Rory 3 Dec) ----------
      5% of a thing's starting price for every week he has played, rounded to 5 chips, never more than double (reached
-     after 21 played weeks). A played week is a Monday-to-Sunday week with progress in it, read from what's already
+     after 21 played weeks). A played week is a school week (from its start day, js/week.js) with progress in it, read from what's already
      saved: the answer log (not the shop's own entries), the ladder (his first day of a week, the story, the Boss, the
      days he spelled a word whole) and Villain Files (read, cracked). Nothing new is saved: a restored backup gives the
      same prices. A thing that arrives with a week (weekOf) counts its weeks from its own arrival.
      The days he played are read by WEEK.played (js/week.js, brief 21), the one copy of that rule; every page that loads
      this file loads week.js first. */
   const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const mondayOf = s => { const d = new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d); };
+  const weekStartOf = s => WEEK.weekStartOf(s); // the first day of the school week a day is in (the start-day setting)
   const saved = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
   const today = () => (window.WEEK && WEEK.today ? WEEK.today() : ymd(new Date()));
   function playedWeeks() {
     const now = today();
-    return [...new Set(WEEK.played().days.map(mondayOf))].filter(m => m <= now).sort();
+    return [...new Set(WEEK.played().days.map(weekStartOf))].filter(m => m <= now).sort();
   }
   const priceAt = (start, n) => (n < 1 ? start : Math.min(start * 2, Math.round(start * (1 + 0.05 * (n - 1)) / 5) * 5));
   // a week's own things (brief 16, 16-12: weeks/<id>/shop.js): the week's Boss as a monster, in the shop once he's beaten
@@ -84,10 +84,10 @@
   // each thing's price now, and how much it went up this week (0 unless this week is a played week and it rose)
   function reprice() {
     weekItems();
-    const played = playedWeeks(), thisWeek = mondayOf(today());
+    const played = playedWeeks(), thisWeek = weekStartOf(today());
     for (const it of ITEMS) {
       if (it.start == null) it.start = it.price;
-      const ms = played.filter(m => !it.weekOf || m >= it.weekOf), n = ms.length;
+      const ms = played.filter(m => !it.weekOf || m >= WEEK.opensOn(it.weekOf)), n = ms.length;
       it.price = priceAt(it.start, n);
       it.rise = ms.includes(thisWeek) ? it.price - priceAt(it.start, n - 1) : 0;
     }

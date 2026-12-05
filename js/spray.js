@@ -113,8 +113,11 @@ window.SPRAY = {};
     const panel = $('.spr-panel');
     if (panel) box.style.bottom = Math.round(box.parentElement.getBoundingClientRect().bottom - panel.getBoundingClientRect().top + 16) + 'px';
     let f = 1; box.style.setProperty('--wf', '1');
-    // down to .4 for a full mural at the biggest text: a tag stays 17.6 px or more, above the reading size
-    while (f > .42 && box.scrollHeight > box.clientHeight + 2) { f -= .05; box.style.setProperty("--wf", f.toFixed(2)); }
+    // down to where a tag is 17.6 px, above the reading size, at the text size he's chosen (.4 at text 1, lower at the
+    // biggest text): a week's count varies, 8 to 20 (Rory, on 24-9). A mural too big even then scrolls, never cut off.
+    const tt = parseFloat(getComputedStyle(box).getPropertyValue('--tt')) || 1, floor = 17.6 / (44 * tt);
+    while (f > floor + .02 && box.scrollHeight > box.clientHeight + 2) { f = Math.max(floor, f - .05); box.style.setProperty('--wf', f.toFixed(3)); }
+    box.classList.toggle('scrolls', box.scrollHeight > box.clientHeight + 2);
   }
 
   /* ---------- a round: five of the week's words, each at its rung ---------- */
@@ -187,8 +190,8 @@ window.SPRAY = {};
   function setupWord() {
     const L = W.L;
     W.cur = L.map(() => null);            // what's on the wall at each letter: null, or { ch, ok }
-    W.typed = [];                          // letters typed but not sprayed yet: [{ at, ch }]
-    W.free = [];                           // whole word, first spray: letters typed with no slots yet
+    // the letters typed but not sprayed yet are the typing box's (brief 27, SPRAY.kb): the whole word on its first
+    // spray, else a letter a gap (a gap is a letter not on the wall yet)
     W.wet = false; W.stage = 0;            // stencils: the syllable he's on
     W.slots = W.mode === 'whole' ? 0 : L.length;
     if (W.mode === 'fix') {
@@ -205,23 +208,35 @@ window.SPRAY = {};
     AUDIO.word(W.w.plain);
     setTimeout(() => { if (alive(here) && W && !W.done) { if (NAV.held) W.torchWaits = true; else startTorch(); } }, 900);
   }
-  // the word on the patch: sprayed letters in their colours, wet ones dripping, gaps dashed, typed letters on them
+  // the word on the patch: sprayed letters in their colours, wet ones dripping, gaps dashed, typed letters on them.
+  // The typing box's letters (brief 27) carry data-i (the whole word) or data-g (a gap), for a tap to put the bar or pick
+  // the gap; the bar is the box's still teal cursor.
+  const kbNow = () => (SPRAY.kb && W && SPRAY.kb.w === W.w ? SPRAY.kb : null);
+  function boxWord() {
+    const kb = SPRAY.kb; if (!kb || !W) return;
+    if (W.mode === 'whole' && !W.slots) kb.word(W.w, { max: 18 });
+    else kb.word(W.w, { gaps: W.cur.map((c, i) => (c ? -1 : i)).filter(i => i >= 0) });
+  }
   function drawWord() {
     const el = $('#word'); if (!el) return;
-    const L = W.L;
+    const L = W.L, kb = kbNow();
     let html = '';
     if (W.mode === 'whole' && !W.slots) {
-      html = W.free.map(ch => `<span class="sl typed">${esc(ch)}</span>`).join('') + (W.done ? '' : '<span class="sl gap cur"></span>');
+      const t = kb ? kb.text : '', c = kb ? kb.caret : -1, bar = '<i class="kc" aria-label="cursor"></i>';
+      [...t].forEach((ch, i) => { if (i === c) html += bar; html += `<span class="sl typed" data-i="${i}">${esc(ch)}</span>`; });
+      if (c >= 0 && c === t.length) html += bar;
+      if (!W.done && c < 0) html += '<span class="sl gap cur"></span>';
     } else {
+      const gaps = kb && kb.gaps ? kb.gaps : [], fills = kb ? kb.fills : [];
       const wetAt = W.mode === 'stencil' && W.extra && W.extra.length ? W.w.syl.slice(0, W.stage).join('').length : -1;
       L.forEach((x, i) => {
         if (i === wetAt) W.extra.forEach(ch => { html += `<span class="sl wet">${esc(ch)}<i class="drip"></i></span>`; });
-        const c = W.cur[i], t = W.typed.find(y => y.at === i);
+        const c = W.cur[i], g = gaps.indexOf(i), t = g >= 0 ? fills[g] : '', cur = g >= 0 && kb && g === kb.gap && !W.done ? ' cur' : '';
         const sb = x.first && x.k ? ' sb' : '';
         if (c && c.ok) html += `<span class="sl ${colourOf(x)}${sb}">${esc(c.ch)}</span>`;
         else if (c) html += `<span class="sl wet${sb}">${esc(c.ch)}<i class="drip"></i></span>`;
-        else if (t) html += `<span class="sl gap typed${sb}">${esc(t.ch)}</span>`;
-        else html += `<span class="sl gap${sb}${nextGap() === i ? ' cur' : ''}"></span>`;
+        else if (t) html += `<span class="sl gap typed${sb}${cur}" data-g="${g}">${esc(t)}</span>`;
+        else html += `<span class="sl gap${sb}${cur}"${g >= 0 ? ` data-g="${g}"` : ''}></span>`;
       });
       if (wetAt < 0) (W.extra || []).forEach(ch => { html += `<span class="sl wet">${esc(ch)}<i class="drip"></i></span>`; });
     }
@@ -229,7 +244,6 @@ window.SPRAY = {};
     fitWord();
     placeDrips();
   }
-  const nextGap = () => W.cur.findIndex((c, i) => !c && !W.typed.some(y => y.at === i));
   function fitWord() {
     const box = $('#patch'), el = $('#word'); if (!box || !el) return;
     let f = 1; el.style.setProperty('--fs', '1');
@@ -250,9 +264,15 @@ window.SPRAY = {};
       $('#sprHear').onclick = () => hear();
       return;
     }
-    const kb = KB.make(b, { onKey: key, onBack: back, onFire: sprayIt, onHear: hear });
-    const fire = kb.el.querySelector('.fire'); if (fire) fire.textContent = 'Spray!';
-    SPRAY.kb = kb;
+    // the typing box (brief 27): the wall dims while he types; the patch and the torch's timer stay bright (it's a real
+    // timer, so he can always see it). Backspace is the rag while it drips.
+    SPRAY.kb = KB.box({
+      keys: b, line: $('#patch'), draw: drawWord, screen: $('.spr'), lift: [$('#patch'), $('#timer')], fireLabel: 'Spray!',
+      key: () => { if (!W || W.done) return true; if (W.wet) { nudgeRag(); return true; } return false; },
+      back: () => { if (!W || W.done) return ''; if (W.wet) { wipe(); return ''; } return undefined; },
+      onFire: sprayIt, onHear: hear,
+    });
+    boxWord();
   }
   let heard = 0;
   function hear() { heard++; AUDIO.word(W.w.plain, { slow: heard % 2 === 0 }); }
@@ -280,43 +300,28 @@ window.SPRAY = {};
     dripped();
   }
 
-  /* ---------- typing (Fix it, Spell it whole) ---------- */
-  function key(k) {
-    if (!W || W.done) return;
-    if (W.wet) return nudgeRag();
-    if (W.mode === 'whole' && !W.slots) { if (W.free.length < 18) W.free.push(k); return drawWord(); }
-    const at = nextGap();
-    if (at < 0) return;
-    W.typed.push({ at, ch: k });
-    drawWord();
-  }
-  function back() {
-    if (!W || W.done) return;
-    if (W.wet) return wipe(); // Backspace is the rag while it drips
-    if (W.mode === 'whole' && !W.slots) { W.free.pop(); return drawWord(); }
-    W.typed.pop(); drawWord();
-  }
+  /* ---------- typing (Fix it, Spell it whole): the typing box's (brief 27) ---------- */
   function sprayIt() {
     if (!W || W.done) return;
     if (W.wet) return nudgeRag();
-    const L = W.L;
+    const L = W.L, kb = kbNow();
+    if (!kb) return;
     if (W.mode === 'whole' && !W.slots) {
-      if (!W.free.length) return say('Type the word first.', '');
+      const free = [...kb.text];
+      if (!free.length) return say('Type the word first.', '');
       // the first spray of a whole word: line his letters up with the word's
       W.slots = L.length;
-      W.free.forEach((ch, i) => { if (i < L.length) W.cur[i] = { ch, ok: ch === L[i].ch }; });
-      W.extra = W.free.slice(L.length);
-      W.free = [];
+      free.forEach((ch, i) => { if (i < L.length) W.cur[i] = { ch, ok: ch === L[i].ch }; });
+      W.extra = free.slice(L.length);
     } else {
-      const left = W.cur.filter(c => !c).length - W.typed.length;
-      if (!W.typed.length) return say('Type the missing letters first.', '');
+      const gaps = kb.gaps || [], fills = kb.fills, left = fills.filter(x => !x).length;
+      if (left === fills.length) return say('Type the missing letters first.', '');
       if (left > 0) return say(`${left} more letter${left === 1 ? '' : 's'} to go, then spray.`, '');
-      W.typed.forEach(y => { W.cur[y.at] = { ch: y.ch, ok: y.ch === L[y.at].ch }; });
-      W.typed = [];
+      gaps.forEach((at, k) => { W.cur[at] = { ch: fills[k], ok: fills[k] === L[at].ch }; });
     }
     hiss($('#patch'));
     const wrong = W.cur.some(c => c && !c.ok) || (W.extra && W.extra.length) || W.cur.some(c => !c);
-    drawWord();
+    boxWord(); // the box starts again on what's left to spray
     if (!wrong) return wordRight();
     // letters he missed off the end leave gaps; wrong ones drip
     if (W.cur.some(c => c && !c.ok) || (W.extra && W.extra.length)) { W.wet = true; dripped(); }
@@ -340,6 +345,7 @@ window.SPRAY = {};
     W.cur = W.cur.map(c => (c && !c.ok ? null : c));
     W.extra = []; W.wet = false; W.wetStencil = null;
     $('#ragBtn').disabled = true;
+    if (W.mode !== 'stencil') boxWord(); // the wiped letters are gaps again
     drawWord();
     say(W.mode === 'stencil' ? 'Clean. Pick the right stencil.' : 'Clean. Type the missing letters and spray.', '');
   }
@@ -423,7 +429,7 @@ window.SPRAY = {};
   async function showIt() {
     stopTorch();
     W.done = true; R.shown = true;
-    W.cur = W.L.map(x => ({ ch: x.ch, ok: true })); W.typed = []; W.free = []; W.extra = []; W.wet = false;
+    W.cur = W.L.map(x => ({ ch: x.ch, ok: true })); W.extra = []; W.wet = false;
     W.slots = W.L.length;
     drawWord();
     if (SPRAY.kb) SPRAY.kb.off = true;
@@ -453,7 +459,7 @@ window.SPRAY = {};
   }
   function finishWord(plain, first, tries, right) {
     R.res[R.i] = !!first;
-    R.log.push({ w: { word: plain, parts: W.w.syl, tricky: W.w.syl.map((s, k) => k).filter(k => { const s = W.w.syl[k], st = W.w.syl.slice(0, k).join('').length; return [...s].some((_, j) => W.w.tricky.has(st + j)); }) }, first: !!first, tries, shown: !first && tries >= 2 });
+    R.log.push({ w: { word: plain, parts: W.w.syl, tricky: W.w.syl.map((s, k) => k).filter(k => { const s = W.w.syl[k], st = W.w.syl.slice(0, k).join('').length; return [...s].some((_, j) => W.w.tricky.has(st + j)); }) }, first: !!first, tries, shown: !right }); // Shown only when the word was shown (brief 26)
     const res = WEEK.answer(plain, W.q.rung, first, tries, 'tag');
     const rungPay = Math.min(4, Math.max(2, W.q.rung)) + 1;
     if (right) pay(first ? rungPay * 2 : rungPay);
@@ -505,15 +511,15 @@ window.SPRAY = {};
     if (!W || W.done) return 'none';
     if (W.wet) wipe();
     if (W.mode === 'stencil') { while (!W.done && W.stage < W.w.syl.length) { const n = W.plates.findIndex((p, i) => p.k === W.stage && !$$('.spr-plate')[i].disabled); plate(n, $$('.spr-plate')[n]); } return 'stencil'; }
-    if (W.mode === 'whole' && !W.slots) { W.free = W.w.plain.split(''); sprayIt(); return 'whole'; }
-    W.typed = []; W.cur.forEach((c, i) => { if (!c) W.typed.push({ at: i, ch: W.L[i].ch }); }); sprayIt(); return W.mode;
+    if (W.mode === 'whole' && !W.slots) { SPRAY.kb.set(W.w.plain); sprayIt(); return 'whole'; }
+    SPRAY.kb.set(SPRAY.kb.gaps.map(i => W.L[i].ch).join('')); sprayIt(); return W.mode;
   }
   function miss() {
     if (!W || W.done) return 'none';
     if (W.wet) wipe();
     if (W.mode === 'stencil') { const n = W.plates.findIndex((p, i) => p.k !== W.stage && !$$('.spr-plate')[i].disabled); plate(n, $$('.spr-plate')[n]); return 'stencil-miss'; }
-    if (W.mode === 'whole' && !W.slots) { W.free = W.w.plain.split('').map((c, i) => (i === 1 ? (c === 'z' ? 'q' : 'z') : c)); sprayIt(); return 'whole-miss'; }
-    W.typed = []; W.cur.forEach((c, i) => { if (!c) W.typed.push({ at: i, ch: W.L[i].ch === 'z' ? 'q' : 'z' }); }); sprayIt(); return W.mode + '-miss';
+    if (W.mode === 'whole' && !W.slots) { SPRAY.kb.set(W.w.plain.split('').map((c, i) => (i === 1 ? (c === 'z' ? 'q' : 'z') : c)).join('')); sprayIt(); return 'whole-miss'; }
+    SPRAY.kb.set(SPRAY.kb.gaps.map(i => (W.L[i].ch === 'z' ? 'q' : 'z')).join('')); sprayIt(); return W.mode + '-miss';
   }
   const LINES = ['Spray It', 'The crew wall', 'A star means got.', 'Nothing on the wall yet. Spray your first word.', 'Hear a word, spray it. Watch out for the guard’s torch.', 'Spray', 'Torch', 'Rag', 'Hear it', 'Spray!',
     'Pick the stencils in order and spray the word.', 'Spray the missing letters.', 'Hear it. Type it. Spray it.', 'Next stencil.', 'Type the word first.', 'Type the missing letters first.', 'more letters to go, then spray.',

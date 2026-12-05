@@ -42,15 +42,16 @@
     head.insertBefore(st, head.firstChild);
   }
 
-  // the guards: Safari's pinch (its gesture events), and any move with two fingers down; never while zoomed, so the
-  // pinch back out works
+  // the guards: inline in each page's head since 5 Dec 2026 (window.GCH_GUARDS), so nothing waits on this file; a page
+  // without them gets them here. Safari's pinch (its gesture events), a second finger's touchstart and any two-finger
+  // move; never while zoomed, so the pinch back out works.
   const no = e => { if (e.cancelable && !zoomed()) e.preventDefault(); };
-  for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, no, { passive: false, capture: true });
-  // and the second finger's touchstart (4 Dec 2026): blocked from its first moment, a pinch never starts, even while the
-  // page is busy in its first seconds and a move would come too late to stop it (zoom_check's guards-alone pinch got
-  // through about 1 time in 4 right after a reload)
-  document.addEventListener('touchstart', e => { if (e.touches && e.touches.length > 1) no(e); }, { passive: false, capture: true });
-  document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) no(e); }, { passive: false, capture: true });
+  if (!window.GCH_GUARDS) {
+    window.GCH_GUARDS = true;
+    for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, no, { passive: false, capture: true });
+    document.addEventListener('touchstart', e => { if (e.touches && e.touches.length > 1) no(e); }, { passive: false, capture: true });
+    document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) no(e); }, { passive: false, capture: true });
+  }
 
   let btn = null;
   const api = { zoomed, show() {}, hide() {}, get button() { return btn; } };

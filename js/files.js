@@ -30,7 +30,7 @@
 
   /* ---------- the files: the newest week's first, then the rest by case number, Gold's old record last ---------- */
   async function allFiles() {
-    // the weeks in school-week order, this week last, none still waiting for its Monday (brief 16: WEEK's own order)
+    // the weeks in school-week order, this week last, none still waiting for its start day (brief 16: WEEK's own order)
     const ids = window.WEEK && WEEK.ready ? (await WEEK.ready, WEEK.ids) : (window.GCH_WEEK_IDS || []);
     const W = window.GCH_WEEKS || (window.GCH_WEEKS = {});
     for (const id of ids) {

@@ -2,7 +2,7 @@
    districts each, 10 to 12 heists a term (three pin spots a district). The weekly drop tab adds one entry a term:
      id: the city's id (its map is drawn once, in js/heist-map.js, CITY_ART[id])
      name: what he reads on the map
-     from: the Monday the term starts; a week's city is the last one whose from is on or before the week's weekOf
+     from: on or before the term's first week's weekOf; a week's city is the last one whose from is on or before the week's weekOf
      districts: each district's id (what a week's heist.district names), its name and its colour on the map
    Each week's own heist is in its words.js, beside weekOf: "heist": {"place": "The chip van", "district": "harbour"}.
    Every place here is made up: nothing says which real city. */
