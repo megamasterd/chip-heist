@@ -2,9 +2,12 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<!-- Rampage and Boss of the week (brief 4): the week's words at each word's rung. Opened from the home ("Play", "Boss"). -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- the zoom lock first (4 Dec 2026): its stylesheet inline, so it is there from the first moment, then js/nozoom.js before anything else -->
+<style id="gch-nozoom">html, body, body * { touch-action: pan-x pan-y; }
+html.gch-zoomed, html.gch-zoomed body, html.gch-zoomed body * { touch-action: manipulation !important; }</style>
 <script src="js/nozoom.js"></script>
+<!-- Rampage and Boss of the week (brief 4): the week's words at each word's rung. Opened from the home ("Play", "Boss"). -->
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#100c16">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,11 +23,14 @@
 </head>
 <body class="rampage">
 <div id="rp">
-  <div id="sky" aria-hidden="true"></div>
-  <div id="world" aria-hidden="true"></div>
-  <div id="pows" aria-hidden="true"></div>
-  <div id="tiles"></div>
+  <div id="view">
+    <div id="sky" aria-hidden="true"></div>
+    <div id="world" aria-hidden="true"></div>
+    <div id="pows" aria-hidden="true"></div>
+    <div id="tiles"></div>
+  </div>
   <div id="hud"></div>
+  <div id="edge" class="edge" hidden aria-hidden="true"></div>
   <div id="typer"></div>
   <div id="glow" aria-hidden="true"></div>
   <div id="flash" aria-live="polite"></div>

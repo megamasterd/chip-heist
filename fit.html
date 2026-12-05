@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- the zoom lock first (4 Dec 2026): its stylesheet inline, so it is there from the first moment, then js/nozoom.js before anything else -->
+<style id="gch-nozoom">html, body, body * { touch-action: pan-x pan-y; }
+html.gch-zoomed, html.gch-zoomed body, html.gch-zoomed body * { touch-action: manipulation !important; }</style>
 <script src="js/nozoom.js"></script>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#100c16">

@@ -58,7 +58,7 @@
      middle; at rest, the crew. His sentence sits under the stage as one caption: each part lit as Gully reads it, then as
      the crew act it out. The result plays big, then it all shrinks back and the result card shows, as before.
      Calm mode and Reduce Motion: a plain cut to big and back, no zooming. */
-  const BIG = { on: false, hi: false, p: 0, dir: 0, t0: 0, dur: 500, H: DH, Z: 1, T: 0, oy: 0, CAPH: 0, gap: 0, fx: 590, ox: 0, zoom: 1, rest: 2290, cur: null, stage: 0, done: null };
+  const BIG = { on: false, hi: false, p: 0, dir: 0, t0: 0, dur: 500, H: DH, Z: 1, T: 0, oy: 0, CAPH: 0, gap: 0, ox: 0, zoom: 1, rest: 2290, cur: null, stage: 0, done: null, c: 0, v: 0, lt: 0, seen: new Map() };
   const TEXRES = clamp(Math.min(2, window.devicePixelRatio || 1) * 1.7, 1, 3.4);
   function bigGeom() {
     const H = Math.max(DH, Math.round(DW * innerHeight / innerWidth));
@@ -102,7 +102,8 @@
     if (!sc) return;
     const g = bigGeom();
     Object.assign(BIG, g, { on: true, oy: Math.round((g.H - DH) / 2), rest: restX, cur: null, dir: 1, t0: performance.now(), dur: calm() ? 0 : 500 / TESTX });
-    BIG.fx = clamp(restX - SC.camX, 0, DW);
+    // the camera starts where the view is, and eases over to whoever goes first as the stage grows
+    Object.assign(BIG, { c: SC.camX + DW / 2, v: 0, lt: 0, goal0: SC.camGoal }); BIG.seen.clear();
     capBuild();
     fit();
     // the page is the screen's shape now: hold everything where it was (letterboxed) for the first frame
@@ -132,20 +133,68 @@
   // every frame, while big (from tick): the stage's size and the camera's crop
   function bigTick() {
     if (!BIG.on || !sc) return;
-    const k = BIG.dur ? clamp((performance.now() - BIG.t0) / BIG.dur, 0, 1) : 1;
+    const now = performance.now(), dt = BIG.lt ? Math.min(3, (now - BIG.lt) / 16.7) : 1;
+    BIG.lt = now;
+    const k = BIG.dur ? clamp((now - BIG.t0) / BIG.dur, 0, 1) : 1;
     const e = k * k * (3 - 2 * k);
     BIG.p = BIG.dir ? e : 1 - e;
     const q = BIG.p, zoom = 1 + (BIG.Z - 1) * q, cw = DW / zoom;
-    // what to keep in the middle: what the camera follows, or the crew at rest
-    const want = SC.follow ? SC.follow.x - SC.camX : BIG.rest - SC.camX;
-    BIG.fx += (want - BIG.fx) * (calm() ? 1 : .08);
-    BIG.ox = clamp(BIG.fx - cw / 2, 0, DW - cw); BIG.zoom = zoom;
+    // One camera while big (Rory, 4 Dec: "sometimes when we have two actions the screen doesn't pan the second action and
+    // sometimes the panning is jumpy"). It was two, each easing on its own: the toy's (SC.camX) and the crop's, aimed only
+    // at what the toy follows, else back at the crew. Now the middle of what shows, in the world (BIG.c), moves on a spring
+    // with a top speed towards what matters now (bigAim), and the toy's camera is set from it. Calm mode: it cuts.
+    let aim = bigAim();
+    if (!Number.isFinite(aim)) aim = Number.isFinite(BIG.c) ? BIG.c : BIG.rest;   // (a flock has no one place)
+    BIG.aim = aim;
+    if (!Number.isFinite(BIG.c) || !Number.isFinite(BIG.v)) { BIG.c = SC.camX + DW / 2; BIG.v = 0; }
+    if (calm()) { BIG.c = aim; BIG.v = 0; }
+    else {
+      BIG.v += ((aim - BIG.c) * .02 - BIG.v * .28) * dt;
+      BIG.v = clamp(BIG.v, -45, 45);
+      BIG.c += BIG.v * dt;
+    }
+    SC.camX = clamp(BIG.c - DW / 2, 0, GEO.W - DW);
+    BIG.ox = clamp(BIG.c - SC.camX - cw / 2, 0, DW - cw); BIG.zoom = zoom;
     Object.assign($('#scene').style, { top: BIG.oy + (BIG.T - BIG.oy) * q + 'px', height: SH * zoom + 'px' });
     $('#view').style.transform = `scale(${zoom}) translateX(${-BIG.ox}px)`;
     if (BIG.hi) $('#fx').style.left = BIG.ox + 'px';
     const c = $('#cap'); c.style.opacity = q; c.style.transform = `translateY(${(1 - q) * 60}px)`;
     if (k >= 1 && BIG.dir && !BIG.hi) setRes(true);
     if (k >= 1 && !BIG.dir) bigDone();
+  }
+  // what the big stage keeps in view: what the toy follows (a thrown thing, the van, the boat), a little ahead of where it's
+  // going; else the part of his sentence being acted: whatever in it is moving, or its doer waiting to go (so the second
+  // part's doer is in view before it starts); else the crew at rest
+  function bigAim() {
+    const ok = e => e && Number.isFinite(e.x);
+    const vel = new Map();   // each one's speed this frame (worked out once a frame: it's measured from the last frame)
+    const speed = e => { if (vel.has(e)) return vel.get(e); const p = BIG.seen.get(e); BIG.seen.set(e, e.x); const v = p == null ? 0 : e.x - p; vel.set(e, v); return v; };
+    const f = SC.follow;
+    if (ok(f)) return f.x + clamp(speed(f) * 10, -160, 160);
+    const c = BIG.cur;
+    if (c) {
+      // the doers first (a doer on the move), then a thing on the move (a thrown thing is followed above), then the doer
+      const doers = (c.subj || []).map(id => SC.ents[id]).filter(ok), things = (c.obj || []).map(id => SC.ents[id]).filter(ok);
+      const fastest = list => { let best = null, bs = .8; for (const e of list) { const s = Math.abs(speed(e)); if (s > bs) { bs = s; best = e; } } return best; };
+      const d = fastest(doers), t = fastest(things);
+      const lead = d || t || doers[0] || things[0];
+      if (!lead) return BIG.rest;
+      const cw = DW / (BIG.zoom || 1);
+      // a doer heading for a thing too far off to share the picture: leaping for it (Gordon for the ferry), the camera waits
+      // at the thing, leaning back towards him, and he comes into the picture rather than it swinging back to fetch him;
+      // walking to it (Grumblor to the bin), he stays in the picture, and it leans the way he's going
+      const w = doers[0], goal = things[0];
+      if (d && goal && Math.sign(speed(d)) === Math.sign(goal.x - d.x) && Math.abs(goal.x - d.x) > cw * .55) {
+        return Math.abs(speed(d)) > 12 ? goal.x + clamp(d.x - goal.x, -cw * .3, cw * .3) : clamp(goal.x, d.x - cw * .3, d.x + cw * .3);
+      }
+      // the doer and the thing together, when one picture holds both, so the camera doesn't swing from one to the other
+      const mate = lead === d || doers.includes(lead) ? (t || things[0]) : w;
+      if (mate && mate !== lead && Math.abs(mate.x - lead.x) < cw * .55) return (lead.x + mate.x) / 2;
+      return lead.x;
+    }
+    // before the parts: a look the toy asks for (the cliff giving way, after years of erosion)
+    if (SC.camGoal != null && SC.camGoal !== BIG.goal0) return SC.camGoal + DW / 2;
+    return BIG.rest;
   }
   // the caption, as the crew act it out: the doer as a part starts, the doing word and the thing as it moves (the camera
   // follows it), the place as it gets there; and if nothing moves for a moment, the doing word anyway
@@ -154,6 +203,16 @@
     if (!BIG.on || !c || !c.at) return;
     capLight([...c.at.join, ...c.at.subj]);
     setTimeout(() => { if (BIG.cur === c && BIG.stage < 1) { BIG.stage = 1; capLight([...c.at.verb, ...c.at.how, ...c.at.obj]); } }, 900 / TESTX);
+  }
+  // before a part starts, the camera gets there first (Rory, 4 Dec: "the screen doesn't pan the second action"): the part
+  // waits until what it's about is well inside the picture, for a second and a half at most
+  async function camReady() {
+    if (!BIG.on || calm()) return;
+    const t0 = performance.now();
+    while (performance.now() - t0 < 1500 / TESTX) {
+      await new Promise(r => requestAnimationFrame(r));
+      if (!BIG.on || !Number.isFinite(BIG.aim) || Math.abs(BIG.aim - BIG.c) < DW / (BIG.zoom || 1) * .3) return;
+    }
   }
   function bigFollow(e) {
     const c = BIG.cur; if (!BIG.on || !c || !c.at || !e) return;
@@ -983,9 +1042,9 @@
     });
     let goal = SC.camGoal;
     if (SC.follow) goal = SC.follow.x - DW * .5;
-    if (goal != null) {
+    if (goal != null && !BIG.on) {   // (big, bigTick moves the camera)
       goal = clamp(goal, 0, GEO.W - DW);
-      SC.camX += (goal - SC.camX) * (calm() ? 1 : BIG.on ? .15 : .07);   // big, it keeps up, so the action stays in the middle
+      SC.camX += (goal - SC.camX) * (calm() ? 1 : .07);
       if (Math.abs(goal - SC.camX) < .5) SC.camX = goal;
     }
     bigTick();
@@ -1607,6 +1666,7 @@
       for (let n = 0; n < cl.length; n++) {
         if (n && cl[n].join === 'j-but' && !calm()) { sfx('cackle', { vol: .5 }); }
         bigClause(cl[n]);
+        await camReady();
         const res = await Promise.race([runClause(cl[n]), timeout]);
         if (res === 'late') break;
       }
@@ -1728,5 +1788,6 @@
       if (!busy) $('#chipN').textContent = S.chips;
     }, 5000);
   }
-  window.PLAN = { start, parse, forms, sentenceText, get toks() { return toks; }, set toks(v) { toks = v; caret = v.length; changed(); }, loadJob, go, get RS() { return RS; }, get busy() { return busy; } };
+  window.PLAN = { start, parse, forms, sentenceText, get toks() { return toks; }, set toks(v) { toks = v; caret = v.length; changed(); }, loadJob, go, get RS() { return RS; }, get busy() { return busy; },
+    get SC() { return SC; }, get BIG() { return BIG; } }; // the last two for tests (tools/plan_pan_audit.cjs)
 })();

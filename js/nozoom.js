@@ -12,7 +12,8 @@
        the viewport line changes until the page is back at 1x (initial-scale and maximum-scale 1.01, user-scalable=no:
        a browser resets its zoom when the line's initial-scale changes, as Chrome does at once), then it's put back;
        if it's still zoomed once the zoom has stood still for 1 s, the line goes back as it was and a big "Back to
-       normal size" button shows, drawn at normal size in the part of the page he can see. It opens the page again
+       normal size" button shows, drawn at normal size in the middle of the part of the page he can see (not at its
+       top, where the game's own title and chips are). It opens the page again
        at normal size (his progress is saved; a Rampage round in play starts again).
    Every page loads this in its head, straight after its viewport line: index, rampage, fit, desk and toys/plan. In the
    laptop and phone frames (desk.html, fit.html) the frame's own page holds the net; the game inside keeps the lock.
@@ -30,18 +31,25 @@
   const vv = window.visualViewport;
   const zoomed = () => !!vv && top && (vv.scale > 1.05 || vv.scale < .95); // in, or out (a turn, brief 17A)
 
-  // the lock, first in the head (so any page rule that says more, like none, still wins), and lifted while zoomed
-  const st = document.createElement('style');
-  st.id = 'gch-nozoom';
-  st.textContent = 'html, body, body * { touch-action: pan-x pan-y; }\n'
-    + 'html.gch-zoomed, html.gch-zoomed body, html.gch-zoomed body * { touch-action: manipulation !important; }';
-  const head = document.head || document.documentElement;
-  head.insertBefore(st, head.firstChild);
+  // the lock, first in the head (so any page rule that says more, like none, still wins), and lifted while zoomed. Each
+  // page has it inline in its head (4 Dec 2026), so it's there from the first moment; a page without it gets it here
+  if (!document.getElementById('gch-nozoom')) {
+    const st = document.createElement('style');
+    st.id = 'gch-nozoom';
+    st.textContent = 'html, body, body * { touch-action: pan-x pan-y; }\n'
+      + 'html.gch-zoomed, html.gch-zoomed body, html.gch-zoomed body * { touch-action: manipulation !important; }';
+    const head = document.head || document.documentElement;
+    head.insertBefore(st, head.firstChild);
+  }
 
   // the guards: Safari's pinch (its gesture events), and any move with two fingers down; never while zoomed, so the
   // pinch back out works
   const no = e => { if (e.cancelable && !zoomed()) e.preventDefault(); };
   for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, no, { passive: false, capture: true });
+  // and the second finger's touchstart (4 Dec 2026): blocked from its first moment, a pinch never starts, even while the
+  // page is busy in its first seconds and a move would come too late to stop it (zoom_check's guards-alone pinch got
+  // through about 1 time in 4 right after a reload)
+  document.addEventListener('touchstart', e => { if (e.touches && e.touches.length > 1) no(e); }, { passive: false, capture: true });
   document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) no(e); }, { passive: false, capture: true });
 
   let btn = null;
@@ -105,11 +113,13 @@
     m.setAttribute('content', keep.concat(['initial-scale=1.01', 'maximum-scale=1.01', 'user-scalable=no']).join(', '));
   }
   function release() { const m = meta(); if (held !== null && m) m.setAttribute('content', held); held = null; }
-  // the button: normal size, in the middle at the top of what he can see, whatever the zoom
+  // the button: normal size, in the middle of what he can see, whatever the zoom. (It sat at the top, where every
+  // screen keeps its title and chips: Rory, 4 Dec, a photo of it over Plan the heist's job, "we need to sort the text
+  // up here".)
   function place() {
     if (!btn) return;
     const s = vv.scale;
-    btn.style.transform = `translate(${vv.offsetLeft + vv.width / 2}px, ${vv.offsetTop + 24 / s}px) scale(${1 / s}) translateX(-50%)`;
+    btn.style.transform = `translate(${vv.offsetLeft + vv.width / 2}px, ${vv.offsetTop + vv.height * .45}px) scale(${1 / s}) translate(-50%, -50%)`;
   }
   function show() {
     if (!btn) {

@@ -2,6 +2,11 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- the zoom lock first (4 Dec 2026): its stylesheet inline, so it is there from the first moment, then js/nozoom.js before anything else -->
+<style id="gch-nozoom">html, body, body * { touch-action: pan-x pan-y; }
+html.gch-zoomed, html.gch-zoomed body, html.gch-zoomed body * { touch-action: manipulation !important; }</style>
+<script src="js/nozoom.js"></script>
 <script>
   // ?fit (for testing): the phone view anywhere, the game laid out as on the iPad and scaled to fit (fit.html)
   if (/[?&]fit(=|&|$)/.test(location.search) && window.self === window.top) location.replace('fit.html' + location.search);
@@ -18,8 +23,6 @@
     && !(/iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
     && matchMedia('(pointer: fine)').matches && matchMedia('(hover: hover)').matches) location.replace('desk.html' + location.search);
 </script>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script src="js/nozoom.js"></script>
 <!-- the loading screen (brief 19; Rory, 3 Dec: "Can take a while to load up, do we need a loading screen"): drawn
      here, in the page itself, so it needs nothing else to show. Noir, as the redesigned home (noir-shop): the neon sign,
      Gully on his bin, and a bar that fills as the game arrives. No words to read and nothing flashing; in calm mode and

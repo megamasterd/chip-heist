@@ -1,6 +1,6 @@
 /* Gully's Chip Heist: Load out for the Boss (brief 24, 24-5 A; Rory, 3 Dec 2026, "Yes, as the mock", the mock at
    mocks/loadout.html on main). A game of its own, the step before the Boss, open from the first day with no climbing:
-   - Gully's gear rack has a slot for each of the week's words. A slot shows the power it holds (js/powers.js) and how
+   - Gully's gear (the crew's kit case since 24-8) has a slot for each of the week's words. A slot shows the power it holds (js/powers.js) and how
      many chunks its word has, never the spelling.
    - He picks a slot (the next ready one is picked for him), hears the word, and types it whole on the game's keyboard.
      The voice only says the word. No timer.
@@ -12,34 +12,95 @@
    - Ten loaded wakes the Boss (24-3 A). In the fight, the loaded words are his moves (js/rampage.js).
    - It's on the home, and at the end of every game (Home, or Load out with how many are ready). From Rampage and Plan the
      heist, which are their own pages, the way here is home and straight on (sessionStorage gchOpen, read once).
+   - The room (24-8 B, Rory 3 Dec 22:08, "The crew's back room"): the crew's back room before the job. A lamp hangs over
+     the kit case, and each word's tool drops into its slot as he loads it. On the wall above Gully is the blueprint of
+     this week's heist place, drawn from the Heist Map's own data (js/heist-map.js: the week's "heist" in its words.js,
+     its city, and its district's shape, roads and river), so it changes every week with nothing drawn a week. The Boss's
+     mugshot hangs by the lamp: grey while he sleeps, stamped Awake at ten, Caught once he's beaten. A week with no heist
+     (a catch-up week, or before the Heist Map is in) shows the mugshot only.
    Everything is read from what's saved (the ladder and the log). Nothing new is saved. */
 (function () {
   const { $, $$, esc } = G;
   const I = ART.I;
   const pick = a => a[Math.random() * a.length | 0];
   const bossName = () => (WEEK.bossName ? WEEK.bossName() : 'Grumblor');
-  // Gully's lines (he squawks; the words are on screen). On the line list for brief 24.
+  // "The Harbour" in a sentence: "the Harbour" (as the Heist Map has it)
+  const inLine = n => n.replace(/^The /, 'the ');
+  // Gully's lines (he squawks; the words are on screen). On the line lists for brief 24 and 24-8.
   const SAY = {
-    start: ['Load the rack. Every word you spell is a power for the fight.'],
-    loaded: ['Clunk. That one’s staying.', 'Loaded. The Boss won’t like that.'],
+    start: ['Gear up. Every word you spell is a tool for the job.'],
+    job: place => [`Gear up. Tonight’s job is ${inLine(place)}.`],
+    loaded: ['In the case. That one’s coming with us.', 'Loaded. The Boss won’t like that.'],
     gold: ['Gold. That one’s yours for good.'],
     miss: ['Not yet. That one needs building first.'],
     missUp: ['Not today. Power it up tomorrow.'],
-    awake: n => [`${n} loaded. ${bossName()}’s awake.`],
+    awake: n => [`${n} in the case. ${bossName()}’s awake.`],
     full: ['Every slot gold. Go and flatten him.'],
     none: ['Nothing to load right now. Rampage builds the rest.'],
   };
   let at = -1, typed = '', heard = 0, after = false, kb = null, slots = [];
 
+  /* ---------- the room (24-8 B) ---------- */
+  const OUT = '#0b0710';
+  const LAMP = `<svg viewBox="0 0 120 56" aria-hidden="true"><path d="M44 4h32l40 44H4Z" fill="#2f4a3c" stroke="${OUT}" stroke-width="5" stroke-linejoin="round"/><path d="M8 46h104" stroke="#ffd23f" stroke-width="5"/></svg>`;
+  // this week's heist on the Heist Map: { place, where, svg }, or null (no heist, no city drawn, or no Heist Map yet)
+  function heist() {
+    try {
+      const cur = WEEK.cur, H = window.HEIST;
+      const h = ((((window.GCH_WEEKS || {})[cur.id] || {}).words || {}).heist) || null;
+      if (!H || !h || !h.place || !h.district) return null;
+      const city = H.cityOf(cur.weekOf), art = city && H.CITY_ART[city.id], d = art && art.districts[h.district];
+      if (!d) return null;
+      const mine = (H.plan(city) || []).find(p => p.s && p.s.id === cur.id);
+      const spot = (mine && mine.spot) || d.spots[0];
+      const name = ((city.districts || []).find(x => x.id === h.district) || {}).name || '';
+      return { place: h.place, where: name, svg: blueprint(art, h.district, spot) };
+    } catch (e) { return null; }
+  }
+  // the district on blueprint paper: its outline over the city's coast, river and roads (the Heist Map's own drawing, in
+  // white lines), the other districts faint, and an X on the heist's spot. No words in it: the place is on a tag below.
+  function blueprint(art, id, spot) {
+    const pts = art.districts[id].pts.split(' ').map(p => p.split(',').map(Number));
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    let x0 = Math.min(...xs) - 30, x1 = Math.max(...xs) + 30, y0 = Math.min(...ys) - 30, y1 = Math.max(...ys) + 30;
+    let w = x1 - x0, h = y1 - y0;
+    const R = 2.5; // the sheet's shape: wide, as a plan is
+    if (w / h < R) { const nw = h * R; x0 -= (nw - w) / 2; w = nw; } else { const nh = w / R; y0 -= (nh - h) / 2; h = nh; }
+    const ln = (d, c, wd, dash) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${wd}"${dash ? ` stroke-dasharray="${dash}"` : ''} stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+    const others = Object.entries(art.districts).filter(([k]) => k !== id).map(([, g]) => `<polygon points="${g.pts}" fill="none" stroke="#7fa6dd" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join('');
+    const [sx, sy] = spot, k = w / 12;
+    // one picture (an image of the drawing), so nothing in it reaches past the sheet's edge
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="500" height="200" viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}"><defs><pattern id="loBpGrid" width="${(w / 14).toFixed(1)}" height="${(w / 14).toFixed(1)}" patternUnits="userSpaceOnUse"><path d="M${(w / 14).toFixed(1)} 0H0V${(w / 14).toFixed(1)}" fill="none" stroke="#3d73b8" stroke-width="1" vector-effect="non-scaling-stroke"/></pattern></defs>
+      <rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#1f4f8f"/><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="url(#loBpGrid)"/>
+      ${ln(art.coast, '#cfe0ff', 3)}${others}<polygon points="${art.districts[id].pts}" fill="#2a62a8" stroke="#f2f7ff" stroke-width="5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      ${ln(art.river, '#f2f7ff', 3)}${(art.roads || []).map(r => ln(r, '#cfe0ff', 3, '8 7')).join('')}
+      <circle cx="${sx}" cy="${sy}" r="${(k * .8).toFixed(1)}" fill="none" stroke="#ff8a8a" stroke-width="4" vector-effect="non-scaling-stroke"/>
+      ${ln(`M${sx - k / 2} ${sy - k / 2}L${sx + k / 2} ${sy + k / 2}M${sx + k / 2} ${sy - k / 2}L${sx - k / 2} ${sy + k / 2}`, '#ff8a8a', 6)}</svg>`;
+    return `<img class="lo-bpsvg" alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}">`;
+  }
+  // the Boss's mugshot: the week's own Boss (brief 16), or Grumblor; grey asleep, Awake at ten, Caught once beaten
+  function mugHTML() {
+    const b = WEEK.boss && WEEK.boss();
+    const art = (b && b.svg) || ART.CARD.boss;
+    return `<span class="lo-mug" id="loMug" aria-hidden="true"><span class="art">${art}</span><span class="tag">${esc(bossName())}</span><span class="stamp" id="loStamp"></span></span>`;
+  }
+  function mugState() {
+    const m = $('#loMug'), st = $('#loStamp'); if (!m || !st) return;
+    const caught = WEEK.bossBeaten && WEEK.bossBeaten(), awake = caught || WEEK.loadedCount() >= WEEK.need();
+    m.classList.toggle('awake', !!awake); m.classList.toggle('caught', !!caught);
+    st.textContent = caught ? 'Caught' : awake ? 'Awake' : '';
+  }
+
   function open() {
     if (!WEEK.cur) return;
     const gully = ART.withLook('noir', () => ART.gully(230, '20 -20 380 440'));
-    G.show('loadout', `<div class="play lo"><div class="bgnight"></div>
-  <div class="topbar">${G.backBtn()}<span class="title">Load out</span><span class="tright" style="margin-left:auto">${G.pill()}</span></div>
+    const job = heist();
+    G.show('loadout', `<div class="play lo room"><div class="bgnight"></div>
+  <div class="topbar">${G.backBtn()}<span class="title">Load out</span><span class="lo-lamp" id="loLamp" aria-hidden="true"><i class="cord"></i>${LAMP}<i class="bulb"></i></span>${mugHTML()}<span class="tright" style="margin-left:auto">${G.pill()}</span></div>
   <div class="lo-body">
-    <div class="lo-side"><div class="bubble" id="loSay"></div><div class="lo-g">${gully}</div></div>
+    <div class="lo-side${job ? ' withbp' : ''}">${job ? `<div class="lo-bp"><i class="pin l" aria-hidden="true"></i><i class="pin r" aria-hidden="true"></i>${job.svg}<span class="lo-bpt">${esc(job.place)}${job.where ? `<br>at ${esc(inLine(job.where))}` : ''}</span></div>` : ''}<div class="bubble" id="loSay"></div><div class="lo-g">${gully}</div></div>
     <div class="lo-main">
-      <div class="lo-rack"><div class="lo-rh"><b>Gully’s gear rack</b><span class="lo-count" id="loCount"></span></div><div class="lo-slots" id="loSlots"></div></div>
+      <div class="lo-rack"><div class="lo-rh"><b class="lo-tag">Gully’s gear</b><span class="lo-count lo-tag" id="loCount"></span></div><div class="lo-slots" id="loSlots"></div></div>
       <div class="lo-line"><div class="lo-typed" id="loTyped"></div><p class="lo-msg" id="loMsg" role="status"></p></div>
     </div>
   </div>
@@ -49,7 +110,7 @@
     at = -1; typed = ''; after = false;
     draw();
     const s = WEEK.loadout();
-    say(s.slots.every(x => x.kind === 'gold') ? SAY.full : s.ready ? SAY.start : SAY.none);
+    say(s.slots.every(x => x.kind === 'gold') ? SAY.full : s.ready ? (job ? SAY.job(job.place) : SAY.start) : SAY.none);
     next(false);
   }
   const say = lines => { const b = $('#loSay'); if (b) b.textContent = pick(lines); };
@@ -67,6 +128,7 @@
         <span class="ic">${POWERS.ICON[power]}</span>${shown ? PAST.wordHTML(x.w) : `<span class="dots" aria-hidden="true">${x.w.syl.map(() => '<i></i>').join('')}</span>`}<span class="pw">${lab}</span></button>`;
     }).join('');
     $$('.lo-slot').forEach(b => b.onclick = () => tap(+b.dataset.i));
+    mugState();
     drawTyped();
     if (kb) kb.off = at < 0 && !after;
   }
@@ -103,6 +165,7 @@
       AUDIO.play('right');
       G.addChips(10); G.bumpChips(10);
       draw(at);
+      const lamp = $('#loLamp'); if (lamp && !G.calm()) { lamp.classList.remove('swing'); void lamp.offsetWidth; lamp.classList.add('swing'); }
       msg(up ? `<b>Powered up: got!</b> Spelled whole on two days.` : `<b>Loaded: ${esc(POWERS.name(x.w))}.</b> Spelled whole today.`);
       const now = WEEK.loadedCount(), need = WEEK.need();
       say(was < need && now >= need ? SAY.awake(now) : slots.every(s => s.kind === 'gold') ? SAY.full : up ? SAY.gold : SAY.loaded);

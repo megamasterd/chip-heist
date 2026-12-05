@@ -3,7 +3,7 @@
    It only ever looks after the game's own files (its folder). It sends nothing anywhere.
    BUILD changes on every publish (tools/publish.py), which swaps in the new files and clears the old. A publish
    downloads only the files it changed: the rest are carried over from the last build on the device (hashes.json). */
-const BUILD = '2026-12-04T09:13';
+const BUILD = '2026-12-05T01:21';
 const CACHE = 'gully-' + BUILD;
 const CORE = [
   './', 'index.html', 'fit.html', 'rampage.html', 'manifest.webmanifest', 'css/game.css', 'css/rampage.css',
@@ -27,7 +27,8 @@ const CORE = [
   'fonts/tilt-neon-latin-400-normal.woff2',
   'audio/voice/voices.json', 'brainrot/voice/nicola/index.json',
   ...['tap', 'tile', 'place', 'back', 'blip', 'whoosh', 'right', 'wrong', 'strike', 'hit', 'boom', 'crumble', 'roar', 'stomp', 'combo',
-    'chip1', 'chip2', 'chip3', 'rankup', 'win', 'lose', 'squawk1', 'squawk2', 'squawk3', 'cackle', 'hiss', 'drip', 'wipe', 'caught'].map(n => `audio/sfx/${n}.wav`),
+    'chip1', 'chip2', 'chip3', 'rankup', 'win', 'lose', 'squawk1', 'squawk2', 'squawk3', 'cackle', 'hiss', 'drip', 'wipe', 'caught',
+    'load', 'inhale', 'blast', 'ignite', 'swish', 'thwack', 'leap', 'drop', 'slam'].map(n => `audio/sfx/${n}.wav`), // Rampage's moves (brief 23)
 ];
 
 // Always this publish's file, from the site: never the copy the browser keeps for 10 minutes (GitHub Pages says

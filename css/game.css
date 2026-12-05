@@ -802,3 +802,75 @@ body.bigtext .home.shopfront .board .wkhead > b { font-size: calc(24px * var(--t
 
 /* the end of every game: Load out, with how many slots are ready (brief 24, 24-5 A; js/powers.js) */
 .lo-end small { margin-left: 6px; padding: 2px 10px; border-radius: 8px; background: var(--dark); color: var(--loot); font-size: calc(20px * var(--tb)); font-weight: 700; }
+
+/* the home fits the screen again (4 Dec 2026). The city ranks' "15 words to Harbour Hand" wrapped the rank chip to three
+   lines, and upright Load out stacked over the Boss's lock: the board ran off the foot (sideways the list scrolled, upright
+   the whole page). The chip's second line stays on one line (sideways the top row has room on its left); upright the
+   Boss row's two buttons sit side by side and the shop window is a little tighter. tools/audit_sizes.cjs counts a home
+   that runs off the foot. */
+/* the top row stays one row: the rank chip at its own width, its second line wrapping only if the row is crowded; on the
+   home at iPad widths Settings is its lock alone, as below 1150px (with a three-figure chip count it wrapped onto a
+   second row at 1180 x 820 and pushed the board off the foot, loadout_check, 4 Dec 2026) */
+.home .hud { flex-wrap: nowrap; }
+.home .hud .rank { flex: 0 1 auto; min-width: 0; max-width: none; }
+.home .hud .rank small { white-space: normal; }
+@media (max-width: 1200px) { .home .hud .hold .txt { display: none; } .home .hud .hold { padding: 6px 12px; } }
+@media (max-aspect-ratio: 1/1) {
+  .home.shopfront .board .step .gos { flex-direction: row; align-items: center; }
+  .home.shopfront .front { padding-top: 6px; padding-bottom: 2px; }
+  .home.shopfront .window { padding: 6px; gap: 8px; }
+  .home.shopfront .wkcards { gap: 8px; }
+  .home.shopfront .board { padding: 6px; }
+  .home.shopfront .board .path { gap: 4px; }
+}
+
+/* the home sideways, every size (4 Dec 2026): once the story was read its step's second line wrapped and the board ran
+   off the foot (23px at 1180 x 820, more at the biggest text). The steps' second line at 16px (times the text size, up to
+   1.1) and the board a little wider. Each game card at least as tall as its own words (flex: 1 shared the column out
+   evenly, so a card whose name wrapped spilled out of its panel), and the New flag a little higher and further out, clear
+   of a card's name. */
+/* the games' column is its own layer too, as the lit window is (above): on the 10.2-inch iPad sideways one game's line came
+   out a few pixels differently from moment to moment of the rain, and home_check's still frames caught it */
+.home.shopfront .wkcards { will-change: transform; }
+@media (min-aspect-ratio: 1/1) {
+  .home.shopfront .board .step .st small { font-size: calc(16px * var(--tb)); }
+  .home.shopfront .window { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .home.shopfront .toycard { flex: 1 0 auto; }
+  .home.shopfront .toycard .flag { top: -20px; right: -10px; line-height: 1.25; }
+}
+/* the home on a 10.2-inch iPad (1080 x 810, and 810 x 1080 upright: very likely his own screen, the coordinator from
+   Rory's photos, 4 Dec 2026). The same shop window as on the bigger iPad, a little tighter, so it fits without scrolling
+   at both text sizes, before and after the story's read. Sideways: the neon title a little smaller, the steps' padding as
+   at the biggest text, Gully's bubble grows as the tiles do; on the iPad the alley a little narrower (Gully and the crew
+   stand as Rory passed them, 15-10, a touch closer), with the games' column as wide as before and at the biggest text the
+   board a little wider. Upright: the board and the games tighter, and "This week" and the week's title share one row
+   with the map's button. */
+@media (min-aspect-ratio: 1/1) and (max-height: 815px) {
+  .home.shopfront .logo, body.bigtext .home.shopfront .logo { width: min(270px, 46%); }
+  .home.shopfront .board .step { padding-top: 3px; padding-bottom: 3px; }
+  .home.shopfront .board .wkhead { padding-bottom: 0; }
+  .home.shopfront .board .wkhead.hasgo { row-gap: 0; }
+  .home.shopfront .bubble { font-size: calc(26px * var(--tt)); }
+  body.bigtext .home.shopfront .logo { width: min(220px, 40%); }
+  body.bigtext .home.shopfront .window { grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 815px) and (max-width: 1100px) {
+  .home.shopfront { --alley: max(260px, 25%); }
+  .home.shopfront .window { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 1120px) {
+  .home.shopfront .board .step { padding-top: 2px; padding-bottom: 2px; }
+  .home.shopfront .board .wkhead { padding-bottom: 0; }
+  .home.shopfront .board .wkhead.hasgo { row-gap: 0; }
+  .home.shopfront .front { padding-top: 4px; }
+  .home.shopfront .window { padding: 4px; gap: 6px; }
+  .home.shopfront .wkcards { gap: 6px; }
+  .home.shopfront .toycard { padding-top: 2px; padding-bottom: 2px; }
+  .home.shopfront .toycard .ic { width: 38px; height: 38px; padding: 3px; }
+  /* "body" ahead: past.css (loaded after this file) spans the title over both columns with the same weight */
+  body .home.shopfront .board .wkhead.hasgo { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
+  body .home.shopfront .board .wkhead.hasgo > .caption { grid-column: 1; grid-row: 1; }
+  body .home.shopfront .board .wkhead.hasgo > b { grid-column: 2; grid-row: 1; }
+  body .home.shopfront .board .wkhead.hasgo > .wkgo { grid-column: 3; grid-row: 1; }
+  body .home.shopfront .board .wkhead.hasgo > .gotrow { grid-column: 1 / -1; grid-row: 2; }
+}
